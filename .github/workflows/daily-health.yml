@@ -1,0 +1,50 @@
+name: Daily Repository Health & Supply Chain Audit
+
+on:
+  schedule:
+    # Run daily at 00:00 UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: daily-health-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-and-verify:
+    name: Daily Integrity & Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install Dependencies & Gateway
+        run: |
+          uv sync --extra dev
+          uv pip install -e .
+
+      - name: Code Quality Gate (Ruff Lint & Format)
+        run: |
+          uv run ruff check sentinelgate tests scripts
+          uv run ruff format --check sentinelgate tests scripts
+
+      - name: Static Type Gate (Mypy)
+        run: uv run mypy sentinelgate
+
+      - name: Supply Chain Vulnerability Scan (Pip-Audit)
+        run: uv run pip-audit
+
+      - name: Execute Full Test Suite
+        run: uv run pytest -v --tb=short
+
+      - name: Quick Latency & Cache Sanity Benchmark
+        run: uv run python benchmarks/bench.py --quick
