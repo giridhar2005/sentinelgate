@@ -7,7 +7,23 @@ name = "sentinelgate"
 version = "0.1.0"
 description = "Zero-bloat, OpenAI-compatible LLM Gateway with semantic caching, PII guardrails, and shadow evals."
 readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Giridhar Bathini", email = "ggirebathini@gmail.com" }
+]
 requires-python = ">=3.10"
+keywords = ["llm", "gateway", "ai", "openai", "anthropic", "semantic-cache", "fastapi", "guardrails", "security"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Internet :: Proxy Servers",
+]
 dependencies = [
     "fastapi>=0.110.0",
     "uvicorn[standard]>=0.28.0",
@@ -33,6 +49,13 @@ dev = [
 
 [project.scripts]
 sentinelgate = "sentinelgate.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/giridhar2005/sentinelgate"
+Documentation = "https://github.com/giridhar2005/sentinelgate#documentation"
+Repository = "https://github.com/giridhar2005/sentinelgate.git"
+Issues = "https://github.com/giridhar2005/sentinelgate/issues"
+Changelog = "https://github.com/giridhar2005/sentinelgate/releases"
 
 [tool.setuptools.packages.find]
 include = ["sentinelgate*", "app*"]

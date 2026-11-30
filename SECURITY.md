@@ -2,37 +2,26 @@
 
 ## Supported Versions
 
-SentinelGate security patches and vulnerability updates are released for the active minor version branch:
+We provide active security patches and vulnerability remediation for the latest releases of SentinelGate:
 
 | Version | Supported          |
-| :------ | :----------------- |
-| `0.3.x` | :white_check_mark: |
-| `< 0.3` | :x:                |
+| ------- | ------------------ |
+| 0.1.x   | :white_check_mark: |
+| < 0.1.0 | :x:                |
 
 ---
 
 ## Reporting a Vulnerability
 
-Security is a foundational tenet of SentinelGate. The gateway handles sensitive prompt streams, secret redaction, and API credentials.
+We take the security of SentinelGate and its users seriously. If you discover a security vulnerability, please report it privately:
 
-If you discover a security vulnerability (such as a guardrail regex bypass, token leakage, authentication flaw, or injection vector):
+1. **Email Disclosure**: Email the maintainer directly at `ggirebathini@gmail.com` with the subject line `[SECURITY] SentinelGate Vulnerability Report`.
+2. **Details to Include**:
+   - Detailed description of the vulnerability.
+   - Steps to reproduce or proof-of-concept payload (e.g. prompt injection evasion or SSRF attack).
+   - Affected components (`agent_guard`, `streaming_redactor`, `circuit_breaker`, etc.).
+   - Potential impact and any suggested mitigations.
+3. **Response Window**: You will receive an initial response within 48 hours acknowledging the report.
+4. **Resolution**: We will provide updates on the investigation and coordinate a release and advisory before public disclosure.
 
-1. **Do NOT open a public GitHub issue.**
-2. Send an advisory report with reproduction steps to the project maintainer:
-   - **Maintainer:** Giridhar ([@giridhar2005](https://github.com/giridhar2005))
-   - Open a private security advisory through [GitHub Security Advisories](https://github.com/giridhar2005/sentinelgate/security/advisories/new).
-3. Include in your report:
-   - Gateway version and environment details.
-   - Minimal reproduction script or HTTP curl payload.
-   - Potential impact and threat assessment.
-
-You will receive an initial response within 24 hours acknowledging receipt and coordinating remediation.
-
----
-
-## Pre-Flight Guardrails & Threat Scope
-
-SentinelGate includes sub-millisecond heuristic guardrails for leaked secrets and prompt injections. While these patterns are tuned against known credential formats (OpenAI, AWS, GitHub, DB URIs, JWTs, SSNs) and injection vectors:
-
-- Guardrails run entirely on CPU in-process to maintain `<0.5ms` response time.
-- Security updates to compiled regex dictionaries are prioritized for rapid point releases.
+Please do **not** file public GitHub issues for security vulnerabilities.

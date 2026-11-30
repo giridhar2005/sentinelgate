@@ -42,22 +42,39 @@ SentinelGate is under active alpha development. Core proxying, semantic caching,
 
 ## Quickstart
 
-### 1. Run the Gateway
-
+### Option A: One-Line Docker Run (Recommended)
 ```bash
-# Clone the repository
-git clone https://github.com/giridhar2005/sentinelgate.git && cd sentinelgate
+docker run -d -p 8000:8000 --name sentinelgate ghcr.io/giridhar2005/sentinelgate:latest
+```
 
-# Install dependencies and CLI
-pip install .
+### Option B: Docker Compose
+```bash
+docker compose up -d
+```
 
-# Start the gateway in demo sandbox mode (bound to 127.0.0.1)
+### Option C: Instant Python Execution (uvx / pip)
+```bash
+# Run immediately without installation via uv
+uvx sentinelgate --port 8000 --demo
+
+# Or install from PyPI
+pip install sentinelgate
 sentinelgate --port 8000 --demo
+```
+
+### Option D: Local Development Setup
+```bash
+git clone https://github.com/giridhar2005/sentinelgate.git && cd sentinelgate
+uv sync --extra dev
+uv pip install -e .
+uv run sentinelgate --port 8000 --demo
 ```
 
 Open `http://localhost:8000/dashboard` in your browser to inspect live metrics, traces, and test agent attacks.
 
-### 2. Connect Your Client
+---
+
+### Connect Your Client
 
 Point any OpenAI-compatible client to `http://localhost:8000/v1`:
 
@@ -212,6 +229,16 @@ When using the `/dashboard` developer console, the following keyboard shortcuts 
 | <kbd>B</kbd> | **Benchmarks** | Run in-process gateway benchmark |
 | <kbd>R</kbd> | **Cost Model** | View estimated cost savings model |
 | <kbd>Esc</kbd> | **Close** | Dismiss active drawer or modal |
+
+---
+
+## Community & Contributing
+
+Contributions are warmly welcome! Whether you are reporting a bug, proposing a new routing heuristic, or submitting a pull request, please review our community resources:
+
+- **[Contributing Guide](CONTRIBUTING.md):** Development environment setup, quality gates, and PR guidelines.
+- **[Code of Conduct](CODE_OF_CONDUCT.md):** Community standards and inclusive engagement principles.
+- **[Security Policy](SECURITY.md):** Responsible disclosure process and vulnerability reporting.
 
 ---
 

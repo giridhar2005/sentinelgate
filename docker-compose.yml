@@ -1,42 +1,29 @@
-version: "3.9"
-
 services:
-  gateway:
+  sentinelgate:
+    image: ghcr.io/giridhar2005/sentinelgate:latest
     build:
       context: .
       dockerfile: Dockerfile
-    image: sentinelgate:latest
     container_name: sentinelgate
     restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
-      - SENTINELGATE_CONFIG=/app/config.yaml
-      - SENTINELGATE_DB=/app/data/sentinelgate.db
+      - SENTINELGATE_HOST=0.0.0.0
+      - SENTINELGATE_PORT=8000
+      - SENTINELGATE_LOG_LEVEL=INFO
       - FASTEMBED_CACHE_PATH=/app/.cache/fastembed
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - GROQ_API_KEY=${GROQ_API_KEY:-}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - SENTINELGATE_DB=/app/data/sentinelgate.db
     volumes:
       - sentinelgate_data:/app/data
+      - sentinelgate_cache:/app/.cache/fastembed
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 15s
       timeout: 3s
-      start_period: 5s
       retries: 3
-    deploy:
-      resources:
-        limits:
-          memory: 1024M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+      start_period: 5s
 
 volumes:
   sentinelgate_data:
-    driver: local
+  sentinelgate_cache:

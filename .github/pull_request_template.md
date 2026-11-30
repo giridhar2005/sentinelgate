@@ -1,33 +1,20 @@
-### ✨ Summary of Changes
+## Description
+Briefly describe the purpose of this pull request, the bug it fixes, or the feature it introduces.
 
-Explain the changes proposed in this Pull Request and reference any related issues:
-Fixes # (issue)
+## Related Issues
+Fixes #(issue)
 
----
+## Type of Change
+- [ ] Bug fix (non-breaking change which fixes an issue)
+- [ ] New feature (non-breaking change which adds functionality)
+- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
+- [ ] Documentation update
+- [ ] Performance improvement / Refactoring
 
-### 🌸 Architectural Compliance Checklist
-
-- [ ] **🍵 Zero Bloat:** No external services (Redis, Celery, Postgres, SQLAlchemy) or JavaScript build pipelines (`node_modules`) have been added.
-- [ ] **⚡ OpenAI Compatibility:** Maintains drop-in wire compatibility for official OpenAI SDKs (`base_url="http://localhost:8000/v1"`).
-- [ ] **🛡️ Critical Path Latency:** Pre-flight guardrails remain sub-millisecond; zero blocking I/O calls introduced in the async event loop.
-- [ ] **🧪 Test Suite Passing:** All offline tests pass (`uv run pytest -v`).
-- [ ] **✨ Code Quality:** All lint and format checks pass (`uv run ruff check .`).
-- [ ] **📖 Documentation Updated:** `README.md`, `ARCHITECTURE.md`, or `config.example.yaml` updated if configuration or endpoints changed.
-
----
-
-### 🍰 Type of Change
-
-- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
-- [ ] 🚀 New feature (non-breaking change adding gateway functionality)
-- [ ] ⚡ Performance improvement (latency reduction, memory optimization)
-- [ ] 📚 Documentation / RFC update
-
----
-
-### 🧪 Verification & Testing
-
-Explain how the changes were verified locally:
-1. Ran `uv run pytest -v` (attach test summary)
-2. Ran `benchmarks/bench.py` (attach overhead latency numbers)
-3. Verified `/dashboard` developer console rendering and telemetry updates
+## Quality Checklist
+- [ ] My code follows the code style and formatting standards of this project (`uv run ruff format --check`).
+- [ ] I have performed a self-review of my code and run linting (`uv run ruff check`).
+- [ ] My code passes strict type checking (`uv run mypy sentinelgate`).
+- [ ] I have added comprehensive tests that prove my fix is effective or that my feature works.
+- [ ] All tests pass locally and maintain coverage >= 85% (`uv run pytest --cov=sentinelgate --cov-fail-under=85`).
+- [ ] I have updated relevant documentation if necessary.
