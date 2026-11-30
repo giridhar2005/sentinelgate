@@ -24,6 +24,51 @@ def test_cli_help_flag(capsys):
         sys.argv = sys_argv_orig
 
 
+def test_cli_version_subcommand(capsys):
+    """Verify sentinelgate version prints version and platform."""
+    sys_argv_orig = sys.argv
+    sys.argv = ["sentinelgate", "version"]
+    try:
+        main()
+        captured = capsys.readouterr()
+        assert "SentinelGate 0.1.0" in captured.out
+    finally:
+        sys.argv = sys_argv_orig
+
+
+def test_cli_validate_config_subcommand(capsys):
+    """Verify sentinelgate validate-config successfully parses config."""
+    sys_argv_orig = sys.argv
+    sys.argv = ["sentinelgate", "validate-config", "--config", "config.example.yaml"]
+    try:
+        main()
+        captured = capsys.readouterr()
+        assert "is valid" in captured.out
+    finally:
+        sys.argv = sys_argv_orig
+
+
+def test_cli_vacuum_subcommand(tmp_path, capsys):
+    """Verify sentinelgate vacuum checkpoints and VACUUMs sqlite."""
+    import sqlite3
+
+    db_file = tmp_path / "test_vacuum.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.execute("CREATE TABLE foo (id INT);")
+    conn.execute("INSERT INTO foo VALUES (1);")
+    conn.commit()
+    conn.close()
+
+    sys_argv_orig = sys.argv
+    sys.argv = ["sentinelgate", "vacuum", "--db", str(db_file)]
+    try:
+        main()
+        captured = capsys.readouterr()
+        assert "Successfully checkpointed and vacuumed" in captured.out
+    finally:
+        sys.argv = sys_argv_orig
+
+
 def test_cli_argument_parsing(monkeypatch):
     """Verify CLI flags properly populate environment variables."""
     import uvicorn

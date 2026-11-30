@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinelgate
+  namespace: sentinelgate
+  labels:
+    app.kubernetes.io/name: sentinelgate
+    app.kubernetes.io/part-of: ai-infrastructure
+    app.kubernetes.io/version: "0.1.0"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sentinelgate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sentinelgate
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: gateway
+          image: ghcr.io/giridhar2005/sentinelgate:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENTINELGATE_CONFIG
+              value: "/app/config/config.yaml"
+            - name: SENTINELGATE_DB
+              value: "/app/data/sentinelgate.db"
+          envFrom:
+            - secretRef:
+                name: sentinelgate-secrets
+                optional: true
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 2000m
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config-volume
+              mountPath: /app/config
+              readOnly: true
+            - name: data-volume
+              mountPath: /app/data
+      volumes:
+        - name: config-volume
+          configMap:
+            name: sentinelgate-config
+        - name: data-volume
+          persistentVolumeClaim:
+            claimName: sentinelgate-data-pvc

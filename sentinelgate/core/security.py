@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -93,9 +94,10 @@ class AuthContext:
 
 
 async def verify_auth(request: Request) -> AuthContext:
-    """Unified FastAPI authentication dependency applied to every route except /health."""
-    # Exempt /health and static favicon
-    if request.url.path in ("/health", "/favicon.ico"):
+    """Unified FastAPI authentication dependency applied to every route except health/probes."""
+    # Exempt /health endpoints, /livez, /readyz, and static favicon
+    path = request.url.path
+    if path.startswith("/health") or path in ("/livez", "/readyz", "/favicon.ico"):
         auth_ctx = AuthContext(token="public", is_admin=False)
         request.state.auth_context = auth_ctx
         return auth_ctx
@@ -231,6 +233,20 @@ class RequestBodyLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Enforces production-grade HTTP security response headers across all endpoints."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+        response.headers["Server"] = "SentinelGate/0.1.0"
+        return response
+
+
 class LogSanitizationFilter(logging.Filter):
     """Prevents API keys, authorization tokens, and credentials from ever appearing in logs."""
 
@@ -246,6 +262,21 @@ class LogSanitizationFilter(logging.Filter):
             for pattern in self.PATTERNS:
                 record.msg = pattern.sub("[REDACTED_CREDENTIAL]", record.msg)
         return True
+
+
+class JSONLogFormatter(logging.Formatter):
+    """Outputs structured JSON lines for enterprise log shippers (Datadog, Loki, CloudWatch)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        log_obj: Dict[str, Any] = {
+            "timestamp": self.formatTime(record, self.datefmt),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            log_obj["exception"] = self.formatException(record.exc_info)
+        return json.dumps(log_obj)
 
 
 def make_openai_error(

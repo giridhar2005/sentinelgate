@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinelgate-config
+  namespace: sentinelgate
+  labels:
+    app.kubernetes.io/name: sentinelgate
+data:
+  config.yaml: |
+    server:
+      host: "0.0.0.0"
+      port: 8000
+      admin_token: "${SENTINELGATE_ADMIN_TOKEN}"
+      cors_origins: ["*"]
+      max_body_size_bytes: 10485760
+
+    cache:
+      enabled: true
+      similarity_threshold: 0.92
+      ttl_seconds: 3600
+      db_path: "/app/data/sentinelgate.db"
+      exact_match_fallback: true
+
+    guardrails:
+      pii_masking: true
+      block_secrets: false
+      secret_action: "redact"
+      prompt_injection_block: true
+      max_repair_attempts: 1
+      prompt_optimization: true
+      context_compaction: true
+
+    budget:
+      enabled: true
+      daily_limit_usd: 50.0
+
+    evals:
+      enabled: true
+      sample_rate: 0.05
+      cheaper_fallback_model: "groq/llama-3.1-8b-instant"
+      judge_model: "openai/gpt-4o-mini"
+
+    providers:
+      openai:
+        type: "openai"
+        base_url: "https://api.openai.com/v1"
+        api_keys: ["${OPENAI_API_KEY}"]
+        models:
+          gpt-4o-mini:
+            input_cost_per_m: 0.15
+            output_cost_per_m: 0.60
+            fallbacks: ["groq/llama-3.1-8b-instant"]
+          gpt-4o:
+            input_cost_per_m: 2.50
+            output_cost_per_m: 10.00
+            fallbacks: ["anthropic/claude-3-5-sonnet-20241022"]
+
+      anthropic:
+        type: "anthropic"
+        base_url: "https://api.anthropic.com/v1"
+        api_keys: ["${ANTHROPIC_API_KEY}"]
+        models:
+          claude-3-5-sonnet-20241022:
+            input_cost_per_m: 3.00
+            output_cost_per_m: 15.00
+            fallbacks: ["openai/gpt-4o"]
+
+      groq:
+        type: "groq"
+        base_url: "https://api.groq.com/openai/v1"
+        api_keys: ["${GROQ_API_KEY}"]
+        models:
+          llama-3.1-8b-instant:
+            input_cost_per_m: 0.05
+            output_cost_per_m: 0.08

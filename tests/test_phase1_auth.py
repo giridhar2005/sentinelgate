@@ -66,7 +66,7 @@ def get_all_testable_routes(app):
     testable = []
     for r in routes:
         path = r.path
-        if path == "/health":
+        if path.startswith("/health") or path in ("/livez", "/readyz"):
             continue
         methods = [m for m in r.methods if m not in ("HEAD", "OPTIONS")]
         if not methods:

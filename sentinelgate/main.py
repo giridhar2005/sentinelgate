@@ -12,8 +12,10 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.core.database import init_db
 from sentinelgate.core.security import (
+    JSONLogFormatter,
     LogSanitizationFilter,
     RequestBodyLimitMiddleware,
+    SecurityHeadersMiddleware,
     verify_auth,
 )
 from sentinelgate.routers import dashboard, health, mcp, metrics, v1
@@ -27,6 +29,17 @@ from sentinelgate.services.router import ProviderRouter
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("sentinelgate")
 logger.addFilter(LogSanitizationFilter())
+
+
+def configure_logging(log_format: str = "text") -> None:
+    """Configure structured JSON logging for enterprise log ingestion platforms."""
+    if os.getenv("SENTINELGATE_LOG_FORMAT", "").lower() == "json" or log_format == "json":
+        handler = logging.StreamHandler()
+        handler.setFormatter(JSONLogFormatter())
+        handler.addFilter(LogSanitizationFilter())
+        root_logger = logging.getLogger()
+        root_logger.handlers = [handler]
+        root_logger.setLevel(logging.INFO)
 
 
 def check_demo_mode_constraints(config: AppConfig) -> None:
@@ -81,6 +94,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         config_path if config_path is not None else os.getenv("SENTINELGATE_CONFIG", "config.yaml")
     )
     config: AppConfig = load_config(cfg_file)
+    configure_logging(config.server.log_format)
     active_db: str = (
         db_path
         if db_path is not None
@@ -180,6 +194,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
             headers=getattr(exc, "headers", None) or {},
         )
 
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         RequestBodyLimitMiddleware,
         max_body_size=config.server.max_body_size_bytes,

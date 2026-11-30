@@ -16,6 +16,7 @@ class ServerConfig(BaseModel):
     )
     cors_origins: List[str] = Field(default_factory=list)
     max_body_size_bytes: int = 10 * 1024 * 1024
+    log_format: str = "text"
 
 
 class CacheConfig(BaseModel):

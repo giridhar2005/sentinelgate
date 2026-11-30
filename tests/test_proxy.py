@@ -95,3 +95,64 @@ def test_streaming_sse_completion(test_app):
     assert "Chunk2" in resp.text
     assert resp.headers.get("X-Cache") == "MISS"
     assert resp.headers.get("X-Provider-Used") == "openai"
+
+
+def test_kubernetes_health_probes(test_app):
+    """Verify Kubernetes liveness and readiness probe endpoints."""
+    client, _ = test_app
+
+    # Liveness probe
+    live_resp = client.get("/health/live")
+    assert live_resp.status_code == 200
+    assert live_resp.json()["status"] == "live"
+
+    livez_resp = client.get("/livez")
+    assert livez_resp.status_code == 200
+    assert livez_resp.json()["status"] == "live"
+
+    # Readiness probe
+    ready_resp = client.get("/health/ready")
+    assert ready_resp.status_code == 200
+    ready_data = ready_resp.json()
+    assert ready_data["status"] == "ready"
+    assert ready_data["subsystems"]["database"] == "healthy"
+
+    readyz_resp = client.get("/readyz")
+    assert readyz_resp.status_code == 200
+
+
+def test_production_security_headers(test_app):
+    """Verify security headers middleware sets expected headers."""
+    client, _ = test_app
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert resp.headers.get("X-XSS-Protection") == "1; mode=block"
+    assert resp.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert resp.headers.get("Server") == "SentinelGate/0.1.0"
+
+
+def test_json_log_formatter():
+    """Verify JSONLogFormatter serializes log records as JSON."""
+    import json
+    import logging
+
+    from sentinelgate.core.security import JSONLogFormatter
+
+    formatter = JSONLogFormatter()
+    record = logging.LogRecord(
+        name="sentinelgate.test",
+        level=logging.INFO,
+        pathname="test.py",
+        lineno=10,
+        msg="Structured event message",
+        args=(),
+        exc_info=None,
+    )
+    formatted = formatter.format(record)
+    parsed = json.loads(formatted)
+    assert parsed["level"] == "INFO"
+    assert parsed["logger"] == "sentinelgate.test"
+    assert parsed["message"] == "Structured event message"
+    assert "timestamp" in parsed
