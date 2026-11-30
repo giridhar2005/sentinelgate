@@ -35,7 +35,7 @@ def cmd_validate_config(config_path: str | None = None) -> None:
     """Validate configuration file schema and provider specifications."""
     from sentinelgate.core.config import load_config
 
-    path = config_path or os.getenv("SENTINELGATE_CONFIG", "config.yaml")
+    path = config_path or os.getenv("SENTINELGATE_CONFIG") or "config.yaml"
     try:
         config = load_config(path)
         num_providers = len(config.providers)
@@ -81,7 +81,7 @@ def cmd_vacuum(db_path: str | None = None) -> None:
     """Checkpoint WAL and optimize the SQLite state database."""
     import sqlite3
 
-    target_db = db_path or os.getenv("SENTINELGATE_DB", "sentinelgate.db")
+    target_db = db_path or os.getenv("SENTINELGATE_DB") or "sentinelgate.db"
     if not os.path.exists(target_db):
         print(f"\033[33m▲ Database '{target_db}' does not exist yet. Run the gateway first.\033[0m")
         return
