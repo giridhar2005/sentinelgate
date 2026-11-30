@@ -12,6 +12,7 @@ from sentinelgate.core.config import AppConfig
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
+from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
 from sentinelgate.services.cache import SemanticCache
 from sentinelgate.services.evals import EvalsManager
@@ -94,6 +95,24 @@ class GatewayPipeline:
         auth_ctx = getattr(request.state, "auth_context", None)
         tenant_id = auth_ctx.token if auth_ctx else "default"
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
+        audit_cfg = self.config
+        audit_cache = audit_cfg.cache if audit_cfg is not None else None
+        audit_db_path: str = (
+            audit_cache.db_path if audit_cache is not None else None
+        ) or resolve_audit_db_path()
+
+        def _audit(event_type: str, outcome: str, subject: str, detail: str = "") -> None:
+            try:
+                record_audit_event(
+                    db_path=audit_db_path,
+                    event_type=event_type,
+                    request_id=req_id,
+                    subject=subject,
+                    outcome=outcome,
+                    detail=detail,
+                )
+            except Exception:
+                logger.warning("Failed to persist audit event: %s", event_type, exc_info=True)
 
         user_prompt = self.extract_user_prompt(messages)
         full_system_prompt = self.extract_system_prompt(messages, system_prompt)
@@ -148,6 +167,7 @@ class GatewayPipeline:
                 from sentinelgate.services.pipeline_helpers import build_cache_hit_response
 
                 cached_resp, sim_score = cached_result
+                _audit("cache.hit", "success", tenant_id, f"similarity={sim_score}")
                 return build_cache_hit_response(
                     cached_resp=cached_resp,
                     t_perf_start=t_perf_start,
@@ -171,6 +191,7 @@ class GatewayPipeline:
         is_budget_ok, current_spent, daily_limit = self.budget.check_budget()
         if not is_budget_ok:
             budget_err = f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
+            _audit("budget.exceeded", "denied", tenant_id, budget_err)
             if protocol == "anthropic":
                 return JSONResponse(
                     status_code=429,
@@ -259,6 +280,7 @@ class GatewayPipeline:
             tool_blocked = True
             tool_detail = detail
             response_json = sanitized
+            _audit("security.block", "denied", tenant_id, f"{threat}: {detail}")
             if self.evals:
                 self.evals.log_guardrail_event(
                     req_id, "AGENT_TOOL_BLOCKED", f"{threat}: {detail}", blocked=True

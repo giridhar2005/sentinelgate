@@ -169,6 +169,22 @@ def init_db(db_path: str = "sentinelgate.db"):
             );
         """)
 
+        # 8. Full Decision Audit Trail Table (auth, cache, budget, security, model)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp REAL NOT NULL,
+                event_type TEXT NOT NULL,
+                request_id TEXT NOT NULL DEFAULT '',
+                subject TEXT NOT NULL DEFAULT '',
+                action TEXT NOT NULL DEFAULT '',
+                outcome TEXT NOT NULL DEFAULT 'info',
+                detail TEXT NOT NULL DEFAULT ''
+            );
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events(timestamp);")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_request ON audit_events(request_id);")
+
 
 @contextlib.contextmanager
 def get_db(db_path: str = "sentinelgate.db") -> Generator[sqlite3.Connection, None, None]:

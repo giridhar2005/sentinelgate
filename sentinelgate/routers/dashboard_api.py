@@ -121,6 +121,35 @@ async def get_guardrail_audit_logs(request: Request, limit: int = 50):
     return JSONResponse(content={"events": [dict(r) for r in rows]})
 
 
+@api_router.get("/api/audit/events")
+async def get_audit_events(request: Request, limit: int = 100, event_type: Optional[str] = None):
+    """Return the full decision audit trail (auth, cache, budget, security, model events)."""
+    evals = request.app.state.evals
+    evals.pipeline._flush_sync_drain()
+    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+        conn.row_factory = sqlite3.Row
+        if event_type:
+            rows = conn.execute(
+                """
+                SELECT id, timestamp, event_type, request_id, subject, action, outcome, detail
+                FROM audit_events
+                WHERE event_type = ?
+                ORDER BY id DESC LIMIT ?
+                """,
+                (event_type, limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, timestamp, event_type, request_id, subject, action, outcome, detail
+                FROM audit_events
+                ORDER BY id DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+    return JSONResponse(content={"events": [dict(r) for r in rows]})
+
+
 @api_router.get("/api/traces/otel")
 async def get_otel_spans(limit: int = 50):
     """Return recent OpenTelemetry spans from the in-memory ring buffer."""

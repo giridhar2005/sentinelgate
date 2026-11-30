@@ -13,6 +13,8 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from sentinelgate.services.audit import resolve_audit_db_path
+
 logger = logging.getLogger("sentinelgate.security")
 
 # Server-side pepper for hashing virtual keys at rest
@@ -51,6 +53,36 @@ def is_ip_locked_out(ip: str) -> bool:
 
 def reset_ip_failures(ip: str) -> None:
     _ip_failures.pop(ip, None)
+
+
+def _audit_db_path(request: Request) -> str:
+    config = getattr(request.app.state, "config", None)
+    cache = getattr(config, "cache", None)
+    db_path = getattr(cache, "db_path", None)
+    return db_path or resolve_audit_db_path()
+
+
+def _emit_audit(
+    request: Request,
+    event_type: str,
+    outcome: str,
+    subject: str,
+    action: str,
+    detail: str = "",
+) -> None:
+    from sentinelgate.services.audit import record_audit_event
+
+    try:
+        record_audit_event(
+            db_path=_audit_db_path(request),
+            event_type=event_type,
+            subject=subject,
+            action=action,
+            outcome=outcome,
+            detail=detail,
+        )
+    except Exception:
+        logger.warning("Failed to persist audit event: %s", event_type, exc_info=True)
 
 
 def parse_bearer_token(authorization_header: Optional[str]) -> Optional[str]:
@@ -133,6 +165,14 @@ async def verify_auth(request: Request) -> AuthContext:
     token = extract_token(request)
     if not token:
         record_auth_failure(client_ip)
+        _emit_audit(
+            request,
+            event_type="auth.failure",
+            outcome="denied",
+            subject="bearer_token",
+            action="token_verify",
+            detail="missing_token",
+        )
         raise HTTPException(
             status_code=401,
             detail="Authentication required. Provide Authorization: Bearer <token> or x-api-key header.",
@@ -150,6 +190,14 @@ async def verify_auth(request: Request) -> AuthContext:
         reset_ip_failures(client_ip)
         auth_ctx = AuthContext(token="admin", is_admin=True)
         request.state.auth_context = auth_ctx
+        _emit_audit(
+            request,
+            event_type="auth.success",
+            outcome="success",
+            subject="admin",
+            action="token_verify",
+            detail="admin_token",
+        )
         return auth_ctx
 
     # 2. Check virtual key manager (hashed at rest with pepper)
@@ -193,10 +241,26 @@ async def verify_auth(request: Request) -> AuthContext:
                 rate_limit_headers=rl_hdrs,
             )
             request.state.auth_context = auth_ctx
+            _emit_audit(
+                request,
+                event_type="auth.success",
+                outcome="success",
+                subject="virtual_key",
+                action="token_verify",
+                detail=f"rpm={rl_hdrs.get('X-RateLimit-Remaining', 'n/a')}",
+            )
             return auth_ctx
         else:
             record_auth_failure(client_ip)
             status_code = 429 if "rate limit" in (err_msg or "").lower() else 401
+            _emit_audit(
+                request,
+                event_type="rate_limit.exceeded" if status_code == 429 else "auth.failure",
+                outcome="denied",
+                subject="virtual_key",
+                action="token_verify",
+                detail=err_msg or "invalid_token",
+            )
             raise HTTPException(
                 status_code=status_code,
                 detail=err_msg or "Invalid authentication token.",
@@ -204,6 +268,14 @@ async def verify_auth(request: Request) -> AuthContext:
             )
 
     record_auth_failure(client_ip)
+    _emit_audit(
+        request,
+        event_type="auth.failure",
+        outcome="denied",
+        subject="bearer_token",
+        action="token_verify",
+        detail="missing_token",
+    )
     raise HTTPException(status_code=401, detail="Invalid authentication token.")
 
 
