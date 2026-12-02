@@ -18,7 +18,7 @@ from sentinelgate.core.security import (
     SecurityHeadersMiddleware,
     verify_auth,
 )
-from sentinelgate.routers import dashboard, health, mcp, metrics, v1
+from sentinelgate.routers import analytics, dashboard, health, mcp, metrics, v1
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
 from sentinelgate.services.cache import SemanticCache
 from sentinelgate.services.discovery import ProviderDiscovery, print_startup_banner
@@ -232,6 +232,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.include_router(mcp.router)
     app.include_router(dashboard.router)
     app.include_router(metrics.router)
+    app.include_router(analytics.router)
 
     # Mount compiled React assets if present
     for dist_dir in ["frontend/dist", "/app/frontend/dist"]:

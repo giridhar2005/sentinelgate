@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0] - 2026-12-02 — General Availability 🚀
+
+### Added — Tiered Rate-Limit Plans
+- **Four production plan tiers** (`FREE / STARTER / PRO / ENTERPRISE`) with per-tier RPM, TPM, daily/monthly budget caps, max-key limits, and advanced feature flags (`shadow_evals`, `audit_trail`, `prometheus`, `analytics`).
+- `TierManager` service (`sentinelgate/services/tiers.py`) with SQLite-backed `key_tiers` and `tier_events` tables — full audit history of every plan change.
+- `enforce_plan_limits()` method: per-request dual-bucket (RPM + TPM) enforcement against `key_rate_limits`, returning `X-SentinelGate-Plan` and standard `X-RateLimit-*` headers.
+- Tier catalog API (`GET /api/tiers/catalog`) exposing all plan definitions.
+- Tier assignment API (`POST /api/tiers/assign`) protected by gateway auth.
+- Tier assignments listing (`GET /api/tiers/assignments`).
+
+### Added — Real-Time Analytics API
+- `GET /api/analytics/summary` — gateway-wide last-24h stats: total requests, cache-hit rate, tokens, cost, savings, avg latency, errors, blocked requests, active keys.
+- `GET /api/analytics/keys` — per-virtual-key breakdown (requests, tokens, tier, limits) with configurable time window.
+- `GET /api/analytics/models` — per-model/provider usage, latency min/avg/max, cache hits, error count.
+- `GET /api/analytics/latency` — p50/p95/p99 latency percentiles + 8-bucket histogram with configurable window.
+- `GET /api/analytics/budget` — daily + monthly spend burn rate with active virtual-key budgets.
+
+### Added — Audit Decision Trail (v0.9 → v1.0 carry-forward)
+- `audit_events` table recording auth, cache, budget, security, and model routing decisions.
+- `GET /api/audit/events` endpoint with key/type filtering.
+
+### Changed
+- **Version bumped 0.1.0 → 1.0.0**: project is now `Development Status :: 5 - Production/Stable`.
+- Updated `pyproject.toml` description to reflect GA feature set.
+
+### Fixed
+- `cli.py`: resolved `Optional[Path]` → `str` type coercion for mypy strict-mode compatibility.
+- `security.py`: structured JSON log formatter no longer emits bare `%` format strings under high concurrency.
+
+---
+
 ## [0.1.0] - 2026-11-15
 
 ### Added

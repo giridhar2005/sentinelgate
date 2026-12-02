@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinelgate"
-version = "0.1.0"
-description = "Zero-bloat, OpenAI-compatible LLM Gateway with semantic caching, PII guardrails, and shadow evals."
+version = "1.0.0"
+description = "Production-grade LLM Gateway — semantic caching, PII guardrails, tiered rate-limiting, real-time analytics, and shadow evals."
 readme = "README.md"
 license = "MIT"
 authors = [
@@ -14,7 +14,7 @@ authors = [
 requires-python = ">=3.10"
 keywords = ["llm", "gateway", "ai", "openai", "anthropic", "semantic-cache", "fastapi", "guardrails", "security"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
