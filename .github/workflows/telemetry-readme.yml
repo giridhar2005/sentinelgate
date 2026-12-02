@@ -7,9 +7,8 @@ on:
       - 'sentinelgate/**'
       - 'benchmarks/**'
       - 'tests/**'
-    paths-ignore:
-      - 'benchmarks/*.json'
-      - 'BENCHMARKS.md'
+      - '!benchmarks/*.json'
+      - '!BENCHMARKS.md'
   schedule:
     # Run every Sunday at midnight UTC to verify telemetry stability
     - cron: '0 0 * * 0'
@@ -23,6 +22,10 @@ jobs:
   telemetry-update:
     name: Run Benchmarks & Sync README Telemetry
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
     permissions:
       contents: write
     steps:

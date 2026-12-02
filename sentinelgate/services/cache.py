@@ -35,9 +35,9 @@ class SemanticCache:
 
     def _init_embedder(self) -> None:
         try:
-            from fastembed import TextEmbedding
+            from sentinelgate.services.embeddings import get_shared_text_embedding
 
-            self.embedding_model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+            self.embedding_model = get_shared_text_embedding(model_name="BAAI/bge-small-en-v1.5")
             self.model_status = "ready"
             logger.info("FastEmbed BAAI/bge-small-en-v1.5 ONNX runtime initialized.")
         except Exception as e:

@@ -347,9 +347,9 @@ class ProviderRouter:
         embeddings_list = []
 
         try:
-            from fastembed import TextEmbedding
+            from sentinelgate.services.embeddings import get_shared_text_embedding
 
-            embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+            embedder = get_shared_text_embedding(model_name="BAAI/bge-small-en-v1.5")
             raw_embeddings = list(embedder.embed(text_list))
             for i, vec in enumerate(raw_embeddings):
                 embeddings_list.append(

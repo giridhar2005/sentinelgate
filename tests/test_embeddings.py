@@ -32,3 +32,11 @@ def test_embeddings_batch_input(test_app):
     assert len(data["data"]) == 3
     assert data["data"][1]["index"] == 1
     assert data["usage"]["total_tokens"] > 0
+
+
+def test_shared_text_embedding_reuses_instance():
+    from sentinelgate.services.embeddings import get_shared_text_embedding
+
+    first = get_shared_text_embedding("BAAI/bge-small-en-v1.5")
+    second = get_shared_text_embedding("BAAI/bge-small-en-v1.5")
+    assert first is second
