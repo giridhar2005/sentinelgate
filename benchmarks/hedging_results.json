@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-12-02 02:45 UTC",
+  "timestamp_utc": "2026-12-02 03:10 UTC",
   "methodology": "Simulated mock provider sweep measuring tail tolerance under bimodal upstream latency",
   "runner": {
     "os": "Linux",
@@ -17,19 +17,19 @@
   },
   "unhedged": {
     "p50": 401.3,
-    "p90": 418.6,
-    "p95": 498.2,
-    "p99": 2028.7,
+    "p90": 418.7,
+    "p95": 498.3,
+    "p99": 2028.8,
     "min": 380.2,
-    "max": 2042.3
+    "max": 2042.2
   },
   "hedged": {
-    "p50": 402.7,
-    "p90": 420.0,
-    "p95": 424.3,
-    "p99": 504.7,
+    "p50": 403.3,
+    "p90": 420.2,
+    "p95": 424.9,
+    "p99": 504.5,
     "min": 382.5,
-    "max": 505.3
+    "max": 505.4
   },
   "tail_reduction_pct": 75.1
 }
