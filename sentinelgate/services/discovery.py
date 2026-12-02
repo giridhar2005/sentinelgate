@@ -15,6 +15,21 @@ class ProviderDiscovery:
 
     OLLAMA_URL = "http://127.0.0.1:11434"
     LMSTUDIO_URL = "http://127.0.0.1:1234"
+    CLOUD_ENV_VARS: Dict[str, str] = {
+        "openai": "OPENAI_API_KEY",
+        "anthropic": "ANTHROPIC_API_KEY",
+        "groq": "GROQ_API_KEY",
+        "gemini": "GEMINI_API_KEY",
+        "openrouter": "OPENROUTER_API_KEY",
+        "deepinfra": "DEEPINFRA_API_KEY",
+    }
+
+    @classmethod
+    def _scan_cloud_env_keys(cls) -> Dict[str, str]:
+        return {
+            provider: os.getenv(env_var, "").strip()
+            for provider, env_var in cls.CLOUD_ENV_VARS.items()
+        }
 
     @classmethod
     async def probe_local_server(
@@ -33,13 +48,7 @@ class ProviderDiscovery:
     @classmethod
     async def discover(cls) -> Dict[str, Any]:
         """Scan environment variables and probe local ports to assemble active provider inventory."""
-        env_keys = {
-            "openai": os.getenv("OPENAI_API_KEY", "").strip(),
-            "anthropic": os.getenv("ANTHROPIC_API_KEY", "").strip(),
-            "groq": os.getenv("GROQ_API_KEY", "").strip(),
-            "gemini": os.getenv("GEMINI_API_KEY", "").strip(),
-            "openrouter": os.getenv("OPENROUTER_API_KEY", "").strip(),
-        }
+        env_keys = cls._scan_cloud_env_keys()
 
         # Concurrently probe local servers with low latency timeout
         ollama_task = asyncio.create_task(cls.probe_local_server(cls.OLLAMA_URL, "/api/tags"))
@@ -112,13 +121,8 @@ class ProviderDiscovery:
             return asyncio.run(cls.discover())
         except Exception:
             # Fallback scan without async loop
-            env_keys = {
-                "openai": bool(os.getenv("OPENAI_API_KEY", "").strip()),
-                "anthropic": bool(os.getenv("ANTHROPIC_API_KEY", "").strip()),
-                "groq": bool(os.getenv("GROQ_API_KEY", "").strip()),
-                "gemini": bool(os.getenv("GEMINI_API_KEY", "").strip()),
-                "openrouter": bool(os.getenv("OPENROUTER_API_KEY", "").strip()),
-            }
+            raw_keys = cls._scan_cloud_env_keys()
+            env_keys = {p: bool(val and not val.startswith("${")) for p, val in raw_keys.items()}
             active = sum(1 for v in env_keys.values() if v)
             return {
                 "cloud": {p: {"active": k, "preview": None} for p, k in env_keys.items()},
