@@ -30,7 +30,9 @@ def tool(arguments, index=0, first=True):
 async def test_late_unsafe_tool_rejected():
     with pytest.raises(StreamValidationError):
         await collect_stream(
-            stream([text("First some text")], [tool('{"command":"rm -')], [tool('rf /"}', first=False)]),
+            stream(
+                [text("First some text")], [tool('{"command":"rm -')], [tool('rf /"}', first=False)]
+            ),
             {},
         )
 
@@ -41,7 +43,10 @@ async def test_safe_mixed_stream_preserves_choices():
         stream([text("hello"), text("other", 1)], [tool('{"command":"git status"}')]), {}
     )
     assert choices[0]["message"]["content"] == "hello"
-    assert choices[0]["message"]["tool_calls"][0]["function"]["arguments"] == '{"command":"git status"}'
+    assert (
+        choices[0]["message"]["tool_calls"][0]["function"]["arguments"]
+        == '{"command":"git status"}'
+    )
     assert choices[1]["message"]["content"] == "other"
 
 

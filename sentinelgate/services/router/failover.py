@@ -147,6 +147,20 @@ async def stream_response_lines(
                                     ],
                                 }
                                 yield f"data: {json.dumps(chunk)}\n\n"
+                        elif evt_type == "message_delta":
+                            reason = a_data.get("delta", {}).get("stop_reason")
+                            finish = {
+                                "end_turn": "stop",
+                                "max_tokens": "length",
+                                "tool_use": "tool_calls",
+                                "stop_sequence": "stop",
+                            }.get(reason)
+                            usage = a_data.get("usage", {})
+                            chunk = {
+                                "choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
+                                "usage": {"completion_tokens": usage.get("output_tokens")},
+                            }
+                            yield f"data: {json.dumps(chunk)}\n\n"
                         elif evt_type == "message_stop":
                             yield "data: [DONE]\n\n"
                             return

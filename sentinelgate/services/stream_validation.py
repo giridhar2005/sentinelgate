@@ -15,7 +15,7 @@ class StreamValidationError(ValueError):
 
 
 def _index(value: Any) -> int:
-    if type(value) is not int or not 0 <= value < 128:
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value < 128:
         raise StreamValidationError("Invalid stream index")
     return value
 
@@ -74,7 +74,10 @@ async def collect_stream(
                         and v >= 0
                     }
                 )
-            for choice in chunk.get("choices", []):
+            incoming = chunk.get("choices", [])
+            if not isinstance(incoming, list):
+                raise StreamValidationError("Invalid choices")
+            for choice in incoming:
                 idx = _index(choice.get("index", 0))
                 state = choices.setdefault(idx, {"text": [], "tools": {}, "finish": None})
                 delta = choice.get("delta") or {}
@@ -134,7 +137,7 @@ async def collect_stream(
                 raise StreamValidationError("Incomplete tool call")
             if _has_secret(parsed) or _has_secret(tool["name"]) or _has_secret(tool["id"]):
                 raise StreamValidationError("Sensitive tool call")
-            if any(placeholder in args for placeholder in secret_mapping):
+            if any(placeholder in json.dumps(parsed) for placeholder in secret_mapping):
                 raise StreamValidationError("Sensitive tool placeholder")
             safe, _, _ = AgentToolGuard.inspect_tool_call(tool["name"], args)
             if not safe:

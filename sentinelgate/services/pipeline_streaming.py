@@ -107,9 +107,7 @@ async def handle_streaming_pipeline(
     headers.update(rate_limit_headers)
 
     try:
-        choices, usage = await asyncio.wait_for(
-            collect_stream(raw_gen, secret_mapping), timeout=90.0
-        )
+        choices, usage = await asyncio.wait_for(collect_stream(raw_gen, secret_mapping), timeout=90.0)
         blocked = False
     except (StreamValidationError, asyncio.TimeoutError) as exc:
         logger.warning("Upstream stream rejected: %s", type(exc).__name__)
@@ -130,8 +128,8 @@ async def handle_streaming_pipeline(
         headers["X-Agent-Firewall-Reason"] = "stream_validation"
 
     def sse(data: Dict[str, Any], event: str = "") -> str:
-        prefix = f"event: {event}\\n" if event else ""
-        return prefix + f"data: {json.dumps(data)}\\n\\n"
+        prefix = f"event: {event}\n" if event else ""
+        return prefix + f"data: {json.dumps(data)}\n\n"
 
     async def generate():
         if protocol == "openai":
@@ -171,7 +169,7 @@ async def handle_streaming_pipeline(
                         "usage": usage,
                     }
                 )
-            yield "data: [DONE]\\n\\n"
+            yield "data: [DONE]\n\n"
             return
 
         message = convert_openai_to_anthropic(

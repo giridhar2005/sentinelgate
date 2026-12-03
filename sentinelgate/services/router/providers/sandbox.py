@@ -129,9 +129,7 @@ async def stream_sandbox_response(
     if message.get("tool_calls"):
         delta = {
             "role": "assistant",
-            "tool_calls": [
-                {"index": i, **call} for i, call in enumerate(message["tool_calls"])
-            ],
+            "tool_calls": [{"index": i, **call} for i, call in enumerate(message["tool_calls"])],
         }
         chunk = {
             "id": req_id,
@@ -140,8 +138,8 @@ async def stream_sandbox_response(
             "model": model,
             "choices": [{"index": 0, "delta": delta, "finish_reason": "tool_calls"}],
         }
-        yield f"data: {json.dumps(chunk)}\\n\\n"
-        yield "data: [DONE]\\n\\n"
+        yield f"data: {json.dumps(chunk)}\n\n"
+        yield "data: [DONE]\n\n"
         return
     words = text.split(" ")
     for i, word in enumerate(words):
