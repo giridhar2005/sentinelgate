@@ -24,7 +24,9 @@ async def test_attempt_admission_is_concurrent(test_app):
     payload = {"messages": [{"role": "user", "content": "hello"}], "max_tokens": 1000}
     results = await asyncio.gather(
         *[
-            admit_attempt(manager, True, "openai", "gpt-4o-mini", payload, app.state.router.providers)
+            admit_attempt(
+                manager, True, "openai", "gpt-4o-mini", payload, app.state.router.providers
+            )
             for _ in range(10)
         ],
         return_exceptions=True,
