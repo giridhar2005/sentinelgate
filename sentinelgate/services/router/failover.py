@@ -69,6 +69,9 @@ async def stream_response_lines(
             elif p_type == "anthropic":
                 if line.startswith("data: "):
                     data_str = line[6:].strip()
+                    if data_str == "[DONE]":
+                        yield "data: [DONE]\n\n"
+                        return
                     try:
                         a_data = json.loads(data_str)
                         evt_type = a_data.get("type")
@@ -146,6 +149,7 @@ async def stream_response_lines(
                                 yield f"data: {json.dumps(chunk)}\n\n"
                         elif evt_type == "message_stop":
                             yield "data: [DONE]\n\n"
+                            return
                     except Exception:
                         continue
             else:
