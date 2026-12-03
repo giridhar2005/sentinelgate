@@ -185,6 +185,28 @@ def init_db(db_path: str = "sentinelgate.db"):
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events(timestamp);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_request ON audit_events(request_id);")
 
+        # 9. Tiered Rate-Limit Plans Tables
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS key_tiers (
+                key_hash       TEXT PRIMARY KEY,
+                tier           TEXT NOT NULL DEFAULT 'FREE',
+                assigned_at    REAL NOT NULL,
+                assigned_by    TEXT NOT NULL DEFAULT 'system',
+                notes          TEXT
+            );
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tier_events (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                key_hash       TEXT NOT NULL,
+                old_tier       TEXT,
+                new_tier       TEXT NOT NULL,
+                changed_at     REAL NOT NULL,
+                changed_by     TEXT NOT NULL DEFAULT 'system',
+                reason         TEXT
+            );
+        """)
+
 
 @contextlib.contextmanager
 def get_db(db_path: str = "sentinelgate.db") -> Generator[sqlite3.Connection, None, None]:

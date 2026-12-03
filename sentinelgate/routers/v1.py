@@ -6,7 +6,7 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Header, Request
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -50,6 +50,7 @@ class CreateKeyRequest(BaseModel):
     monthly_budget_usd: Optional[float] = 300.0
     rate_limit_rpm: Optional[int] = 60
     rate_limit_tpm: Optional[int] = 60000
+    tier: Optional[str] = None
 
 
 class CacheWarmItem(BaseModel):
@@ -138,13 +139,20 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
 @router.post("/keys")
 async def create_key(req: CreateKeyRequest, request: Request):
     app_keys = request.app.state.virtual_keys
-    new_k = app_keys.create_key(
-        name=req.name,
-        daily_budget_usd=req.daily_budget_usd or 10.0,
-        monthly_budget_usd=req.monthly_budget_usd or 300.0,
-        rate_limit_rpm=req.rate_limit_rpm or 60,
-        rate_limit_tpm=req.rate_limit_tpm or 60000,
-    )
+    fields_set = req.model_fields_set
+    try:
+        new_k = app_keys.create_key(
+            name=req.name,
+            daily_budget_usd=req.daily_budget_usd if "daily_budget_usd" in fields_set else None,
+            monthly_budget_usd=(
+                req.monthly_budget_usd if "monthly_budget_usd" in fields_set else None
+            ),
+            rate_limit_rpm=req.rate_limit_rpm if "rate_limit_rpm" in fields_set else None,
+            rate_limit_tpm=req.rate_limit_tpm if "rate_limit_tpm" in fields_set else None,
+            tier=req.tier,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return JSONResponse(content=new_k)
 
 

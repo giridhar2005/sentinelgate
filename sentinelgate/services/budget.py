@@ -49,6 +49,7 @@ class BudgetManager:
 
 
 from sentinelgate.core.security import hash_virtual_key
+from sentinelgate.services.tiers import TIERS
 
 
 class VirtualKeyManager:
@@ -60,11 +61,34 @@ class VirtualKeyManager:
     def create_key(
         self,
         name: str,
-        daily_budget_usd: float = 10.0,
-        monthly_budget_usd: float = 300.0,
-        rate_limit_rpm: int = 60,
-        rate_limit_tpm: int = 60000,
+        daily_budget_usd: Optional[float] = None,
+        monthly_budget_usd: Optional[float] = None,
+        rate_limit_rpm: Optional[int] = None,
+        rate_limit_tpm: Optional[int] = None,
+        tier: Optional[str] = None,
     ) -> Dict[str, Any]:
+        tier_name: Optional[str] = None
+        if tier is not None:
+            tier_name = tier.upper()
+            if tier_name not in TIERS:
+                raise ValueError(f"Unknown tier '{tier}'. Valid: {list(TIERS)}")
+            tier_def = TIERS[tier_name]
+            eff_daily = (
+                daily_budget_usd if daily_budget_usd is not None else tier_def.daily_budget_usd
+            )
+            eff_monthly = (
+                monthly_budget_usd
+                if monthly_budget_usd is not None
+                else tier_def.monthly_budget_usd
+            )
+            eff_rpm = rate_limit_rpm if rate_limit_rpm is not None else tier_def.rpm
+            eff_tpm = rate_limit_tpm if rate_limit_tpm is not None else tier_def.tpm
+        else:
+            eff_daily = daily_budget_usd if daily_budget_usd is not None else 10.0
+            eff_monthly = monthly_budget_usd if monthly_budget_usd is not None else 300.0
+            eff_rpm = rate_limit_rpm if rate_limit_rpm is not None else 60
+            eff_tpm = rate_limit_tpm if rate_limit_tpm is not None else 60000
+
         clean = "".join(c for c in name.lower() if c.isalnum() or c in "-_")[:12] or "app"
         raw_key = f"sg-live-{clean}-{secrets.token_hex(16)}"
         key_hash = hash_virtual_key(raw_key)
@@ -80,21 +104,43 @@ class VirtualKeyManager:
                     key_hash,
                     key_prefix,
                     name,
-                    daily_budget_usd,
-                    monthly_budget_usd,
-                    rate_limit_rpm,
-                    rate_limit_tpm,
+                    eff_daily,
+                    eff_monthly,
+                    eff_rpm,
+                    eff_tpm,
                     now,
                 ),
             )
+            if tier_name is not None:
+                conn.execute(
+                    """
+                    INSERT INTO key_tiers (key_hash, tier, assigned_at, assigned_by, notes)
+                    VALUES (?, ?, ?, 'key_create', 'initial_tier')
+                    ON CONFLICT(key_hash) DO UPDATE SET
+                        tier = excluded.tier,
+                        assigned_at = excluded.assigned_at,
+                        assigned_by = excluded.assigned_by,
+                        notes = excluded.notes
+                    """,
+                    (key_hash, tier_name, now),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO tier_events (key_hash, old_tier, new_tier, changed_at, changed_by, reason)
+                    VALUES (?, NULL, ?, ?, 'key_create', 'initial_tier')
+                    """,
+                    (key_hash, tier_name, now),
+                )
         return {
             "key": raw_key,
+            "key_hash": key_hash,
             "key_prefix": key_prefix,
             "name": name,
-            "daily_budget_usd": daily_budget_usd,
-            "monthly_budget_usd": monthly_budget_usd,
-            "rate_limit_rpm": rate_limit_rpm,
-            "rate_limit_tpm": rate_limit_tpm,
+            "tier": tier_name,
+            "daily_budget_usd": eff_daily,
+            "monthly_budget_usd": eff_monthly,
+            "rate_limit_rpm": eff_rpm,
+            "rate_limit_tpm": eff_tpm,
             "created_at": now,
         }
 
@@ -104,7 +150,14 @@ class VirtualKeyManager:
             return [
                 dict(r)
                 for r in conn.execute(
-                    "SELECT key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active FROM virtual_keys ORDER BY created_at DESC"
+                    """
+                    SELECT vk.key_hash, vk.key_prefix, vk.name, vk.daily_budget_usd,
+                           vk.monthly_budget_usd, vk.rate_limit_rpm, vk.rate_limit_tpm,
+                           vk.created_at, vk.is_active, kt.tier
+                    FROM virtual_keys vk
+                    LEFT JOIN key_tiers kt ON vk.key_hash = kt.key_hash
+                    ORDER BY vk.created_at DESC
+                    """
                 ).fetchall()
             ]
 
@@ -128,24 +181,38 @@ class VirtualKeyManager:
 
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             row = conn.execute(
-                "SELECT key_hash, name, rate_limit_rpm, COALESCE(rate_limit_tpm, 60000), is_active FROM virtual_keys WHERE key_hash = ?",
+                """
+                SELECT vk.key_hash, vk.name, vk.rate_limit_rpm,
+                       COALESCE(vk.rate_limit_tpm, 60000), vk.is_active, kt.tier
+                FROM virtual_keys vk
+                LEFT JOIN key_tiers kt ON vk.key_hash = kt.key_hash
+                WHERE vk.key_hash = ?
+                """,
                 (key_hash,),
             ).fetchone()
             if not row:
                 return False, "Invalid virtual gateway key", default_headers
 
-            db_hash, name, rpm, tpm, is_active = (
+            db_hash, name, rpm, tpm, is_active, assigned_tier = (
                 row[0],
                 row[1],
                 int(row[2]),
                 int(row[3]),
                 bool(row[4]),
+                row[5],
             )
             if not secrets.compare_digest(key_hash, db_hash):
                 return False, "Invalid virtual gateway key", default_headers
 
             if not is_active:
                 return False, f"Virtual key '{name}' is revoked", default_headers
+
+            plan_name: Optional[str] = None
+            if assigned_tier and assigned_tier in TIERS:
+                tier_def = TIERS[assigned_tier]
+                rpm = tier_def.rpm
+                tpm = tier_def.tpm
+                plan_name = tier_def.name
 
             rl = conn.execute(
                 "SELECT request_count, COALESCE(token_count, 0) FROM key_rate_limits WHERE key_hash = ? AND window_minute = ?",
@@ -162,18 +229,21 @@ class VirtualKeyManager:
                 "X-RateLimit-Remaining-Tokens": str(max(0, tpm - (tok_cnt + estimated_tokens))),
                 "X-RateLimit-Reset-Tokens": str(reset_seconds),
             }
+            if plan_name:
+                headers["X-SentinelGate-Plan"] = plan_name
 
+            plan_suffix = f" ({plan_name} plan)" if plan_name else ""
             if cnt >= rpm:
                 return (
                     False,
-                    f"Rate limit exceeded for virtual key '{name}': {rpm} RPM limit",
+                    f"Rate limit exceeded for virtual key '{name}': {rpm} RPM limit{plan_suffix}",
                     headers,
                 )
 
             if (tok_cnt + estimated_tokens) > tpm:
                 return (
                     False,
-                    f"Rate limit exceeded for virtual key '{name}': {tpm} TPM limit (current {tok_cnt} + requested {estimated_tokens})",
+                    f"Rate limit exceeded for virtual key '{name}': {tpm} TPM limit (current {tok_cnt} + requested {estimated_tokens}){plan_suffix}",
                     headers,
                 )
 

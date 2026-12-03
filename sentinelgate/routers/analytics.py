@@ -374,8 +374,7 @@ async def tiers_catalog() -> JSONResponse:
 @router.get("/api/tiers/assignments")
 async def tiers_assignments(request: Request) -> JSONResponse:
     """List current key → tier assignments."""
-    db_path = _db(request)
-    tm = TierManager(db_path)
+    tm = getattr(request.app.state, "tiers", None) or TierManager(_db(request))
     return JSONResponse({"assignments": tm.list_tier_assignments()})
 
 
@@ -386,7 +385,7 @@ async def assign_tier(
 ) -> JSONResponse:
     """Assign or upgrade a virtual key to a named tier."""
     db_path = _db(request)
-    tm = TierManager(db_path)
+    tm = getattr(request.app.state, "tiers", None) or TierManager(db_path)
     try:
         result = tm.assign_tier(
             key_hash=body.key_hash,
@@ -396,4 +395,18 @@ async def assign_tier(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    from sentinelgate.services.audit import record_audit_event
+
+    try:
+        record_audit_event(
+            db_path=db_path,
+            event_type="tier.assigned",
+            subject=body.key_hash[:12],
+            action="assign_tier",
+            outcome="success",
+            detail=f"tier={result['tier']}",
+        )
+    except Exception:
+        pass
     return JSONResponse(result, status_code=200)

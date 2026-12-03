@@ -25,6 +25,7 @@ from sentinelgate.services.discovery import ProviderDiscovery, print_startup_ban
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 from sentinelgate.services.router import ProviderRouter
+from sentinelgate.services.tiers import TierManager
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("sentinelgate")
@@ -115,6 +116,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
     budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
     virtual_keys = VirtualKeyManager(db_path=active_db)
+    tiers = TierManager(db_path=active_db)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -216,6 +218,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.state.evals = evals
     app.state.budget = budget
     app.state.virtual_keys = virtual_keys
+    app.state.tiers = tiers
     pipeline = GatewayPipeline(
         router=gateway_router,
         cache=cache,

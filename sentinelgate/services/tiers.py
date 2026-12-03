@@ -189,6 +189,7 @@ class TierManager:
             """,
                 (key_hash, tier_name, now, assigned_by, notes),
             )
+            tier_def = TIERS[tier_name]
             conn.execute(
                 """
                 INSERT INTO tier_events (key_hash, old_tier, new_tier, changed_at, changed_by, reason)
@@ -196,20 +197,29 @@ class TierManager:
             """,
                 (key_hash, old_tier, tier_name, now, assigned_by, notes),
             )
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS key_rate_limits (
-                    key_hash       TEXT NOT NULL,
-                    window_minute  INTEGER NOT NULL,
-                    request_count  INTEGER DEFAULT 0,
-                    token_count    INTEGER DEFAULT 0,
-                    PRIMARY KEY(key_hash, window_minute)
-                )
-            """)
+            # Keep virtual_keys limits synchronized when the key exists in virtual_keys
+            conn.execute(
+                """
+                UPDATE virtual_keys
+                SET rate_limit_rpm = ?,
+                    rate_limit_tpm = ?,
+                    daily_budget_usd = ?,
+                    monthly_budget_usd = ?
+                WHERE key_hash = ?
+                """,
+                (
+                    tier_def.rpm,
+                    tier_def.tpm,
+                    tier_def.daily_budget_usd,
+                    tier_def.monthly_budget_usd,
+                    key_hash,
+                ),
+            )
             conn.commit()
         return {
             "key_hash": key_hash[:8] + "...",
             "tier": tier_name,
-            "limits": asdict(TIERS[tier_name]),
+            "limits": asdict(tier_def),
         }
 
     def list_tier_assignments(self) -> List[Dict[str, Any]]:

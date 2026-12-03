@@ -319,6 +319,14 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
         self.budget.record_spend(cost_usd)
+        if self.virtual_keys and auth_ctx and auth_ctx.virtual_key:
+            precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)
+            token_delta = (in_tok + out_tok) - precharged
+            if token_delta != 0:
+                try:
+                    self.virtual_keys.record_token_adjustment(auth_ctx.token, token_delta)
+                except Exception:
+                    logger.warning("Failed to adjust virtual key token bucket", exc_info=True)
 
         auto_saved_usd = 0.0
         if model == "auto":

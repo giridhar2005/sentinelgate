@@ -234,6 +234,7 @@ async def verify_auth(request: Request) -> AuthContext:
         if is_valid:
             reset_ip_failures(client_ip)
             request.state.rate_limit_headers = rl_hdrs
+            request.state.estimated_tokens = estimated_tokens
             auth_ctx = AuthContext(
                 token=token,
                 is_admin=False,
@@ -247,7 +248,7 @@ async def verify_auth(request: Request) -> AuthContext:
                 outcome="success",
                 subject="virtual_key",
                 action="token_verify",
-                detail=f"rpm={rl_hdrs.get('X-RateLimit-Remaining', 'n/a')}",
+                detail=f"rpm={rl_hdrs.get('X-RateLimit-Remaining-Requests', 'n/a')}",
             )
             return auth_ctx
         else:

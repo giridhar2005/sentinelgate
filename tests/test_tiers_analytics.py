@@ -7,7 +7,9 @@ from __future__ import annotations
 import sqlite3
 import time
 
+import httpx
 import pytest
+import respx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -343,3 +345,100 @@ def test_assign_invalid_tier_endpoint(analytics_client):
         json={"key_hash": "hash-app-1", "tier": "PLATINUM"},
     )
     assert r.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# End-to-end live tier enforcement & token reconciliation tests
+# ---------------------------------------------------------------------------
+
+
+def test_create_key_with_tier_applies_plan_limits(test_app):
+    client, _ = test_app
+
+    res = client.post("/v1/keys", json={"name": "tiered-pro-app", "tier": "pro"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["tier"] == "PRO"
+    assert body["rate_limit_rpm"] == TIERS["PRO"].rpm
+    assert body["rate_limit_tpm"] == TIERS["PRO"].tpm
+    assert body["daily_budget_usd"] == TIERS["PRO"].daily_budget_usd
+    assert "key_hash" in body
+
+    list_res = client.get("/v1/keys")
+    assert list_res.status_code == 200
+    matched = [k for k in list_res.json()["keys"] if k["name"] == "tiered-pro-app"]
+    assert len(matched) == 1
+    assert matched[0]["tier"] == "PRO"
+
+    bad = client.post("/v1/keys", json={"name": "bad-tier", "tier": "DIAMOND"})
+    assert bad.status_code == 400
+
+
+@respx.mock
+def test_live_tier_enforcement_and_upgrade(test_app):
+    client, app = test_app
+    app.state.router.client = None
+
+    # Create a FREE-tier key (10 RPM)
+    k_res = client.post("/v1/keys", json={"name": "free-live-app", "tier": "FREE"})
+    assert k_res.status_code == 200
+    vk = k_res.json()["key"]
+    key_hash = k_res.json()["key_hash"]
+
+    respx.post("https://api.openai.com/v1/chat/completions").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-tier-live",
+                "object": "chat.completion",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "OK"}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 18, "total_tokens": 30},
+            },
+        )
+    )
+
+    headers = {"Authorization": f"Bearer {vk}", "X-No-Cache": "true"}
+    payload = {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "hello"}]}
+
+    # Exhaust FREE plan's 10 RPM
+    for idx in range(TIERS["FREE"].rpm):
+        r = client.post("/v1/chat/completions", headers=headers, json=payload)
+        assert r.status_code == 200, f"Request {idx} failed unexpectedly: {r.text}"
+        assert r.headers.get("x-sentinelgate-plan") == "FREE"
+        assert r.headers.get("x-ratelimit-limit-requests") == str(TIERS["FREE"].rpm)
+
+    # 11th request must be rejected with 429 and X-SentinelGate-Plan: FREE
+    r_blocked = client.post("/v1/chat/completions", headers=headers, json=payload)
+    assert r_blocked.status_code == 429
+    assert r_blocked.headers.get("x-sentinelgate-plan") == "FREE"
+    assert "FREE plan" in r_blocked.json()["error"]["message"]
+
+    # Token reconciliation check: 10 requests * 30 actual tokens == 300 tokens recorded
+    db_path = app.state.virtual_keys.db_path
+    minute = int(time.time() // 60)
+    with sqlite3.connect(db_path) as conn:
+        tok_row = conn.execute(
+            "SELECT request_count, token_count FROM key_rate_limits WHERE key_hash = ? AND window_minute = ?",
+            (key_hash, minute),
+        ).fetchone()
+    assert tok_row == (10, 300)
+
+    # Upgrade to PRO via /api/tiers/assign -> immediately unlocks higher RPM on next request
+    up = client.post(
+        "/api/tiers/assign",
+        json={"key_hash": key_hash, "tier": "PRO", "notes": "self_serve_upgrade"},
+    )
+    assert up.status_code == 200
+    assert up.json()["tier"] == "PRO"
+
+    r_after = client.post("/v1/chat/completions", headers=headers, json=payload)
+    assert r_after.status_code == 200
+    assert r_after.headers.get("x-sentinelgate-plan") == "PRO"
+    assert r_after.headers.get("x-ratelimit-limit-requests") == str(TIERS["PRO"].rpm)
+
+    # Verify tier.assigned audit event was recorded
+    with sqlite3.connect(db_path) as conn:
+        audit_row = conn.execute(
+            "SELECT event_type, outcome, detail FROM audit_events WHERE event_type = 'tier.assigned' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert audit_row == ("tier.assigned", "success", "tier=PRO")
