@@ -287,13 +287,20 @@ class SemanticCache:
 
         from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
 
-        serialized = json.dumps(response)
-        _, detected = SecretRedactor.redact_text(serialized, {}, {})
-        _, prompt_detected = SecretRedactor.redact_text(prompt_str + system_prompt, {}, {})
-        pii: Dict[str, str] = {}
-        PIIGuardrail.mask_text(serialized, pii)
-        PIIGuardrail.mask_text(prompt_str + system_prompt, pii)
-        if detected or prompt_detected or pii:
+        def contains_sensitive(value: Any) -> bool:
+            if isinstance(value, str):
+                _, detected = SecretRedactor.redact_text(value, {}, {})
+                pii: Dict[str, str] = {}
+                PIIGuardrail.mask_text(value, pii)
+                return bool(detected or pii)
+            if isinstance(value, dict):
+                return any(contains_sensitive(k) or contains_sensitive(v) for k, v in value.items())
+            if isinstance(value, list):
+                return any(contains_sensitive(v) for v in value)
+            return False
+
+        # Inspect strings, not numerical metadata such as Unix timestamps.
+        if contains_sensitive(response) or contains_sensitive(prompt_str + system_prompt):
             return False
         resp_clean = dict(response)
         resp_clean.pop("sentinel_cache_hit", None)

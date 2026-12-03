@@ -124,7 +124,8 @@ def test_mcp_proxy_firewall_blocks_destructive_tool(tmp_path):
     """Test POST /v1/mcp/proxy intercepts dangerous MCP execution."""
     db_file = str(tmp_path / "test_mcp.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    app.state.config.server.admin_token = "test-mcp-admin-token"
+    client = TestClient(app, headers={"Authorization": "Bearer test-mcp-admin-token"})
 
     dangerous_payload = {
         "jsonrpc": "2.0",
@@ -150,7 +151,8 @@ def test_mcp_proxy_firewall_allows_safe_tool(tmp_path):
     """Test POST /v1/mcp/proxy approves safe MCP execution."""
     db_file = str(tmp_path / "test_mcp_safe.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    app.state.config.server.admin_token = "test-mcp-admin-token"
+    client = TestClient(app, headers={"Authorization": "Bearer test-mcp-admin-token"})
 
     safe_payload = {
         "jsonrpc": "2.0",
@@ -202,7 +204,8 @@ def test_mcp_proxy_blocks_ssrf_target_header(tmp_path):
     """Test POST /v1/mcp/proxy rejects SSRF attempts in X-MCP-Target header with HTTP 400."""
     db_file = str(tmp_path / "test_mcp_ssrf.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    app.state.config.server.admin_token = "test-mcp-admin-token"
+    client = TestClient(app, headers={"Authorization": "Bearer test-mcp-admin-token"})
 
     safe_payload = {
         "jsonrpc": "2.0",
@@ -229,7 +232,8 @@ def test_mcp_proxy_sanitizes_upstream_communication_failure(tmp_path):
     """Ensure upstream network/forwarding errors do not expose raw Python exceptions."""
     db_file = str(tmp_path / "test_mcp_fail.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    app.state.config.server.admin_token = "test-mcp-admin-token"
+    client = TestClient(app, headers={"Authorization": "Bearer test-mcp-admin-token"})
 
     safe_payload = {
         "jsonrpc": "2.0",

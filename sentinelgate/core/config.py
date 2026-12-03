@@ -28,7 +28,7 @@ class CacheConfig(BaseModel):
 class GuardrailsConfig(BaseModel):
     pii_masking: bool = True
     block_secrets: bool = False
-    secret_action: Literal["redact", "block", "off"] = "redact"  # "redact" (default for safe daily usage), "block", or "off"
+    secret_action: Literal["redact", "block", "off"] = "redact"
     prompt_injection_block: bool = True
     max_repair_attempts: int = 1
     prompt_optimization: bool = True

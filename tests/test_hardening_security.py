@@ -29,6 +29,17 @@ def test_cache_rejects_sensitive_response(test_app):
     assert app.state.cache.lookup(messages, "gpt-4o-mini") is None
 
 
+def test_cache_allows_numeric_metadata(test_app):
+    _, app = test_app
+    messages = [{"role": "user", "content": "Example numeric metadata"}]
+    response = {
+        "created": 1700000000,
+        "choices": [{"message": {"content": "Safe response"}}],
+    }
+    assert app.state.cache.store(messages, "gpt-4o-mini", response) is True
+    assert app.state.cache.lookup(messages, "gpt-4o-mini") is not None
+
+
 def test_cache_rejects_tool_calls_in_later_choices(test_app):
     _, app = test_app
     messages = [{"role": "user", "content": "Example tool request"}]

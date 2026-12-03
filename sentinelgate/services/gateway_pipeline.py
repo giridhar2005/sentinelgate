@@ -172,9 +172,7 @@ class GatewayPipeline:
             and secret_action != "off"
             and (self.config is None or self.config.cache.enabled)
             and not (no_cache_hdr and no_cache_hdr.lower() in ("true", "1"))
-            and not (
-                cache_ctrl and any(x in cache_ctrl.lower() for x in ("no-cache", "no-store"))
-            )
+            and not (cache_ctrl and any(x in cache_ctrl.lower() for x in ("no-cache", "no-store")))
             and all(
                 isinstance(m.get("content"), str) and set(m) <= {"role", "content"}
                 for m in messages
