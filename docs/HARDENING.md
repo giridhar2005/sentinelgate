@@ -26,6 +26,11 @@ This branch is a candidate for review, not a production security certification.
 - Gateway SSE responses are bounded and fully validated before release, including late and
   fragmented tool calls. This changes time-to-first-token: live incremental delivery remains
   a follow-up. Unrecognized event formats fail closed; regex detection is not comprehensive.
+- CI pins uv and its Node 24 setup action, installs locked dependencies, explicitly selects
+  and asserts the Python matrix interpreter, and blocks fixable HIGH/CRITICAL container findings.
+  Docker uses the Python lockfile and upgrades the affected OS library. Frontend lockfile,
+  immutable base-image digests, unfixed-vulnerability review and full build reproducibility
+  remain open. Container scans and matrix checks must confirm these changes.
 - Before deployment: pass the full CI matrix, CodeQL, dependency and container scans, provider
   contract tests, independent security review, and sustained load tests.
 

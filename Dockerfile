@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: React Dashboard Frontend Builder
 # ==========================================
-FROM node:20-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 
 WORKDIR /frontend
 
@@ -23,14 +23,14 @@ FROM python:3.11-slim AS python-builder
 WORKDIR /app
 
 # Install Astral uv for ultra-fast dependency resolution
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /bin/uv
 
 # Copy project definition
-COPY pyproject.toml .
+COPY pyproject.toml uv.lock ./
 
 # Install dependencies into isolated virtual environment
 ENV UV_COMPILE_BYTECODE=1
-RUN uv venv /app/.venv && uv pip install --no-cache -r pyproject.toml
+RUN uv sync --locked --no-dev --no-install-project --python /usr/local/bin/python3 --no-cache
 
 # Pre-warm FastEmbed ONNX model so container boots offline without download lag
 ENV FASTEMBED_CACHE_PATH="/app/.cache/fastembed"
@@ -40,6 +40,11 @@ RUN /app/.venv/bin/python -c "from fastembed import TextEmbedding; TextEmbedding
 # Stage 3: Production Runtime (~250MB with embedded ONNX model)
 # ==========================================
 FROM python:3.11-slim AS runner
+
+# Apply available OS security fixes and remove unused system packaging tools.
+RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libzstd1 && \
+    rm -rf /var/lib/apt/lists/* && \
+    python -m pip uninstall -y setuptools wheel pip
 
 WORKDIR /app
 

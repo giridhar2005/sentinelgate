@@ -35,9 +35,9 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "latest"
+          version: "0.13.12"
           enable-cache: true
 
       - name: Set up Python 3.12
@@ -45,20 +45,19 @@ jobs:
 
       - name: Install Dependencies & Gateway Package
         run: |
-          uv sync --extra dev
-          uv pip install -e .
+          uv sync --locked --extra dev --python 3.12
 
       - name: Execute Full Test Verification
-        run: uv run pytest -v
+        run: uv run --locked --no-sync pytest -v
 
       - name: Run Live HTTP Benchmark
-        run: uv run python benchmarks/bench.py --quick
+        run: uv run --locked --no-sync python benchmarks/bench.py --quick
 
       - name: Run Speculative Hedging Simulation Benchmark
-        run: uv run python benchmarks/bench_hedging.py
+        run: uv run --locked --no-sync python benchmarks/bench_hedging.py
 
       - name: Run Telemetry README Sync Script
-        run: uv run python scripts/generate_benchmarks_doc.py
+        run: uv run --locked --no-sync python scripts/generate_benchmarks_doc.py
 
       - name: Commit & Push If Telemetry Changed
         run: |
