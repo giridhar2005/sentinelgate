@@ -115,6 +115,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     )
     evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
     budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
+    gateway_router.budget_manager = budget
     virtual_keys = VirtualKeyManager(db_path=active_db)
     tiers = TierManager(db_path=active_db)
 

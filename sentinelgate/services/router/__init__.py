@@ -10,6 +10,7 @@ import yaml
 
 from sentinelgate.core.circuit import ProviderCircuitBreaker
 from sentinelgate.core.config import AppConfig, expand_env_vars
+from sentinelgate.services.budget import BudgetManager
 from sentinelgate.services.router.failover import execute_failover_loop, stream_response_lines
 from sentinelgate.services.router.hedging import execute_hedged_request as _execute_hedged
 from sentinelgate.services.router.providers.anthropic import (
@@ -45,6 +46,7 @@ class ProviderRouter:
         self.config_path = config_path
         self.config: AppConfig = self._load_config()
         self.providers: Dict[str, Any] = self.config.providers
+        self.budget_manager: Optional[BudgetManager] = None
         self.key_indices: Dict[str, int] = {p: 0 for p in self.providers}
         self.circuit_breaker = ProviderCircuitBreaker(failure_threshold=2, cooldown_seconds=30.0)
         self.client: Optional[httpx.AsyncClient] = None
@@ -301,6 +303,8 @@ class ProviderRouter:
             get_key_fn=self.get_next_key,
             record_success_fn=self.record_provider_success,
             record_failure_fn=self.record_provider_failure,
+            budget_manager=self.budget_manager,
+            enforce_budget=self.config.budget.enabled,
         )
 
     async def execute_hedged_request(

@@ -10,9 +10,14 @@ This branch is a candidate for review, not a production security certification.
 - Cache namespaces now include protocol, max tokens and additional request settings.
   Auto-routed and recognized sensitive requests bypass caching. Old chat entries are not reused.
   Regex detection is not comprehensive data-loss prevention.
-- SQLite rate-limit admission is serialized across connections. Dollar-budget reservations,
-  billing for speculative hedges, and streaming usage reconciliation remain open. A transactional
-  reservation/settlement API is available but is not yet wired into provider dispatch.
+- SQLite rate-limit admission is serialized across connections. Each live chat provider attempt
+  reserves an estimated input/output allowance before dispatch, including retries and hedges.
+  Provider-reported usage settles the reservation once. Explicit rejection responses release it;
+  ambiguous failures, cancellation, and missing usage retain the hold for reconciliation.
+  Sandbox calls do not generate billable spend. Estimates are not a provider invoice or hard
+  ceiling: pricing, tokenizers, multimodal input, and provider-specific charges may differ.
+  Pending holds remain for their UTC admission day; an operator reconciliation UI, per-key
+  dollar enforcement, embeddings, and actual invoice reconciliation remain open.
 - Gateway SSE responses are bounded and fully validated before release, including late and
   fragmented tool calls. This changes time-to-first-token: live incremental delivery remains
   a follow-up. Unrecognized event formats fail closed; regex detection is not comprehensive.

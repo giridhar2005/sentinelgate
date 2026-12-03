@@ -5,6 +5,8 @@ import logging
 from collections.abc import AsyncGenerator
 from typing import Any, Callable, Coroutine, Dict, Tuple, Union
 
+from sentinelgate.services.router.provider_budget import BudgetAdmissionError
+
 logger = logging.getLogger("sentinelgate.router.hedging")
 
 
@@ -110,4 +112,6 @@ async def execute_hedged_request(
                 },
             )
 
+    if isinstance(last_exc, BudgetAdmissionError):
+        raise last_exc
     raise RuntimeError(f"Hedged execution failed across all runners. Last error: {last_exc}")

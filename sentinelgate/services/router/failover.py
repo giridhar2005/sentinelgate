@@ -9,6 +9,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import httpx
 
+from sentinelgate.services.budget import BudgetManager
+from sentinelgate.services.router.provider_budget import admit_attempt, billable_stream, reported_usage
 from sentinelgate.services.router.providers.anthropic import (
     build_anthropic_payload,
     convert_anthropic_to_openai,
@@ -75,7 +77,14 @@ async def stream_response_lines(
                     try:
                         a_data = json.loads(data_str)
                         evt_type = a_data.get("type")
-                        if evt_type == "content_block_start":
+                        if evt_type == "message_start":
+                            usage = a_data.get("message", {}).get("usage", {})
+                            chunk = {
+                                "choices": [],
+                                "usage": {"prompt_tokens": usage.get("input_tokens")},
+                            }
+                            yield f"data: {json.dumps(chunk)}\n\n"
+                        elif evt_type == "content_block_start":
                             block = a_data.get("content_block", {})
                             if block.get("type") == "tool_use":
                                 chunk = {
@@ -181,6 +190,8 @@ async def execute_failover_loop(
     get_key_fn: Callable[[str], str],
     record_success_fn: Callable[[str], None],
     record_failure_fn: Callable[[str, int], None],
+    budget_manager: Optional[BudgetManager] = None,
+    enforce_budget: bool = True,
 ) -> Tuple[Union[Dict[str, Any], AsyncGenerator[str, None]], str, str]:
     last_error: Optional[str] = None
     chaos_enabled = chaos_config.get("enabled", False)
@@ -253,14 +264,21 @@ async def execute_failover_loop(
                 url = f"{base_url}/models/{m}:{action}key={api_key}"
                 payload = build_gemini_payload(request_data)
 
+            if stream and p_type == "openai":
+                payload["stream_options"] = {"include_usage": True}
+            attempt = await admit_attempt(budget_manager, enforce_budget, p, m, request_data, providers)
             try:
                 if stream:
                     gen = stream_response_lines(client, p_type, url, headers, payload, m)
+                    if attempt is not None:
+                        gen = billable_stream(gen, attempt)
                     record_success_fn(p)
                     return gen, p, m
                 else:
                     resp = await client.post(url, headers=headers, json=payload, timeout=60.0)
                     if resp.status_code in (429, 500, 502, 503):
+                        if attempt is not None and resp.status_code == 429:
+                            await attempt.release()
                         record_failure_fn(p, resp.status_code)
                         logger.warning(
                             f"Provider {p} returned {resp.status_code}. Failing over/rotating."
@@ -271,6 +289,8 @@ async def execute_failover_loop(
                     resp.raise_for_status()
                     record_success_fn(p)
                     res_json = resp.json()
+                    if attempt is not None:
+                        await attempt.settle(reported_usage(res_json, p_type))
                     if p_type == "gemini":
                         res_json = convert_gemini_to_openai(res_json, m)
                     elif p_type == "anthropic":
@@ -278,6 +298,8 @@ async def execute_failover_loop(
                     return res_json, p, m
 
             except httpx.HTTPStatusError as e:
+                if attempt is not None and e.response.status_code in (400, 401, 403, 404, 422, 429):
+                    await attempt.release()
                 if e.response.status_code in (429, 500, 502, 503):
                     record_failure_fn(p, e.response.status_code)
                     last_error = str(e)

@@ -15,6 +15,7 @@ from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
+from sentinelgate.services.router.provider_budget import BudgetAdmissionError, BudgetInputError
 from sentinelgate.services.cache import SemanticCache, cache_model_key
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
@@ -216,9 +217,11 @@ class GatewayPipeline:
         # STAGE 4: BUDGET & CIRCUIT BREAKER CHECK
         # ---------------------------------------------------------------------
         estimated_prompt_tokens = max(1, len(user_prompt) // 4)
-        is_budget_ok, current_spent, daily_limit = self.budget.check_budget()
-        if not is_budget_ok:
-            budget_err = f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
+        is_budget_ok, current_spent, daily_limit = await asyncio.to_thread(self.budget.check_budget)
+        enforce_budget = self.config is None or self.config.budget.enabled
+
+        def budget_error(budget_err: str):
+
             _audit("budget.exceeded", "denied", tenant_id, budget_err)
             if protocol == "anthropic":
                 return JSONResponse(
@@ -237,6 +240,11 @@ class GatewayPipeline:
                 error_type="insufficient_quota",
                 code="budget_limit_exceeded",
                 status_code=429,
+            )
+
+        if enforce_budget and not is_budget_ok:
+            return budget_error(
+                f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
             )
 
         # ---------------------------------------------------------------------
@@ -268,34 +276,40 @@ class GatewayPipeline:
         tool_detail: Optional[str] = None
         hedge_meta = None
 
-        if stream:
-            # Streaming execution
-            raw_stream, chosen_p, chosen_m = await self.router.execute_request(
-                request_payload, stream=True
-            )
-            return await self._handle_streaming_pipeline(
-                raw_gen=cast(AsyncGenerator[str, None], raw_stream),
-                protocol=protocol,
-                req_id=req_id,
-                chosen_p=chosen_p,
-                chosen_m=chosen_m,
-                user_prompt=user_prompt,
-                rate_limit_headers=rate_limit_headers,
-                trace_ctx=trace_ctx,
-                secret_mapping=secret_mapping,
-                model=model,
-                scrubbed_count=scrubbed_count,
-            )
+        try:
+            if stream:
+                # Streaming execution
+                raw_stream, chosen_p, chosen_m = await self.router.execute_request(
+                    request_payload, stream=True
+                )
+                return await self._handle_streaming_pipeline(
+                    raw_gen=cast(AsyncGenerator[str, None], raw_stream),
+                    protocol=protocol,
+                    req_id=req_id,
+                    chosen_p=chosen_p,
+                    chosen_m=chosen_m,
+                    user_prompt=user_prompt,
+                    rate_limit_headers=rate_limit_headers,
+                    trace_ctx=trace_ctx,
+                    secret_mapping=secret_mapping,
+                    model=model,
+                    scrubbed_count=scrubbed_count,
+                )
 
-        # Non-streaming execution
-        if enable_hedging:
-            raw_res, chosen_p, chosen_m, hedge_meta = await self.router.execute_hedged_request(
-                request_payload
-            )
-        else:
-            raw_res, chosen_p, chosen_m = await self.router.execute_request(
-                request_payload, stream=False
-            )
+            # Non-streaming execution
+            if enable_hedging:
+                raw_res, chosen_p, chosen_m, hedge_meta = await self.router.execute_hedged_request(
+                    request_payload
+                )
+            else:
+                raw_res, chosen_p, chosen_m = await self.router.execute_request(
+                    request_payload, stream=False
+                )
+
+        except BudgetAdmissionError:
+            return budget_error("Daily Budget Limit Exceeded: insufficient unreserved budget.")
+        except BudgetInputError:
+            return make_openai_error("Invalid completion budget parameters.", status_code=400)
 
         lat_ms = (time.perf_counter() - t_perf_start) * 1000.0
         response_json = dict(cast(Dict[str, Any], raw_res))
@@ -346,8 +360,8 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 10: METRICS & HEADERS
         # ---------------------------------------------------------------------
-        cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
-        self.budget.record_spend(cost_usd)
+        cost_usd = self.router.get_model_cost(chosen_p.removesuffix("(hedged)"), chosen_m, in_tok, out_tok)
+        # Provider dispatch settles each billable attempt; do not charge the winner twice.
         if self.virtual_keys and auth_ctx and auth_ctx.virtual_key:
             precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)
             token_delta = (in_tok + out_tok) - precharged

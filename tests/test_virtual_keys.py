@@ -85,8 +85,8 @@ def test_budget_circuit_breaker(test_app):
     client, app = test_app
     app.state.router.client = None
 
-    # Set tiny daily budget threshold: $0.0001
-    app.state.budget.daily_limit_usd = 0.0001
+    # Admission reserves the requested output allowance before dispatch.
+    app.state.budget.daily_limit_usd = 0.002
 
     respx.post("https://api.openai.com/v1/chat/completions").mock(
         return_value=httpx.Response(
