@@ -145,9 +145,7 @@ async def handle_streaming_pipeline(
                     "object": "chat.completion.chunk",
                     "created": int(time.time()),
                     "model": chosen_m,
-                    "choices": [
-                        {"index": choice["index"], "delta": delta, "finish_reason": None}
-                    ],
+                    "choices": [{"index": choice["index"], "delta": delta, "finish_reason": None}],
                 }
                 yield sse(chunk)
                 chunk["choices"] = [

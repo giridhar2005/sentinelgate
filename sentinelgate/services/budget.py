@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import logging
+import math
 import secrets
 import sqlite3
 import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sentinelgate.budget")
@@ -31,6 +33,75 @@ class BudgetManager:
     def check_budget(self) -> Tuple[bool, float, float]:
         spent, _ = self.get_today_spend()
         return spent < self.daily_limit_usd, spent, self.daily_limit_usd
+
+    @staticmethod
+    def _micros(amount: float) -> int:
+        if not math.isfinite(amount) or amount < 0:
+            raise ValueError("Budget amount must be finite and nonnegative")
+        # Decimal conversion avoids binary floating-point boundary errors.
+        from decimal import ROUND_CEILING, Decimal
+
+        return int((Decimal(str(amount)) * 1_000_000).to_integral_value(rounding=ROUND_CEILING))
+
+    def reserve(self, estimated_cost_usd: float) -> Optional[str]:
+        """Atomically reserve estimated cost across workers; None means insufficient budget."""
+        estimated = self._micros(estimated_cost_usd)
+        limit = self._micros(self.daily_limit_usd)
+        day = self.get_today_key()
+        reservation_id = uuid.uuid4().hex
+        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            spend = conn.execute(
+                "SELECT spend_usd FROM daily_spend WHERE day_key = ?", (day,)
+            ).fetchone()
+            reserved = conn.execute(
+                "SELECT COALESCE(SUM(reserved_micros), 0) FROM spend_reservations WHERE day_key = ?",
+                (day,),
+            ).fetchone()
+            used = self._micros(float(spend[0])) if spend else 0
+            if used + int(reserved[0]) + estimated > limit:
+                return None
+            conn.execute(
+                "INSERT INTO spend_reservations VALUES (?, ?, ?, ?)",
+                (reservation_id, day, estimated, time.time()),
+            )
+        return reservation_id
+
+    def settle(self, reservation_id: str, actual_cost_usd: float) -> bool:
+        """Record actual cost once, against the original reservation's UTC day."""
+        actual = self._micros(actual_cost_usd) / 1_000_000
+        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT day_key FROM spend_reservations WHERE reservation_id = ?",
+                (reservation_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            conn.execute(
+                """
+                INSERT INTO daily_spend (day_key, spend_usd, request_count, updated_at)
+                VALUES (?, ?, 1, ?)
+                ON CONFLICT(day_key) DO UPDATE SET
+                    spend_usd = spend_usd + excluded.spend_usd,
+                    request_count = request_count + 1, updated_at = excluded.updated_at
+                """,
+                (row[0], actual, time.time()),
+            )
+            conn.execute(
+                "DELETE FROM spend_reservations WHERE reservation_id = ?", (reservation_id,)
+            )
+        return True
+
+    def release(self, reservation_id: str) -> bool:
+        """Release only when upstream was not billed; ambiguous outcomes must be reconciled."""
+        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            return (
+                conn.execute(
+                    "DELETE FROM spend_reservations WHERE reservation_id = ?", (reservation_id,)
+                ).rowcount
+                == 1
+            )
 
     def record_spend(self, cost_usd: float):
         if cost_usd <= 0:

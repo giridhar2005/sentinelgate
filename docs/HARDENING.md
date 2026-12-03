@@ -11,7 +11,8 @@ This branch is a candidate for review, not a production security certification.
   Auto-routed and recognized sensitive requests bypass caching. Old chat entries are not reused.
   Regex detection is not comprehensive data-loss prevention.
 - SQLite rate-limit admission is serialized across connections. Dollar-budget reservations,
-  billing for speculative hedges, and streaming usage reconciliation remain open.
+  billing for speculative hedges, and streaming usage reconciliation remain open. A transactional
+  reservation/settlement API is available but is not yet wired into provider dispatch.
 - Gateway SSE responses are bounded and fully validated before release, including late and
   fragmented tool calls. This changes time-to-first-token: live incremental delivery remains
   a follow-up. Unrecognized event formats fail closed; regex detection is not comprehensive.

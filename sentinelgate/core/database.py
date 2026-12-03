@@ -120,6 +120,18 @@ def init_db(db_path: str = "sentinelgate.db"):
             );
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS spend_reservations (
+                reservation_id TEXT PRIMARY KEY,
+                day_key TEXT NOT NULL,
+                reserved_micros INTEGER NOT NULL CHECK (reserved_micros >= 0),
+                created_at REAL NOT NULL
+            );
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_spend_reservations_day ON spend_reservations(day_key);"
+        )
+
         # 5. Multi-Tenant Virtual Keys Table (Hashed at rest with server-side pepper)
         cursor.execute("PRAGMA table_info(virtual_keys);")
         vk_cols = {row[1] for row in cursor.fetchall()}
