@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sqlite3
 
 import httpx
 import pytest
 import respx
 
+from sentinelgate.core.database import managed_connection
 from sentinelgate.services.router.provider_budget import admit_attempt
 
 
 def pending(manager):
-    with sqlite3.connect(manager.db_path) as conn:
+    with managed_connection(manager.db_path) as conn:
         return conn.execute("SELECT COUNT(*) FROM spend_reservations").fetchone()[0]
 
 

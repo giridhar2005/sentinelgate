@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
 
-from sentinelgate.core.database import init_db
+from sentinelgate.core.database import init_db, managed_connection
 from sentinelgate.services.cache import SemanticCache
 
 
@@ -59,7 +58,7 @@ def test_semantic_candidate_limit_preserves_exact_lookup(cache):
 
 def test_corrupt_and_legacy_embeddings_are_ignored(cache):
     cache.store(messages("target original"), "model", response("right answer"))
-    with sqlite3.connect(cache.db_path) as conn:
+    with managed_connection(cache.db_path) as conn:
         conn.execute("UPDATE semantic_cache SET embedding = ?", (b"bad",))
     assert cache.lookup(messages("target paraphrase"), "model") is None
     assert cache.lookup(messages("target original"), "model") is not None
@@ -72,7 +71,7 @@ def test_embedding_failure_never_stores_hash_vector(cache):
 
     cache.embedding_model = BrokenEmbedder()
     assert cache.store(messages("target original"), "model", response("right answer"))
-    with sqlite3.connect(cache.db_path) as conn:
+    with managed_connection(cache.db_path) as conn:
         assert conn.execute("SELECT embedding FROM semantic_cache").fetchone()[0] == b""
     assert cache.lookup(messages("target original"), "model") is not None
     assert cache.lookup(messages("target paraphrase"), "model") is None
@@ -84,7 +83,7 @@ def test_atomic_duplicate_replacement(cache):
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         assert all(pool.map(store, range(24)))
-    with sqlite3.connect(cache.db_path) as conn:
+    with managed_connection(cache.db_path) as conn:
         assert conn.execute("SELECT COUNT(*) FROM semantic_cache").fetchone()[0] == 1
 
 
@@ -96,10 +95,10 @@ def test_canonical_hash_preserves_message_boundaries(cache):
 
 def test_expired_rows_pruned_on_write(cache):
     cache.store(messages("target old"), "model", response("old"))
-    with sqlite3.connect(cache.db_path) as conn:
+    with managed_connection(cache.db_path) as conn:
         conn.execute("UPDATE semantic_cache SET expires_at = 0")
     cache.store(messages("target new"), "model", response("new"))
-    with sqlite3.connect(cache.db_path) as conn:
+    with managed_connection(cache.db_path) as conn:
         assert conn.execute("SELECT COUNT(*) FROM semantic_cache").fetchone()[0] == 1
 
 

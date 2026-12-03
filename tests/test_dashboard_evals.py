@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import sqlite3
+from sentinelgate.core.database import managed_connection
+
 
 
 def test_dashboard_and_metrics_endpoints(test_app):
@@ -22,7 +23,7 @@ def test_golden_dataset_export(test_app):
     client, app = test_app
     evals = app.state.evals
 
-    with sqlite3.connect(evals.db_path) as conn:
+    with managed_connection(evals.db_path) as conn:
         conn.execute(
             """
             INSERT INTO shadow_evals (
@@ -77,7 +78,7 @@ def test_export_traces_endpoints(test_app):
     client, app = test_app
     evals = app.state.evals
 
-    with sqlite3.connect(evals.db_path) as conn:
+    with managed_connection(evals.db_path) as conn:
         conn.execute(
             """
             INSERT INTO request_metrics (

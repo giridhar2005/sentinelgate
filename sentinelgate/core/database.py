@@ -9,12 +9,23 @@ from typing import Generator
 logger = logging.getLogger("sentinelgate.database")
 
 
+@contextlib.contextmanager
+def managed_connection(
+    db_path: str, timeout: float = 15.0, check_same_thread: bool = True
+) -> Generator[sqlite3.Connection, None, None]:
+    """Commit or roll back the transaction and always close its connection."""
+    with contextlib.closing(
+        sqlite3.connect(db_path, timeout=timeout, check_same_thread=check_same_thread)
+    ) as conn, conn:
+        yield conn
+
+
 def init_db(db_path: str = "sentinelgate.db"):
     """Initialize SQLite database with WAL mode and core schemas."""
     db_dir = os.path.dirname(os.path.abspath(db_path))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
-    with sqlite3.connect(db_path, timeout=30.0, check_same_thread=False) as conn:
+    with managed_connection(db_path, timeout=30.0, check_same_thread=False) as conn:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA temp_store=MEMORY;")

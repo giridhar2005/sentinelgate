@@ -49,7 +49,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade 
 WORKDIR /app
 
 # Security: Dedicated non-root service account
-RUN groupadd -r sentinel && useradd -r -u 10001 -g sentinel sentinel && \
+RUN groupadd -r sentinel && useradd -u 10001 -g sentinel -M -s /usr/sbin/nologin sentinel && \
     mkdir -p /app/data /app/.cache/fastembed && \
     chown -R sentinel:sentinel /app
 

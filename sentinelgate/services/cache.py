@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from sentinelgate.core.database import managed_connection
+
 logger = logging.getLogger("sentinelgate.cache")
 
 _EMBEDDING_PREFIX = b"SGE1"  # BAAI/bge-small-en-v1.5, normalized little-endian float32
@@ -195,7 +197,7 @@ class SemanticCache:
 
         now = time.time()
 
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
             conn.execute("BEGIN")
             # 1. Exact hash fast-path with multi-tenant isolation
@@ -343,7 +345,7 @@ class SemanticCache:
         embedding = _EMBEDDING_PREFIX + vec.astype("<f4").tobytes() if vec is not None else b""
         now = time.time()
         expires_at = now + ttl
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             # Replace exact-key duplicates atomically across workers.
             conn.execute(

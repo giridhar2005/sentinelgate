@@ -212,7 +212,7 @@ async def export_traces_jsonl(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -257,7 +257,7 @@ async def export_traces_csv(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -309,6 +309,7 @@ async def export_traces_csv(request: Request, limit: int = 500):
     )
 
 
+from sentinelgate.core.database import managed_connection
 from sentinelgate.routers.dashboard_api import api_router
 
 router.include_router(api_router)
