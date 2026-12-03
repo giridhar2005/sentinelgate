@@ -10,6 +10,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
+from sentinelgate.core.database import managed_connection
+
 logger = logging.getLogger("sentinelgate.dashboard")
 
 router = APIRouter(tags=["Observability & Dashboard"])
@@ -212,7 +214,7 @@ async def export_traces_jsonl(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -257,7 +259,7 @@ async def export_traces_csv(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """

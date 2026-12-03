@@ -10,6 +10,8 @@ cache:
   enabled: true
   # Cosine similarity cutoff (0.0 to 1.0). 0.92 works well for matching paraphrased queries.
   similarity_threshold: 0.92
+  # Search at most this many recent entries per isolated cache partition.
+  max_semantic_candidates: 4096
   # TTL for cached entries in seconds (default: 1 hour)
   ttl_seconds: 3600
   db_path: "sentinelgate.db"
