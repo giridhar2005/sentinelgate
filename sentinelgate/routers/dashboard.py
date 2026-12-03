@@ -10,6 +10,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
+from sentinelgate.core.database import managed_connection
+
 logger = logging.getLogger("sentinelgate.dashboard")
 
 router = APIRouter(tags=["Observability & Dashboard"])
@@ -309,7 +311,6 @@ async def export_traces_csv(request: Request, limit: int = 500):
     )
 
 
-from sentinelgate.core.database import managed_connection
 from sentinelgate.routers.dashboard_api import api_router
 
 router.include_router(api_router)

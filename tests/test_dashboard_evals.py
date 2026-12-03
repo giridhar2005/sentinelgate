@@ -3,7 +3,6 @@ from __future__ import annotations
 from sentinelgate.core.database import managed_connection
 
 
-
 def test_dashboard_and_metrics_endpoints(test_app):
     client, _ = test_app
     dash_resp = client.get("/dashboard")

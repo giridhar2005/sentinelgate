@@ -8,6 +8,8 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
+from sentinelgate.core.database import managed_connection
+
 logger = logging.getLogger("sentinelgate.budget")
 
 
@@ -119,7 +121,6 @@ class BudgetManager:
             )
 
 
-from sentinelgate.core.database import managed_connection
 from sentinelgate.core.security import hash_virtual_key
 from sentinelgate.services.tiers import TIERS
 

@@ -9,8 +9,8 @@ import pytest
 import respx
 from starlette.testclient import TestClient
 
-from sentinelgate.core.database import managed_connection
 from sentinelgate.core.config import AppConfig
+from sentinelgate.core.database import managed_connection
 from sentinelgate.core.security import LogSanitizationFilter, reset_ip_failures
 from sentinelgate.main import check_demo_mode_constraints, create_app
 
