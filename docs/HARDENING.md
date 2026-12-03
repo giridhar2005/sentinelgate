@@ -10,6 +10,11 @@ This branch is a candidate for review, not a production security certification.
 - Cache namespaces now include protocol, max tokens and additional request settings.
   Auto-routed and recognized sensitive requests bypass caching. Old chat entries are not reused.
   Regex detection is not comprehensive data-loss prevention.
+- Semantic lookup scans at most 4096 recent candidates per partition by default, in batches
+  of 256 embeddings; only the winning response is fetched. Model-vector format is versioned,
+  exact keys use canonical message JSON, writes replace duplicates and prune up to 256 expired
+  rows. Old cache entries may miss after upgrade. This is a bounded approximate search, not an
+  ANN index or a guarantee of the globally closest match; total disk quotas remain open.
 - SQLite rate-limit admission is serialized across connections. Each live chat provider attempt
   reserves an estimated input/output allowance before dispatch, including retries and hedges.
   Provider-reported usage settles the reservation once. Explicit rejection responses release it;

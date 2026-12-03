@@ -56,6 +56,13 @@ def init_db(db_path: str = "sentinelgate.db"):
             "CREATE INDEX IF NOT EXISTS idx_cache_tenant_lookup ON semantic_cache(tenant_id, model, prompt_hash);"
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON semantic_cache(expires_at);")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_cache_partition_recent ON semantic_cache(
+                tenant_id, model, system_hash, tools_hash, temperature, id DESC
+            );
+            """
+        )
 
         # 2. Telemetry Request Metrics Table
         conn.execute("""

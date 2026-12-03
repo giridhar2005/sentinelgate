@@ -11,6 +11,11 @@ import numpy as np
 
 logger = logging.getLogger("sentinelgate.cache")
 
+_EMBEDDING_PREFIX = b"SGE1"  # BAAI/bge-small-en-v1.5, normalized little-endian float32
+_EMBEDDING_DIM = 384
+_SCAN_BATCH = 256
+_MAX_RESPONSE_BYTES = 1024 * 1024
+
 
 def cache_model_key(
     model: str,
@@ -29,7 +34,7 @@ def cache_model_key(
         },
     }
     serialized = json.dumps(params, sort_keys=True, separators=(",", ":"))
-    return model + ":v2:" + hashlib.sha256(serialized.encode()).hexdigest()
+    return model + ":v3:" + hashlib.sha256(serialized.encode()).hexdigest()
 
 
 class SemanticCache:
@@ -44,11 +49,15 @@ class SemanticCache:
         similarity_threshold: float = 0.92,
         default_ttl: int = 3600,
         exact_match_fallback: bool = True,
+        max_semantic_candidates: int = 4096,
     ):
         self.db_path = db_path
         self.similarity_threshold = similarity_threshold
         self.default_ttl = default_ttl
         self.exact_match_fallback = exact_match_fallback
+        if not 1 <= max_semantic_candidates <= 100_000:
+            raise ValueError("max_semantic_candidates must be between 1 and 100000")
+        self.max_semantic_candidates = max_semantic_candidates
         self.embedding_model: Optional[Any] = None
         self.model_status: str = "uninitialized"
         self._init_embedder()
@@ -76,25 +85,36 @@ class SemanticCache:
     def is_semantic_enabled(self) -> bool:
         return self.embedding_model is not None
 
-    def _get_embedding(self, text: str) -> np.ndarray:
-        if self.embedding_model:
+    def _get_embedding(self, text: str) -> Optional[np.ndarray]:
+        """Return a validated model vector, never mix hash and model embeddings."""
+        if self.embedding_model is not None:
             try:
-                embeddings = list(self.embedding_model.embed([text]))
-                vec = np.array(embeddings[0], dtype=np.float32)
-                norm = np.linalg.norm(vec)
-                return vec / norm if norm > 0 else vec
-            except Exception as e:
-                logger.error(f"FastEmbed inference error: {e}")
+                vec = np.asarray(next(iter(self.embedding_model.embed([text]))), dtype="<f4")
+                if vec.shape != (_EMBEDDING_DIM,) or not np.isfinite(vec).all():
+                    raise ValueError("Invalid embedding shape or values")
+                norm = float(np.linalg.norm(vec))
+                if not np.isfinite(norm) or norm <= 0:
+                    raise ValueError("Invalid embedding norm")
+                return vec / norm
+            except Exception:
+                logger.warning("Embedding inference failed; using exact-match cache only")
+                if not self.exact_match_fallback:
+                    raise
+        return None
 
-        # Deterministic vector hash fallback
-        vec = np.zeros(384, dtype=np.float32)
-        words = text.lower().split()
-        for w in words:
-            h = int(hashlib.md5(w.encode("utf-8")).hexdigest(), 16)
-            idx = h % 384
-            vec[idx] += 1.0
-        norm = np.linalg.norm(vec)
-        return vec / norm if norm > 0 else vec
+    @staticmethod
+    def _decode_embedding(blob: bytes) -> Optional[np.ndarray]:
+        if len(blob) != len(_EMBEDDING_PREFIX) + _EMBEDDING_DIM * 4:
+            return None
+        if not blob.startswith(_EMBEDDING_PREFIX):
+            return None
+        vec = np.frombuffer(blob, dtype="<f4", offset=len(_EMBEDDING_PREFIX))
+        if not np.isfinite(vec).all():
+            return None
+        norm = float(np.linalg.norm(vec))
+        if not np.isfinite(norm) or not 0.99 <= norm <= 1.01:
+            return None
+        return vec
 
     def _extract_prompt(self, messages: List[Dict[str, Any]]) -> str:
         parts = []
@@ -123,7 +143,8 @@ class SemanticCache:
     ) -> Tuple[str, str, str, str, str, float]:
         """Compute tenant-isolated composite cache key parameters."""
         prompt_str = self._extract_prompt(messages)
-        prompt_hash = hashlib.sha256(prompt_str.encode("utf-8")).hexdigest() if prompt_str else ""
+        canonical = json.dumps(messages, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        prompt_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest() if prompt_str else ""
         sys_hash = (
             hashlib.sha256(system_prompt.encode("utf-8")).hexdigest() if system_prompt else "none"
         )
@@ -149,7 +170,7 @@ class SemanticCache:
         """Lookup cached response ensuring tenant isolation and composite key match."""
         if bypass_header and bypass_header.lower() in ("true", "1"):
             return None
-        if cache_control and "no-cache" in cache_control.lower():
+        if cache_control and any(x in cache_control.lower() for x in ("no-cache", "no-store")):
             return None
 
         prompt_str = self._extract_prompt(messages)
@@ -176,11 +197,13 @@ class SemanticCache:
 
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
+            conn.execute("BEGIN")
             # 1. Exact hash fast-path with multi-tenant isolation
             row = conn.execute(
                 """
                 SELECT response_json, expires_at FROM semantic_cache
                 WHERE tenant_id = ? AND model = ? AND system_hash = ? AND tools_hash = ? AND temperature = ? AND prompt_hash = ? AND expires_at > ?
+                ORDER BY id DESC LIMIT 1
                 """,
                 (t_id, m_id, sys_hash, tools_hash, rounded_temp, prompt_hash, now),
             ).fetchone()
@@ -190,38 +213,53 @@ class SemanticCache:
                 resp["sentinel_similarity"] = 1.0
                 return resp, 1.0
 
-            # 2. Vectorized cosine similarity lookup (only when semantic matching is enabled)
+            # Bounded newest-first scan. Read only vector blobs, not response bodies.
             if not self.is_semantic_enabled:
                 return None
-
             candidates = conn.execute(
                 """
-                SELECT id, embedding, response_json, expires_at FROM semantic_cache
+                SELECT id, embedding FROM semantic_cache
                 WHERE tenant_id = ? AND model = ? AND system_hash = ? AND tools_hash = ? AND temperature = ? AND expires_at > ?
+                ORDER BY id DESC LIMIT ?
                 """,
-                (t_id, m_id, sys_hash, tools_hash, rounded_temp, now),
-            ).fetchall()
-
-            if not candidates:
+                (t_id, m_id, sys_hash, tools_hash, rounded_temp, now, self.max_semantic_candidates),
+            )
+            batch = candidates.fetchmany(_SCAN_BATCH)
+            if not batch:
+                return None
+            query_vec = self._get_embedding(prompt_str)
+            if query_vec is None:
                 return None
 
-            query_vec = self._get_embedding(prompt_str)
             best_score = -1.0
-            best_resp = None
+            best_id: Optional[int] = None
+            while batch:
+                vectors = []
+                ids = []
+                for candidate in batch:
+                    vector = self._decode_embedding(candidate["embedding"])
+                    if vector is not None:
+                        vectors.append(vector)
+                        ids.append(candidate["id"])
+                if vectors:
+                    scores = np.stack(vectors) @ query_vec
+                    winner = int(np.argmax(scores))
+                    score = float(np.clip(scores[winner], -1.0, 1.0))
+                    if score > best_score:
+                        best_score = score
+                        best_id = ids[winner]
+                batch = candidates.fetchmany(_SCAN_BATCH)
 
-            for c in candidates:
-                vec_blob = c["embedding"]
-                cached_vec = np.frombuffer(vec_blob, dtype=np.float32)
-                sim = float(np.dot(query_vec, cached_vec))
-                if sim > best_score:
-                    best_score = sim
-                    best_resp = c["response_json"]
-
-            if best_score >= self.similarity_threshold and best_resp:
-                resp = json.loads(best_resp)
-                resp["sentinel_cache_hit"] = True
-                resp["sentinel_similarity"] = round(best_score, 4)
-                return resp, best_score
+            if best_id is not None and best_score >= self.similarity_threshold:
+                row = conn.execute(
+                    "SELECT response_json FROM semantic_cache WHERE id = ? AND expires_at > ?",
+                    (best_id, time.time()),
+                ).fetchone()
+                if row:
+                    resp = json.loads(row["response_json"])
+                    resp["sentinel_cache_hit"] = True
+                    resp["sentinel_similarity"] = round(best_score, 4)
+                    return resp, best_score
 
         return None
 
@@ -276,15 +314,6 @@ class SemanticCache:
             temperature=temperature,
         )
 
-        vec = (
-            self._get_embedding(prompt_str)
-            if self.is_semantic_enabled
-            else np.zeros(384, dtype=np.float32)
-        )
-        now = time.time()
-        ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
-        expires_at = now + ttl
-
         from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
 
         def contains_sensitive(value: Any) -> bool:
@@ -305,8 +334,35 @@ class SemanticCache:
         resp_clean = dict(response)
         resp_clean.pop("sentinel_cache_hit", None)
         resp_clean.pop("sentinel_similarity", None)
+        serialized_response = json.dumps(resp_clean)
+        ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
+        if ttl <= 0 or len(serialized_response.encode("utf-8")) > _MAX_RESPONSE_BYTES:
+            return False
 
+        vec = self._get_embedding(prompt_str) if self.is_semantic_enabled else None
+        embedding = _EMBEDDING_PREFIX + vec.astype("<f4").tobytes() if vec is not None else b""
+        now = time.time()
+        expires_at = now + ttl
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            # Replace exact-key duplicates atomically across workers.
+            conn.execute(
+                """
+                DELETE FROM semantic_cache
+                WHERE tenant_id = ? AND model = ? AND system_hash = ? AND tools_hash = ?
+                AND temperature = ? AND prompt_hash = ?
+                """,
+                (t_id, m_id, sys_hash, tools_hash, rounded_temp, prompt_hash),
+            )
+            # Keep each cleanup transaction bounded; the expiration index serves this query.
+            conn.execute(
+                """
+                DELETE FROM semantic_cache WHERE id IN (
+                    SELECT id FROM semantic_cache WHERE expires_at <= ? LIMIT 256
+                )
+                """,
+                (now,),
+            )
             conn.execute(
                 """
                 INSERT INTO semantic_cache (
@@ -323,8 +379,8 @@ class SemanticCache:
                     rounded_temp,
                     prompt_hash,
                     prompt_str[:1000],
-                    vec.tobytes(),
-                    json.dumps(resp_clean),
+                    embedding,
+                    serialized_response,
                     prompt_tokens,
                     completion_tokens,
                     now,

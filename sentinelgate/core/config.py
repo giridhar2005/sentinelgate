@@ -23,6 +23,7 @@ class CacheConfig(BaseModel):
     ttl_seconds: int = 3600
     db_path: str = "sentinelgate.db"
     exact_match_fallback: bool = True
+    max_semantic_candidates: int = Field(default=4096, ge=1, le=100_000)
 
 
 class GuardrailsConfig(BaseModel):

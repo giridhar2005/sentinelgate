@@ -112,6 +112,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         similarity_threshold=config.cache.similarity_threshold,
         default_ttl=config.cache.ttl_seconds,
         exact_match_fallback=config.cache.exact_match_fallback,
+        max_semantic_candidates=config.cache.max_semantic_candidates,
     )
     evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
     budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
