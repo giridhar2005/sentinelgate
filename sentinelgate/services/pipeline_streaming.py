@@ -107,7 +107,9 @@ async def handle_streaming_pipeline(
     headers.update(rate_limit_headers)
 
     try:
-        choices, usage = await asyncio.wait_for(collect_stream(raw_gen, secret_mapping), timeout=90.0)
+        choices, usage = await asyncio.wait_for(
+            collect_stream(raw_gen, secret_mapping), timeout=90.0
+        )
         blocked = False
     except (StreamValidationError, asyncio.TimeoutError) as exc:
         logger.warning("Upstream stream rejected: %s", type(exc).__name__)
