@@ -15,7 +15,6 @@ from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
-from sentinelgate.services.router.provider_budget import BudgetAdmissionError, BudgetInputError
 from sentinelgate.services.cache import SemanticCache, cache_model_key
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
@@ -23,6 +22,7 @@ from sentinelgate.services.guardrails import (
     SecretRedactor,
 )
 from sentinelgate.services.router import ProviderRouter
+from sentinelgate.services.router.provider_budget import BudgetAdmissionError, BudgetInputError
 
 logger = logging.getLogger("sentinelgate.pipeline")
 
@@ -221,7 +221,6 @@ class GatewayPipeline:
         enforce_budget = self.config is None or self.config.budget.enabled
 
         def budget_error(budget_err: str):
-
             _audit("budget.exceeded", "denied", tenant_id, budget_err)
             if protocol == "anthropic":
                 return JSONResponse(
@@ -360,7 +359,7 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 10: METRICS & HEADERS
         # ---------------------------------------------------------------------
-        cost_usd = self.router.get_model_cost(chosen_p.removesuffix("(hedged)"), chosen_m, in_tok, out_tok)
+        cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
         # Provider dispatch settles each billable attempt; do not charge the winner twice.
         if self.virtual_keys and auth_ctx and auth_ctx.virtual_key:
             precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)

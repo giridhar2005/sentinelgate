@@ -10,7 +10,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 import httpx
 
 from sentinelgate.services.budget import BudgetManager
-from sentinelgate.services.router.provider_budget import admit_attempt, billable_stream, reported_usage
+from sentinelgate.services.router.provider_budget import (
+    admit_attempt,
+    billable_stream,
+    reported_usage,
+)
 from sentinelgate.services.router.providers.anthropic import (
     build_anthropic_payload,
     convert_anthropic_to_openai,
@@ -266,7 +270,9 @@ async def execute_failover_loop(
 
             if stream and p_type == "openai":
                 payload["stream_options"] = {"include_usage": True}
-            attempt = await admit_attempt(budget_manager, enforce_budget, p, m, request_data, providers)
+            attempt = await admit_attempt(
+                budget_manager, enforce_budget, p, m, request_data, providers
+            )
             try:
                 if stream:
                     gen = stream_response_lines(client, p_type, url, headers, payload, m)

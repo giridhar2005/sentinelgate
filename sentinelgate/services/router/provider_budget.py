@@ -35,7 +35,8 @@ def estimated_tokens(payload: Dict[str, Any]) -> Tuple[int, int]:
     output = _positive_int(payload.get("max_tokens", 2048))
     if payload.get("max_completion_tokens") is not None:
         output = max(output, _positive_int(payload["max_completion_tokens"]))
-    return prompt, output * _positive_int(payload.get("n") or 1)
+    count = payload.get("n")
+    return prompt, output * _positive_int(1 if count is None else count)
 
 
 def reported_usage(data: Dict[str, Any], provider_type: str) -> Dict[str, Any]:
@@ -117,9 +118,7 @@ async def billable_stream(
                     try:
                         chunk = json.loads(payload)
                         if isinstance(chunk, dict) and isinstance(chunk.get("usage"), dict):
-                            usage.update(
-                                {k: v for k, v in chunk["usage"].items() if v is not None}
-                            )
+                            usage.update({k: v for k, v in chunk["usage"].items() if v is not None})
                     except (ValueError, TypeError):
                         pass
             yield frame
