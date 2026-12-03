@@ -178,8 +178,11 @@ class VirtualKeyManager:
         minute = int(now // 60)
         reset_seconds = max(1, int(60 - (now % 60)))
         default_headers: Dict[str, str] = {}
+        if estimated_tokens < 0:
+            return False, "Invalid token estimate", default_headers
 
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
                 SELECT vk.key_hash, vk.name, vk.rate_limit_rpm,

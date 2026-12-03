@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -11,9 +11,7 @@ from pydantic import BaseModel, Field
 class ServerConfig(BaseModel):
     host: str = "127.0.0.1"
     port: int = 8000
-    admin_token: str = Field(
-        default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", "admin-secret-token")
-    )
+    admin_token: str = Field(default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", ""))
     cors_origins: List[str] = Field(default_factory=list)
     max_body_size_bytes: int = 10 * 1024 * 1024
     log_format: str = "text"
@@ -30,7 +28,7 @@ class CacheConfig(BaseModel):
 class GuardrailsConfig(BaseModel):
     pii_masking: bool = True
     block_secrets: bool = False
-    secret_action: str = "redact"  # "redact" (default for safe daily usage), "block", or "off"
+    secret_action: Literal["redact", "block", "off"] = "redact"  # "redact" (default for safe daily usage), "block", or "off"
     prompt_injection_block: bool = True
     max_repair_attempts: int = 1
     prompt_optimization: bool = True
@@ -98,4 +96,4 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
         expanded = expand_env_vars(raw)
         return AppConfig.model_validate(expanded)
     except Exception:
-        return AppConfig()
+        raise ValueError(f"Invalid SentinelGate configuration: {resolved_path}") from None

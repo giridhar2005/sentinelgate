@@ -9,11 +9,11 @@ WORKDIR /frontend
 COPY frontend/package*.json ./
 
 # Install dependencies cleanly
-RUN npm ci --silent 2>/dev/null || npm install --silent
+RUN npm install --silent
 
 # Copy frontend source code and compile Vite distribution
 COPY frontend/ ./
-RUN npm run build || mkdir -p dist
+RUN npm run build
 
 # ==========================================
 # Stage 2: Python Backend Builder & Model Cache

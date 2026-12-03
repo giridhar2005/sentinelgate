@@ -221,8 +221,8 @@ class SemanticCache:
         """Store prompt embedding and response payload. Responses containing tool calls are NEVER cached."""
         # Check if response contains tool calls (stateful actions must never be cached)
         choices = response.get("choices", [])
-        if choices:
-            msg = choices[0].get("message", {})
+        for choice in choices:
+            msg = choice.get("message", {})
             if msg.get("tool_calls") or msg.get("function_call"):
                 logger.debug("Skipping cache store: response contains stateful tool calls.")
                 return False
@@ -265,6 +265,16 @@ class SemanticCache:
         ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
         expires_at = now + ttl
 
+        from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
+
+        serialized = json.dumps(response)
+        _, detected = SecretRedactor.redact_text(serialized, {}, {})
+        _, prompt_detected = SecretRedactor.redact_text(prompt_str, {}, {})
+        pii: Dict[str, str] = {}
+        PIIGuardrail.mask_text(serialized, pii)
+        PIIGuardrail.mask_text(prompt_str, pii)
+        if detected or prompt_detected or pii:
+            return False
         resp_clean = dict(response)
         resp_clean.pop("sentinel_cache_hit", None)
         resp_clean.pop("sentinel_similarity", None)

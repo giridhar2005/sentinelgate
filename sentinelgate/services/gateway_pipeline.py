@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -9,7 +10,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.config import AppConfig
-from sentinelgate.core.security import make_openai_error
+from sentinelgate.core.security import hash_virtual_key, make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
@@ -94,6 +95,8 @@ class GatewayPipeline:
 
         auth_ctx = getattr(request.state, "auth_context", None)
         tenant_id = auth_ctx.token if auth_ctx else "default"
+        if auth_ctx and auth_ctx.virtual_key:
+            tenant_id = "key:" + hash_virtual_key(auth_ctx.token)
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
         audit_cfg = self.config
         audit_cache = audit_cfg.cache if audit_cfg is not None else None
@@ -128,7 +131,11 @@ class GatewayPipeline:
             and "secret_action" not in guard_cfg.model_fields_set
         ):
             configured_action = "block"
-        secret_action = request.headers.get("X-Secret-Action", configured_action).lower()
+        secret_action = configured_action.lower()
+        if auth_ctx and auth_ctx.is_admin:
+            secret_action = request.headers.get("X-Secret-Action", secret_action).lower()
+        if secret_action not in {"block", "redact", "off"}:
+            return make_openai_error("Invalid secret policy.", status_code=400)
 
         secret_mapping: Dict[str, str] = {}
         from sentinelgate.services.pipeline_guardrails import run_inbound_guardrails
@@ -141,6 +148,10 @@ class GatewayPipeline:
                 evals=self.evals,
                 protocol=protocol,
                 t_perf_start=t_perf_start,
+                pii_masking=guard_cfg.pii_masking if guard_cfg else True,
+                prompt_injection_block=guard_cfg.prompt_injection_block if guard_cfg else True,
+                context_compaction=guard_cfg.context_compaction if guard_cfg else True,
+                prompt_optimization=guard_cfg.prompt_optimization if guard_cfg else True,
             )
         )
         if err_resp:
@@ -152,8 +163,25 @@ class GatewayPipeline:
         no_cache_hdr = request.headers.get("X-No-Cache") or ("true" if bypass_cache else None)
         cache_ctrl = request.headers.get("Cache-Control")
 
-        if not stream and not (tools and len(tools) > 0):
-            cached_result = self.cache.lookup(
+        cacheable = (
+            not stream
+            and not tools
+            and not pii_mapping
+            and not secret_mapping
+            and secret_action != "off"
+            and (self.config is None or self.config.cache.enabled)
+            and not (no_cache_hdr and no_cache_hdr.lower() in ("true", "1"))
+            and not (
+                cache_ctrl and any(x in cache_ctrl.lower() for x in ("no-cache", "no-store"))
+            )
+            and all(
+                isinstance(m.get("content"), str) and set(m) <= {"role", "content"}
+                for m in messages
+            )
+        )
+        if cacheable:
+            cached_result = await asyncio.to_thread(
+                self.cache.lookup,
                 messages=masked_messages,
                 model=model,
                 tenant_id=tenant_id,
@@ -301,8 +329,9 @@ class GatewayPipeline:
         in_tok = usage.get("prompt_tokens", estimated_prompt_tokens)
         out_tok = usage.get("completion_tokens", 10)
 
-        if not tool_blocked and not tools:
-            self.cache.store(
+        if cacheable and not tool_blocked:
+            await asyncio.to_thread(
+                self.cache.store,
                 messages=masked_messages,
                 model=model,
                 response=response_json,
@@ -364,7 +393,7 @@ class GatewayPipeline:
                 cost_usd=cost_usd,
                 cost_saved_usd=auto_saved_usd,
                 status="BLOCKED" if tool_blocked else "UPSTREAM",
-                prompt_snippet=user_prompt[:250],
+                prompt_snippet="",
             )
 
         if protocol == "anthropic":

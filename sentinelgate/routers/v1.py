@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from sentinelgate.core.security import make_openai_error
+from sentinelgate.core.security import hash_virtual_key, make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 
@@ -105,7 +105,7 @@ async def chat_completions(
         model=req.model,
         protocol="openai",
         tools=tools_dict,
-        temperature=req.temperature or 0.7,
+        temperature=req.temperature if req.temperature is not None else 0.7,
         max_tokens=req.max_tokens or 2048,
         stream=bool(req.stream),
         bypass_cache=(x_no_cache is not None and x_no_cache.lower() in ("true", "1")),
@@ -176,6 +176,8 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
     app_cache = request.app.state.cache
     auth_ctx = getattr(request.state, "auth_context", None)
     tenant_id = auth_ctx.token if auth_ctx else "default"
+    if auth_ctx and auth_ctx.virtual_key:
+        tenant_id = "key:" + hash_virtual_key(auth_ctx.token)
     for item in items:
         app_cache.store(
             messages=[{"role": "user", "content": item.prompt}],

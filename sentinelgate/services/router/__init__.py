@@ -173,9 +173,8 @@ class ProviderRouter:
                 raw = yaml.safe_load(f) or {}
             expanded = expand_env_vars(raw)
             return AppConfig.model_validate(expanded)
-        except Exception as e:
-            logger.warning(f"Failed to parse config: {e}. Using defaults.")
-            return AppConfig()
+        except Exception:
+            raise ValueError(f"Invalid SentinelGate provider configuration: {path}") from None
 
     async def get_client(self) -> httpx.AsyncClient:
         if self.client is None or self.client.is_closed:
