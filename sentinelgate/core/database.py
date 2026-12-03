@@ -16,8 +16,9 @@ def managed_connection(
     """Commit or roll back the transaction and always close its connection."""
     with contextlib.closing(
         sqlite3.connect(db_path, timeout=timeout, check_same_thread=check_same_thread)
-    ) as conn, conn:
-        yield conn
+    ) as conn:
+        with conn:
+            yield conn
 
 
 def init_db(db_path: str = "sentinelgate.db"):
@@ -244,13 +245,6 @@ def get_db(db_path: str = "sentinelgate.db") -> Generator[sqlite3.Connection, No
     db_dir = os.path.dirname(os.path.abspath(db_path))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    try:
+    with managed_connection(db_path, timeout=30.0, check_same_thread=False) as conn:
+        conn.row_factory = sqlite3.Row
         yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
