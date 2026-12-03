@@ -12,6 +12,26 @@ import numpy as np
 logger = logging.getLogger("sentinelgate.cache")
 
 
+def cache_model_key(
+    model: str,
+    protocol: str,
+    max_tokens: int,
+    extra_payload: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Partition cache entries by response-affecting request settings."""
+    params = {
+        "protocol": protocol,
+        "max_tokens": max_tokens,
+        "extra": {
+            k: v
+            for k, v in (extra_payload or {}).items()
+            if k not in {"messages", "model", "tools", "stream", "temperature", "max_tokens"}
+        },
+    }
+    serialized = json.dumps(params, sort_keys=True, separators=(",", ":"))
+    return model + ":v2:" + hashlib.sha256(serialized.encode()).hexdigest()
+
+
 class SemanticCache:
     """Local, multi-tenant isolated caching engine powered by FastEmbed (ONNX) + SQLite WAL.
 
@@ -112,7 +132,7 @@ class SemanticCache:
             if tools
             else "none"
         )
-        rounded_temp = round(float(temperature if temperature is not None else 0.7), 2)
+        rounded_temp = float(temperature if temperature is not None else 0.7)
         return tenant_id, model, sys_hash, tools_hash, prompt_hash, rounded_temp
 
     def lookup(
@@ -269,10 +289,10 @@ class SemanticCache:
 
         serialized = json.dumps(response)
         _, detected = SecretRedactor.redact_text(serialized, {}, {})
-        _, prompt_detected = SecretRedactor.redact_text(prompt_str, {}, {})
+        _, prompt_detected = SecretRedactor.redact_text(prompt_str + system_prompt, {}, {})
         pii: Dict[str, str] = {}
         PIIGuardrail.mask_text(serialized, pii)
-        PIIGuardrail.mask_text(prompt_str, pii)
+        PIIGuardrail.mask_text(prompt_str + system_prompt, pii)
         if detected or prompt_detected or pii:
             return False
         resp_clean = dict(response)

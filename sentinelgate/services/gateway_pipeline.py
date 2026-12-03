@@ -15,7 +15,7 @@ from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
-from sentinelgate.services.cache import SemanticCache
+from sentinelgate.services.cache import SemanticCache, cache_model_key
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
     PIIGuardrail,
@@ -165,6 +165,7 @@ class GatewayPipeline:
 
         cacheable = (
             not stream
+            and model != "auto"
             and not tools
             and not pii_mapping
             and not secret_mapping
@@ -179,11 +180,12 @@ class GatewayPipeline:
                 for m in messages
             )
         )
+        cache_model = cache_model_key(model, protocol, max_tokens, extra_payload)
         if cacheable:
             cached_result = await asyncio.to_thread(
                 self.cache.lookup,
                 messages=masked_messages,
-                model=model,
+                model=cache_model,
                 tenant_id=tenant_id,
                 system_prompt=full_system_prompt,
                 tools=tools,
@@ -333,7 +335,7 @@ class GatewayPipeline:
             await asyncio.to_thread(
                 self.cache.store,
                 messages=masked_messages,
-                model=model,
+                model=cache_model,
                 response=response_json,
                 tenant_id=tenant_id,
                 system_prompt=full_system_prompt,

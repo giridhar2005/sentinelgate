@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from sentinelgate.core.security import hash_virtual_key, make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
+from sentinelgate.services.cache import cache_model_key
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 
 logger = logging.getLogger("sentinelgate.v1")
@@ -178,10 +179,11 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
     tenant_id = auth_ctx.token if auth_ctx else "default"
     if auth_ctx and auth_ctx.virtual_key:
         tenant_id = "key:" + hash_virtual_key(auth_ctx.token)
+    prewarmed_count = 0
     for item in items:
-        app_cache.store(
+        stored = app_cache.store(
             messages=[{"role": "user", "content": item.prompt}],
-            model=item.model or "gpt-4o-mini",
+            model=cache_model_key(item.model or "gpt-4o-mini", "openai", 2048),
             response={
                 "id": f"chatcmpl-warm-{uuid.uuid4().hex[:8]}",
                 "object": "chat.completion",
@@ -203,7 +205,8 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
             tenant_id=tenant_id,
             temperature=item.temperature if item.temperature is not None else 0.7,
         )
-    return JSONResponse(content={"status": "success", "prewarmed_count": len(items)})
+        prewarmed_count += int(stored)
+    return JSONResponse(content={"status": "success", "prewarmed_count": prewarmed_count})
 
 
 @router.get("/evals/export")

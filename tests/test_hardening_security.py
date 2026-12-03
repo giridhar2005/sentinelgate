@@ -5,6 +5,7 @@ import pytest
 
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.services import budget as budget_module
+from sentinelgate.services.cache import cache_model_key
 
 
 def test_default_admin_credential_is_empty(monkeypatch):
@@ -48,6 +49,18 @@ def test_concurrent_virtual_key_rate_limit(test_app, monkeypatch):
     with ThreadPoolExecutor(max_workers=12) as pool:
         results = list(pool.map(lambda _: manager.verify_and_rate_limit(key, 1), range(30)))
     assert sum(result[0] for result in results) == 3
+
+
+def test_cache_namespace_includes_response_parameters():
+    base = cache_model_key("gpt-4o-mini", "openai", 2048)
+    assert base != cache_model_key("gpt-4o-mini", "openai", 128)
+    assert base != cache_model_key("gpt-4o-mini", "anthropic", 2048)
+    assert base != cache_model_key(
+        "gpt-4o-mini", "openai", 2048, {"response_format": {"type": "json_object"}}
+    )
+    assert base == cache_model_key(
+        "gpt-4o-mini", "openai", 2048, {"messages": [], "model": "gpt-4o-mini"}
+    )
 
 
 def test_negative_token_estimate_is_rejected(test_app):
