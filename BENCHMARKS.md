@@ -3,8 +3,8 @@
 > **Methodology Notice:** All HTTP metrics below are captured using a real HTTP harness (`benchmarks/bench.py`) executing against an in-process Uvicorn gateway over loopback sockets (`127.0.0.1`) with `httpx.AsyncClient` connection pooling. Tail latency hedging metrics derive from a controlled mock provider simulation (`benchmarks/bench_hedging.py`). Every number below matches the raw committed JSON artifacts exactly.
 
 ### Test Runner & Environment
-- **Git Commit SHA:** `6e2091f71fd1a85352d41ec2698ebecf9e599a68`
-- **Benchmark Date:** `2026-12-03 03:36 UTC`
+- **Git Commit SHA:** `eebf8a78118d870ee5c8a3f9bea4cf58f8b59335`
+- **Benchmark Date:** `2026-12-06 05:50 UTC`
 - **Runner Environment:** GitHub Actions CI Runner
 - **Operating System:** `Linux` (x86_64)
 - **Python Version:** `3.12.16`
@@ -18,9 +18,9 @@ Measures raw HTTP round-trip latency when proxying cache-miss requests through S
 
 | Endpoint Target | p50 (ms) | p95 (ms) | p99 (ms) | Min (ms) | Max (ms) | Throughput (req/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Direct Mock Upstream** | 0.74 | 1.35 | 1.83 | 0.70 | 1.94 | 1,207.6 |
-| **SentinelGate Proxy** | 12.65 | 25.50 | 28.02 | 10.02 | 28.53 | 68.6 |
-| **Net Gateway Overhead** | **+11.91** | **+24.15** | **+26.19** | **+9.32** | - | - |
+| **Direct Mock Upstream** | 0.70 | 1.27 | 2.05 | 0.65 | 2.26 | 1,253.5 |
+| **SentinelGate Proxy** | 11.73 | 25.72 | 27.29 | 9.43 | 27.76 | 72.5 |
+| **Net Gateway Overhead** | **+11.03** | **+24.45** | **+25.24** | **+8.78** | - | - |
 
 ---
 
@@ -30,9 +30,9 @@ Measures semantic vector lookup and SQLite WAL cache retrieval latency under var
 
 | Concurrency Level | p50 (ms) | p95 (ms) | p99 (ms) | Min (ms) | Max (ms) | Throughput (req/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Concurrency c = 1** | 3.57 | 7.84 | 14.65 | 3.16 | 16.71 | 208.2 |
-| **Concurrency c = 10** | 33.54 | 80.09 | 82.06 | 14.26 | 82.08 | 236.2 |
-| **Concurrency c = 50** | 141.93 | 215.80 | 236.78 | 40.80 | 237.43 | 207.5 |
+| **Concurrency c = 1** | 3.10 | 6.89 | 14.16 | 2.75 | 16.39 | 231.1 |
+| **Concurrency c = 10** | 31.40 | 43.39 | 43.89 | 11.72 | 44.22 | 289.6 |
+| **Concurrency c = 50** | 126.83 | 186.06 | 190.34 | 20.50 | 192.34 | 256.4 |
 
 ---
 
@@ -42,7 +42,7 @@ Measures deterministic lexical parsing, AST analysis (`sqlglot`), and IP SSRF va
 
 | Security Subsystem | p50 (ms) | p95 (ms) | p99 (ms) | Min (ms) | Max (ms) | Inspection Rate (calls/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Agent Tool & MCP Firewall** | **0.15** | **11.53** | **18.37** | 0.05 | 31.07 | **475.9** |
+| **Agent Tool & MCP Firewall** | **0.10** | **8.60** | **13.09** | 0.04 | 36.06 | **623.0** |
 
 ---
 
@@ -52,8 +52,8 @@ Measures deterministic lexical parsing, AST analysis (`sqlglot`), and IP SSRF va
 
 | Execution Strategy | p50 (ms) | p90 (ms) | p95 (ms) | p99 (ms) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Unhedged Baseline** | 400.9 | 418.6 | 498.5 | **2029.3** |
-| **Speculative Hedged (`delay=450ms`)** | 402.7 | 420.1 | 424.4 | **504.7** |
+| **Unhedged Baseline** | 401.4 | 418.9 | 498.3 | **2028.6** |
+| **Speculative Hedged (`delay=450ms`)** | 402.6 | 420.2 | 424.2 | **505.4** |
 | **Improvement** | - | - | - | **-75.1% Tail Latency** |
 
 ---
