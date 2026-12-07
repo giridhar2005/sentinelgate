@@ -14,6 +14,7 @@ from sentinelgate.main import create_app
 @pytest.fixture
 def client():
     app = create_app()
+    app.state.config.server.admin_token = "test-anthropic-admin-token"
     with TestClient(app) as test_client:
         yield test_client
 
@@ -29,7 +30,7 @@ def test_anthropic_messages_non_streaming(client: TestClient):
     }
 
     headers = {
-        "x-api-key": "sentinel-local",
+        "x-api-key": "test-anthropic-admin-token",
         "anthropic-version": "2023-06-01",
     }
 
@@ -57,7 +58,7 @@ def test_anthropic_messages_streaming(client: TestClient):
     }
 
     headers = {
-        "x-api-key": "sentinel-local",
+        "x-api-key": "test-anthropic-admin-token",
         "anthropic-version": "2023-06-01",
     }
 
@@ -80,7 +81,7 @@ def test_anthropic_messages_streaming(client: TestClient):
 
 def test_anthropic_messages_invalid_empty_body(client: TestClient):
     """Verify malformed Anthropic request returns proper error format."""
-    headers = {"x-api-key": "sentinel-local"}
+    headers = {"x-api-key": "test-anthropic-admin-token"}
     response = client.post("/v1/messages", json={"model": "auto", "messages": []}, headers=headers)
     assert response.status_code == 400
     data = response.json()
@@ -106,7 +107,7 @@ def test_anthropic_messages_tool_calling(client: TestClient):
         ],
     }
 
-    headers = {"x-api-key": "sentinel-local"}
+    headers = {"x-api-key": "test-anthropic-admin-token"}
     response = client.post("/v1/messages", json=payload, headers=headers)
     assert response.status_code == 200
     data = response.json()

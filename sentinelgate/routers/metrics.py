@@ -5,6 +5,8 @@ from typing import List
 
 from fastapi import APIRouter, Request, Response
 
+from sentinelgate.core.database import managed_connection
+
 router = APIRouter(tags=["Prometheus Metrics"])
 
 
@@ -27,7 +29,7 @@ async def prometheus_metrics(request: Request):
     ]
 
     # Query metrics from SQLite WAL
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         conn.row_factory = sqlite3.Row
 
         # 1. Total Requests by model, provider, status

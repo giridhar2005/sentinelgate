@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     name: Code Quality & Supply Chain (Ruff, Mypy, Pip-Audit)
@@ -19,9 +22,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "latest"
+          version: "0.13.12"
           enable-cache: true
 
       - name: Set up Python 3.12
@@ -29,20 +32,19 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          uv sync --extra dev
-          uv pip install -e .
+          uv sync --locked --extra dev --python 3.12
 
       - name: Run Ruff Lint Check
-        run: uv run ruff check sentinelgate tests scripts
+        run: uv run --locked --no-sync ruff check sentinelgate tests scripts
 
       - name: Run Ruff Format Check
-        run: uv run ruff format --check sentinelgate tests scripts
+        run: uv run --locked --no-sync ruff format --check sentinelgate tests scripts
 
       - name: Run Mypy Type Check
-        run: uv run mypy sentinelgate
+        run: uv run --locked --no-sync mypy sentinelgate
 
       - name: Run Pip-Audit Dependency Vulnerability Scan
-        run: uv run pip-audit
+        run: uv run --locked --no-sync pip-audit
 
   test:
     name: Test Suite & Quick Benchmark (Python ${{ matrix.python-version }})
@@ -51,6 +53,7 @@ jobs:
     env:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,9 +63,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "latest"
+          version: "0.13.12"
           enable-cache: true
 
       - name: Set up Python ${{ matrix.python-version }}
@@ -70,25 +73,30 @@ jobs:
 
       - name: Install Dependencies & Gateway Package
         run: |
-          uv sync --extra dev
-          uv pip install -e .
+          uv sync --locked --extra dev --python ${{ matrix.python-version }}
+
+      - name: Assert Matrix Interpreter
+        env:
+          EXPECTED_PYTHON: ${{ matrix.python-version }}
+        run: |
+          uv run --locked --no-sync python -c 'import os, sys; actual = f"{sys.version_info.major}.{sys.version_info.minor}"; print(sys.version); assert actual == os.environ["EXPECTED_PYTHON"], (actual, os.environ["EXPECTED_PYTHON"])'
 
       - name: Verify CLI Entrypoint
         run: |
-          uv run sentinelgate --help
-          uv run python -m sentinelgate --help
+          uv run --locked --no-sync sentinelgate --help
+          uv run --locked --no-sync python -m sentinelgate --help
 
       - name: Run Pytest Suite with Coverage (85% Gate)
-        run: uv run pytest -v --cov=sentinelgate --cov-fail-under=85
+        run: uv run --locked --no-sync pytest -v --cov=sentinelgate --cov-fail-under=85
 
       - name: Verify Live HTTP Quick Benchmark (<30s)
-        run: uv run python benchmarks/bench.py --quick
+        run: uv run --locked --no-sync python benchmarks/bench.py --quick
 
       - name: Verify Speculative Hedging Simulation Benchmark
-        run: uv run python benchmarks/bench_hedging.py
+        run: uv run --locked --no-sync python benchmarks/bench_hedging.py
 
       - name: Verify Documentation Generator Script
-        run: uv run python scripts/generate_benchmarks_doc.py
+        run: uv run --locked --no-sync python scripts/generate_benchmarks_doc.py
 
   container-security:
     name: Container Build & Trivy Vulnerability Scan
@@ -105,7 +113,7 @@ jobs:
         with:
           image-ref: "sentinelgate:ci"
           format: "table"
-          exit-code: "0"
+          exit-code: "1"
           ignore-unfixed: true
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
