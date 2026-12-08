@@ -25,3 +25,12 @@
 - Updated Vite and its React adapter within the existing frontend stack. Added the npm lock and Node version and enabled Dependabot updates for the npm and Docker inputs.
 - Node 24.23.0 / npm 11.21.3: `npm ci --no-audit --no-fund`, `npm audit --audit-level=low --json`, and `npm run build` passed. npm reported zero findings across all severities. Vite 8.4.2 built the existing UI. npm noted an optional fsevents install-script warning on macOS.
 - Next action: verify reproducible distributions, wheel installation, normalized source archive, fail-closed CI, and Docker artifact validation where tooling permits.
+
+## Milestone 4 — package and image build inputs
+
+- Frontend lock commit: `cfc4aa8`.
+- Kept the verified hardening-branch pattern of locked Python in Docker and frontend build failures surfacing. Replaced the mutable image inputs and unlocked npm install with digest-pinned multi-platform Node, Python, and uv images and `npm ci`. Left out the hardening branch's time-dependent apt upgrade. The image provisions the same pinned model as integration CI and boots with offline model resolution.
+- Installed the exact CI uv 0.13.12 into temporary storage. Two runs of `bash scripts/build_distributions.sh <output>` used the same source and epoch. The wheel and normalized source archive each matched byte-for-byte with `cmp`. The initial raw setuptools source archives differed in ownership and timestamps. The normalization regression test passes and the published wheel builds from the normalized source archive.
+- `bash scripts/test_package_acceptance.sh <wheel>` passed from a clean locked runtime environment. It checked both CLI entry points, package metadata and the filelock floor, readiness, dashboard, and demo completions. The installed environment audit found zero known vulnerabilities in 43 third-party dependencies; PyPI could not look up the unpublished local SentinelGate 1.0.0 distribution. The pinned build backend and the 78 locked development dependencies per Python version reported zero advisories.
+- Docker Hub and GHCR manifest queries verified all three base-image indexes include Linux amd64 and arm64. `docker version` returned command not found. Local image creation, smoke testing, and Trivy scanning need a Docker-capable runner.
+- Next action: checkpoint the fail-closed workflow wiring and record the full local audit result.

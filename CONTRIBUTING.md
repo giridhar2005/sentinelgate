@@ -34,6 +34,27 @@ uv sync --locked --extra dev
 uv run sentinelgate --host 127.0.0.1 --port 8000
 ```
 
+### Verification
+
+```bash
+# Runs without model weights or access to a live provider.
+uv run --locked pytest -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85
+
+# Fetch the verified snapshot, then run the real ONNX tests offline.
+export FASTEMBED_CACHE_PATH="$PWD/.cache/fastembed"
+uv run --locked python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+HF_HUB_OFFLINE=1 uv run --locked pytest --model-integration -m model_integration
+
+# Build and smoke-test an installed wheel from outside the source checkout.
+bash scripts/test_package_acceptance.sh
+```
+
+The frontend uses the Node version in `.node-version` and the npm version in
+`frontend/package.json`. From `frontend/`, run `npm ci`, `npm audit --audit-level=info`,
+and `npm run build`. CI also builds, smoke-tests, and scans the native Linux
+amd64 and arm64 images. Release jobs consume the verified artifacts from the
+same run.
+
 ---
 
 ## Quality Gates & Verification

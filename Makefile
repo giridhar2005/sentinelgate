@@ -6,7 +6,7 @@ help:
 	@echo "  make install         Install package in editable mode with development dependencies"
 	@echo "  make dev             Run SentinelGate with hot-reloading on port 8000"
 	@echo "  make run             Run SentinelGate in production mode"
-	@echo "  make test            Execute full pytest suite"
+	@echo "  make test            Execute the offline pytest suite"
 	@echo "  make bench           Run local latency and cache benchmark script"
 	@echo "  make lint            Run Ruff linter"
 	@echo "  make format          Auto-format codebase using Ruff"
@@ -18,7 +18,7 @@ help:
 	@echo "  make frontend-build  Compile React TypeScript dashboard distribution"
 
 install:
-	pip install -e ".[dev]"
+	uv sync --locked --extra dev
 
 dev:
 	uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -27,7 +27,7 @@ run:
 	uv run python -m sentinelgate --host 0.0.0.0 --port 8000
 
 test:
-	uv run pytest -v
+	uv run --locked pytest -m 'not model_integration' -v
 
 bench:
 	uv run python benchmarks/bench.py
@@ -46,7 +46,7 @@ clean:
 	rm -f sentinelgate.db-shm sentinelgate.db-wal
 
 docker-build:
-	docker build -t sentinelgate:latest .
+	docker build --build-arg "SOURCE_DATE_EPOCH=$$(git log -1 --format=%ct)" -t sentinelgate:latest .
 
 docker-run:
 	docker compose up -d
@@ -58,7 +58,7 @@ docker-stop:
 	docker compose down
 
 frontend-install:
-	cd frontend && npm install
+	cd frontend && npm ci
 
 frontend-build:
 	cd frontend && npm run build

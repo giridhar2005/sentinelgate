@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # SentinelGate Production Audit & Release Verification Gate
-# Runs all checks locally: linting, formatting, typechecking, tests with 85%
-# coverage gate, dependency audit, live HTTP benchmark, link validation,
-# and wheel packaging verification in an isolated temporary venv.
+# Runs Python verification locally, with benchmark and packaging artifacts in
+# temporary storage. CI additionally gates frontend and container artifacts.
 # ==============================================================================
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+uv sync --locked --extra dev
+uv export --locked --no-emit-project --extra dev -o "$scratch/dev.txt" >/dev/null
 
 # ANSI Colors
 GREEN='\033[0;32m'
@@ -36,31 +40,45 @@ run_gate() {
 }
 
 # Gate 1: Code Linting
-run_gate "Ruff Linter Checks" uv run ruff check sentinelgate tests scripts
+run_gate "Ruff Linter Checks" uv run --locked --no-sync ruff check sentinelgate tests scripts
 
 # Gate 2: Code Formatting
-run_gate "Ruff Formatting Checks" uv run ruff format --check sentinelgate tests scripts
+run_gate "Ruff Formatting Checks" uv run --locked --no-sync ruff format --check sentinelgate tests scripts
 
 # Gate 3: Type Checking
-run_gate "Mypy Type Checking" uv run mypy sentinelgate
+run_gate "Mypy Type Checking" uv run --locked --no-sync mypy sentinelgate
 
 # Gate 4: Supply Chain Vulnerability Scan
-run_gate "Pip-Audit Dependency Vulnerability Scan" uv run pip-audit
+run_gate "Pip-Audit Dependency Vulnerability Scan" uv run --locked --no-sync pip-audit \
+    --disable-pip --require-hashes -r "$scratch/dev.txt"
 
 # Gate 5: Pytest Suite with Coverage (>=85% Gate)
-run_gate "Pytest Suite (85% Coverage Gate)" uv run pytest --cov=sentinelgate --cov-fail-under=85
+run_gate "Offline Pytest Suite (85% Coverage Gate)" uv run --locked --no-sync pytest \
+    -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85
+
+export FASTEMBED_CACHE_PATH="$scratch/fastembed"
+run_gate "Pinned Embedding Snapshot" uv run --locked --no-sync python \
+    scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+export HF_HUB_OFFLINE=1
+run_gate "Model Integration Tests" uv run --locked --no-sync pytest --model-integration -m model_integration
+
+mkdir -p "$scratch/benchmarks" "$scratch/scripts"
+cp scripts/generate_benchmarks_doc.py "$scratch/scripts/"
 
 # Gate 6: Live HTTP Gateway Benchmark (<30s)
-run_gate "Live HTTP Quick Benchmark" uv run python benchmarks/bench.py --quick
+run_gate "Live HTTP Quick Benchmark" uv run --locked --no-sync python benchmarks/bench.py \
+    --quick --output "$scratch/benchmarks/results.json"
 
 # Gate 7: Speculative Hedging Simulation Benchmark
-run_gate "Speculative Latency Hedging Benchmark" uv run python benchmarks/bench_hedging.py
+run_gate "Speculative Latency Hedging Benchmark" uv run --locked --no-sync python \
+    benchmarks/bench_hedging.py --output "$scratch/benchmarks/hedging_results.json"
 
 # Gate 8: Benchmark Documentation Sync
-run_gate "BENCHMARKS.md Documentation Generator" uv run python scripts/generate_benchmarks_doc.py
+run_gate "BENCHMARKS.md Documentation Generator" uv run --locked --no-sync python \
+    "$scratch/scripts/generate_benchmarks_doc.py"
 
 # Gate 9: Markdown Link & Prose Quality Verification
-run_gate "Markdown Link & Prose Validation" python3 -c "
+run_gate "Markdown Link & Prose Validation" uv run --locked --no-sync python -c "
 import re, os, sys
 
 docs = ['README.md', 'BENCHMARKS.md', 'docs/SECURITY.md', 'docs/INTEGRATIONS.md', 'docs/CONFIGURATION.md']
@@ -90,19 +108,11 @@ for doc in docs:
 print('All markdown docs validated successfully.')
 "
 
-# Gate 10: Clean Packaging Build & Isolated Venv Installation
-run_gate "Packaging Build & Clean Venv Installation" bash -c '
-    set -euo pipefail
-    TMP_VENV=$(mktemp -d /tmp/sg_audit_venv_XXXXXX)
-    trap "rm -rf ${TMP_VENV}" EXIT
-    rm -rf dist/ build/ *.egg-info
-    uv build --wheel
-    uv venv "${TMP_VENV}" --python 3.12
-    uv pip install --python "${TMP_VENV}/bin/python" dist/*.whl
-    "${TMP_VENV}/bin/sentinelgate" --help > /dev/null
-    "${TMP_VENV}/bin/python" -m sentinelgate --help > /dev/null
-'
+run_gate "Reproducible Distributions" bash scripts/build_distributions.sh "$scratch/dist"
+run_gate "Installed Wheel Smoke and Dependency Audit" env \
+    SENTINELGATE_WHEEL_AUDIT="$scratch/wheel-audit.json" \
+    bash scripts/test_package_acceptance.sh "$scratch"/dist/*.whl
 
 echo -e "\n${BOLD}${GREEN}======================================================================${NC}"
-echo -e "${BOLD}${GREEN}  [✔] ALL 10 GATES PASSED! SENTINELGATE RELEASE AUDIT SUCCEEDED.      ${NC}"
+echo -e "${BOLD}${GREEN}  [✔] All Python release audit gates passed.                       ${NC}"
 echo -e "${BOLD}${GREEN}======================================================================${NC}"

@@ -25,6 +25,10 @@ tests/
 *.db-shm
 *.db-wal
 sentinelgate.db*
+.env
+.env.*
+config.yaml
+.cache/
 
 # Node / React Frontend Cache
 frontend/node_modules/
