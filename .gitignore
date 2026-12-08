@@ -41,6 +41,7 @@ benchmark_sentinelgate.db
 .ruff_cache/
 .coverage
 htmlcov/
+frontend/node_modules/
 
 # Environment files & Secrets
 .env

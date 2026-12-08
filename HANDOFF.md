@@ -18,3 +18,10 @@
 - Offline tests ran in separate temporary source copies using `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85`. Each interpreter passed 289 tests and deselected 2; coverage was 87.16%, 87.36%, and 87.36% respectively. A stale test expecting the literal 0.1.0 header failed on the first run and was updated to assert consistency with the health version. Starlette's TestClient warning and Python 3.13 deprecation warnings remain.
 - The ONNX job validates five BGE files against the pinned revision and SHA-256 values. `python scripts/prepare_embedding_model.py <cache> --offline` and `pytest --model-integration -m model_integration -q`: 2 passed. The new tests cover model loading, endpoint vectors, semantic reuse, and rejection before a corrupt snapshot changes the active ref. Ruff and mypy passed.
 - Next action: commit the verified frontend lock, then run the artifact and release-gate checks.
+
+## Milestone 3 — frontend lock checkpoint
+
+- Python dependency and model-test commit: `26118d6`.
+- Updated Vite and its React adapter within the existing frontend stack. Added the npm lock and Node version and enabled Dependabot updates for the npm and Docker inputs.
+- Node 24.23.0 / npm 11.21.3: `npm ci --no-audit --no-fund`, `npm audit --audit-level=low --json`, and `npm run build` passed. npm reported zero findings across all severities. Vite 8.4.2 built the existing UI. npm noted an optional fsevents install-script warning on macOS.
+- Next action: verify reproducible distributions, wheel installation, normalized source archive, fail-closed CI, and Docker artifact validation where tooling permits.
