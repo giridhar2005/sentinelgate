@@ -12,10 +12,10 @@ All contributors and participants are expected to adhere to our [Code of Conduct
 
 ## Development Setup
 
-SentinelGate is built with Python 3.10+, FastAPI, and uses [Astral uv](https://github.com/astral-sh/uv) for ultra-fast dependency resolution.
+SentinelGate is built with Python 3.11+, FastAPI, and [Astral uv](https://github.com/astral-sh/uv).
 
 ### 1. Prerequisites
-- Python 3.10, 3.11, 3.12, or 3.13
+- Python 3.11, 3.12, or 3.13. Python 3.10 cannot install the patched filelock dependency.
 - `uv` package manager (`curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`)
 - Git
 
@@ -25,8 +25,7 @@ git clone https://github.com/giridhar2005/sentinelgate.git
 cd sentinelgate
 
 # Install all dev dependencies and gateway package in editable mode
-uv sync --extra dev
-uv pip install -e .
+uv sync --locked --extra dev
 ```
 
 ### 3. Run Locally

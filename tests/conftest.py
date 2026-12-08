@@ -7,11 +7,38 @@ import pytest
 import yaml
 from starlette.testclient import TestClient
 
-from sentinelgate.main import create_app
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--model-integration",
+        action="store_true",
+        help="Run tests against the pre-provisioned ONNX model cache.",
+    )
+
+
+def pytest_configure(config):
+    env = pytest.MonkeyPatch()
+    config.add_cleanup(env.undo)
+    env.setenv("HF_HUB_OFFLINE", "1")
+    if not config.getoption("--model-integration"):
+        cache_dir = tempfile.TemporaryDirectory(prefix="sentinelgate-offline-model-")
+        config.add_cleanup(cache_dir.cleanup)
+        env.setenv("FASTEMBED_CACHE_PATH", cache_dir.name)
+
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--model-integration"):
+        return
+    skip_model = pytest.mark.skip(reason="model integration requires --model-integration")
+    for item in items:
+        if "model_integration" in item.keywords:
+            item.add_marker(skip_model)
 
 
 @pytest.fixture
 def test_app():
+    from sentinelgate.main import create_app
+
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as db_f:
         db_path = db_f.name
 

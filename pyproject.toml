@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -11,13 +11,12 @@ license = "MIT"
 authors = [
     { name = "Giridhar Bathini", email = "ggirebathini@gmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = ["llm", "gateway", "ai", "openai", "anthropic", "semantic-cache", "fastapi", "guardrails", "security"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -32,6 +31,8 @@ dependencies = [
     "pyyaml>=6.0",
     "numpy>=1.26.0",
     "fastembed>=0.2.0",
+    # FastEmbed's Hugging Face cache uses filelock. Keep the patched floor for wheel installs.
+    "filelock>=4.3.0",
     "sqlglot>=20.0.0",
 ]
 
@@ -65,7 +66,7 @@ sentinelgate = ["templates/*", "static/*"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
@@ -74,6 +75,9 @@ ignore = ["E501", "E402"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "model_integration: requires the pre-provisioned BGE ONNX model",
+]
 filterwarnings = [
     "ignore:.*NotOpenSSLWarning.*",
     "ignore:.*LibreSSL.*",
@@ -82,7 +86,7 @@ filterwarnings = [
 ]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 ignore_missing_imports = true
 warn_unused_configs = true
 disallow_untyped_defs = false

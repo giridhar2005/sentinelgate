@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
+from tomllib import loads
 
 import pytest
 
@@ -31,9 +33,20 @@ def test_cli_version_subcommand(capsys):
     try:
         main()
         captured = capsys.readouterr()
-        assert "SentinelGate 0.1.0" in captured.out
+        project = loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+        assert f"SentinelGate {project['project']['version']}" in captured.out
     finally:
         sys.argv = sys_argv_orig
+
+
+def test_http_version_matches_project_metadata(test_app):
+    project = loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    version = project["project"]["version"]
+    client, app = test_app
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["version"] == app.version == version
+    assert response.headers["Server"] == f"SentinelGate/{version}"
 
 
 def test_cli_validate_config_subcommand(capsys):

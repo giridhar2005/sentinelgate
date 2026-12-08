@@ -7,6 +7,8 @@ from typing import Any, Dict, Optional
 
 import httpx
 
+from sentinelgate._version import __version__
+
 logger = logging.getLogger("sentinelgate.discovery")
 
 
@@ -140,10 +142,11 @@ def format_startup_banner(info: Dict[str, Any], host: str = "127.0.0.1", port: i
     display_host = "localhost" if host in ("0.0.0.0", "127.0.0.1") else host
     base_url = f"http://{display_host}:{port}/v1"
     dash_url = f"http://{display_host}:{port}/dashboard"
+    title = f"SentinelGate v{__version__} · AI Infrastructure Gateway"
 
     lines = [
         "┌──────────────────────────────────────────────────────────────────┐",
-        "│  SentinelGate v0.1.0 · AI Infrastructure Gateway                 │",
+        f"│  {title:<64}│",
         "├──────────────────────────────────────────────────────────────────┤",
         f"│  Proxy Endpoint:  {base_url:<46} │",
         f"│  HUD Dashboard:   {dash_url:<46} │",

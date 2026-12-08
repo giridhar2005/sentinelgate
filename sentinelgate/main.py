@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
+from sentinelgate._version import __version__
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.core.database import init_db
 from sentinelgate.core.security import (
@@ -140,7 +141,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app = FastAPI(
         title="SentinelGate",
         description="Zero-bloat, production-grade OpenAI-compatible LLM Gateway with semantic caching and failover.",
-        version="0.1.0",
+        version=__version__,
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,

@@ -10,3 +10,11 @@
 - Baseline comparison: `git diff HEAD...origin/hardening/production-readiness -- .github/workflows Dockerfile uv.lock`. Reuse the explicit interpreter selection, locked synchronization, pinned uv setup, and fail-fast frontend build. The hardening change to the lock only updates the project version. Its Docker build still uses unlocked npm, mutable bases, and an unversioned apt upgrade. Its Trivy gate ignores unfixed findings. The runtime hardening commits are outside Phase 1.
 - Local environment: macOS arm64, Node 24.23.0, npm 11.21.3, uv 0.13.10. No Docker, Podman, or Colima CLI found during the initial check.
 - Next action: align Python support and package metadata, lock a patched filelock, and audit the locked runtime and development environments.
+
+## Milestone 2 — Python dependency and model-test checkpoint
+
+- Audit preservation commit: `f08fa51`. This checkpoint changes the supported CI lines to Python 3.11–3.13, requires the patched filelock floor in wheel metadata, locks filelock 4.3.3, pins setuptools, and uses project metadata for the runtime version.
+- Commands: `uv lock --upgrade-package filelock`, `uv lock --check --offline`, and `uv sync --locked --extra dev --python <version>` on 3.11.18, 3.12.16, and 3.13.18. Locked hashed dev export scanned with `pip-audit --disable-pip --require-hashes` on 3.12: 78 dependencies, zero findings.
+- Offline tests ran in separate temporary source copies using `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85`. Each interpreter passed 289 tests and deselected 2; coverage was 87.16%, 87.36%, and 87.36% respectively. A stale test expecting the literal 0.1.0 header failed on the first run and was updated to assert consistency with the health version. Starlette's TestClient warning and Python 3.13 deprecation warnings remain.
+- The ONNX job validates five BGE files against the pinned revision and SHA-256 values. `python scripts/prepare_embedding_model.py <cache> --offline` and `pytest --model-integration -m model_integration -q`: 2 passed. The new tests cover model loading, endpoint vectors, semantic reuse, and rejection before a corrupt snapshot changes the active ref. Ruff and mypy passed.
+- Next action: commit the verified frontend lock, then run the artifact and release-gate checks.

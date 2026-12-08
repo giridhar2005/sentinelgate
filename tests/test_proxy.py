@@ -130,7 +130,7 @@ def test_production_security_headers(test_app):
     assert resp.headers.get("X-Frame-Options") == "DENY"
     assert resp.headers.get("X-XSS-Protection") == "1; mode=block"
     assert resp.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
-    assert resp.headers.get("Server") == "SentinelGate/0.1.0"
+    assert resp.headers.get("Server") == f"SentinelGate/{resp.json()['version']}"
 
 
 def test_json_log_formatter():

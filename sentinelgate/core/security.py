@@ -13,6 +13,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from sentinelgate._version import __version__
 from sentinelgate.services.audit import resolve_audit_db_path
 
 logger = logging.getLogger("sentinelgate.security")
@@ -316,7 +317,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
-        response.headers["Server"] = "SentinelGate/0.1.0"
+        response.headers["Server"] = f"SentinelGate/{__version__}"
         return response
 
 

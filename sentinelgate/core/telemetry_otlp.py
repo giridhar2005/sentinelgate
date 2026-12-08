@@ -19,6 +19,8 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from sentinelgate._version import __version__
+
 logger = logging.getLogger("sentinelgate.otel")
 
 W3C_TRACEPARENT_REGEX = re.compile(
@@ -192,12 +194,12 @@ class OTLPExporter:
                     "resource": {
                         "attributes": [
                             {"key": "service.name", "value": {"stringValue": "sentinelgate"}},
-                            {"key": "service.version", "value": {"stringValue": "0.1.0"}},
+                            {"key": "service.version", "value": {"stringValue": __version__}},
                         ]
                     },
                     "scopeSpans": [
                         {
-                            "scope": {"name": "sentinelgate.tracer", "version": "0.1.0"},
+                            "scope": {"name": "sentinelgate.tracer", "version": __version__},
                             "spans": spans,
                         }
                     ],

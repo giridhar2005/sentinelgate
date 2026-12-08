@@ -5,6 +5,8 @@ import time
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from sentinelgate._version import __version__
+
 router = APIRouter(tags=["Health"])
 
 
@@ -17,7 +19,7 @@ async def health_check(request: Request):
         content={
             "status": "healthy",
             "service": "SentinelGate",
-            "version": "0.1.0",
+            "version": __version__,
             "embedding_model_status": model_status,
             "timestamp": time.time(),
         }

@@ -6,6 +6,8 @@ import sys
 
 import uvicorn
 
+from sentinelgate._version import __version__
+
 
 def run_server(args: argparse.Namespace) -> None:
     """Run the SentinelGate ASGI gateway server."""
@@ -136,7 +138,9 @@ def main() -> None:
         elif subcmd == "version":
             import platform
 
-            print(f"SentinelGate 0.1.0 (Python {platform.python_version()}, {platform.system()})")
+            print(
+                f"SentinelGate {__version__} (Python {platform.python_version()}, {platform.system()})"
+            )
             return
 
     # Default server runner parser (preserves 100% backward compatibility)
