@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 1 implementation checkpoint: `c2e70ae`.
 - Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 - Hardening reference: `origin/hardening/production-readiness` at `631b1b3b1aea30091127e862a552817742ca14aa`.
 - Scope: Phase 1 only. No learned routing or dashboard redesign.
@@ -37,7 +38,7 @@
 
 ## Milestone 5 — release gates and final local verification
 
-- Package and image build inputs commit: `1a0ba5c`. The CI, daily, and release workflows now share verification. The tag publishers depend on its success, verify checksums, and use the resulting wheel, source archive, and per-architecture image archives. Trivy scans the exact archives with exit code 1 for findings, all severities, and unfixed findings included. Scheduled benchmark reports are artifacts.
+- Package and image build inputs commit: `1a0ba5c`. Release-gate commit: `c2e70ae`. The CI, daily, and release workflows now share verification. The tag publishers depend on its success, verify checksums, and use the resulting wheel, source archive, and per-architecture image archives. Trivy scans the exact archives with exit code 1 for findings, all severities, and unfixed findings included. Scheduled benchmark reports are artifacts.
 - `bash scripts/audit.sh` exited zero in a temporary source copy using uv 0.13.12. Ruff, mypy, the dependency audit, pinned snapshot provisioning, offline and model integration tests, both benchmarks, documentation checks, and the clean wheel smoke and audit passed. Detailed local log: `/tmp/sentinelgate-v2-full-audit.log`.
 - Final offline matrix: `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 290 tests per interpreter. Coverage was 87.16% on 3.11.18 and 87.36% on both 3.12.16 and 3.13.18. The separate pinned ONNX run passed 2 tests. Existing Starlette TestClient and Python 3.13 unclosed SQLite connection warnings remain.
 - Workflow verification: actionlint 1.7.12, shell syntax checks, and `git diff --check` passed. A local YAML check confirmed both publishers depend on verification and that archive upload comes after the strict Trivy scan for both architectures. The locked frontend build and npm audit passed with zero findings. The legacy dashboard still loads its existing CDN script; DNS prevented verifying a versioned, byte-equivalent URL, so the dashboard was preserved.
