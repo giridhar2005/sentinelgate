@@ -5,107 +5,241 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
+    outputs:
+      version:
+        description: Version of the verified Python distribution
+        value: ${{ jobs.wheel.outputs.version }}
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_VERSION: "0.13.12"
+  UV_DEFAULT_PYTHON: "3.12.16"
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+
 jobs:
-  lint:
-    name: Code Quality & Supply Chain (Ruff, Mypy, Pip-Audit)
-    runs-on: ubuntu-latest
+  quality:
+    name: Lint, format and types
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: "latest"
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
+      - run: uv sync --locked --extra dev --python "$UV_DEFAULT_PYTHON"
+      - run: |
+          uv run --no-sync ruff check sentinelgate tests scripts
+          uv run --no-sync ruff format --check sentinelgate tests scripts
+          uv run --no-sync mypy sentinelgate
 
-      - name: Set up Python 3.12
-        run: uv python install 3.12
-
-      - name: Install Dependencies
-        run: |
-          uv sync --extra dev
-          uv pip install -e .
-
-      - name: Run Ruff Lint Check
-        run: uv run ruff check sentinelgate tests scripts
-
-      - name: Run Ruff Format Check
-        run: uv run ruff format --check sentinelgate tests scripts
-
-      - name: Run Mypy Type Check
-        run: uv run mypy sentinelgate
-
-      - name: Run Pip-Audit Dependency Vulnerability Scan
-        run: uv run pip-audit
-
-  test:
-    name: Test Suite & Quick Benchmark (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+  python:
+    name: Offline tests and Python audit (${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      OMP_NUM_THREADS: "1"
-      OPENBLAS_NUM_THREADS: "1"
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11.18", "3.12.16", "3.13.18"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+      HF_HUB_OFFLINE: "1"
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: "latest"
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
-
-      - name: Set up Python ${{ matrix.python-version }}
-        run: uv python install ${{ matrix.python-version }}
-
-      - name: Install Dependencies & Gateway Package
+      - name: Install and assert the matrix interpreter
         run: |
-          uv sync --extra dev
-          uv pip install -e .
-
-      - name: Verify CLI Entrypoint
+          uv sync --locked --extra dev --python "$UV_PYTHON"
+          uv run --no-sync python -c 'import os, platform; assert platform.python_version() == os.environ["UV_PYTHON"], platform.python_version()'
+      - name: Run offline tests
+        run: uv run --no-sync pytest -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85
+      - name: Audit locked Python dependencies
         run: |
-          uv run sentinelgate --help
-          uv run python -m sentinelgate --help
-
-      - name: Run Pytest Suite with Coverage (85% Gate)
-        run: uv run pytest -v --cov=sentinelgate --cov-fail-under=85
-
-      - name: Verify Live HTTP Quick Benchmark (<30s)
-        run: uv run python benchmarks/bench.py --quick
-
-      - name: Verify Speculative Hedging Simulation Benchmark
-        run: uv run python benchmarks/bench_hedging.py
-
-      - name: Verify Documentation Generator Script
-        run: uv run python scripts/generate_benchmarks_doc.py
-
-  container-security:
-    name: Container Build & Trivy Vulnerability Scan
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Build Docker Container
-        run: docker build -t sentinelgate:ci .
-
-      - name: Run Trivy Container Security Scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+          uv export --locked --no-emit-project --extra dev -o "$RUNNER_TEMP/dev-requirements.txt" >/dev/null
+          uv run --no-sync pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/dev-requirements.txt" -f json -o "$RUNNER_TEMP/pip-audit.json"
+      - name: Upload Python audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          image-ref: "sentinelgate:ci"
-          format: "table"
-          exit-code: "0"
-          ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL,HIGH"
+          name: python-audit-${{ matrix.python-version }}
+          path: ${{ runner.temp }}/pip-audit.json
+
+  model:
+    name: Pinned model integration and mock HTTP smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.cache/fastembed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.FASTEMBED_CACHE_PATH }}
+          key: bge-${{ hashFiles('scripts/prepare_embedding_model.py') }}
+      - name: Install locked dependencies and verify the pinned snapshot
+        run: |
+          uv sync --locked --extra dev --python "$UV_DEFAULT_PYTHON"
+          uv run --no-sync python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+      - name: Test the real model offline
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          uv run --no-sync pytest --model-integration -m model_integration
+          mkdir -p "$RUNNER_TEMP/benchmark-report"/{benchmarks,scripts}
+          cp scripts/generate_benchmarks_doc.py "$RUNNER_TEMP/benchmark-report/scripts/"
+          uv run --no-sync python benchmarks/bench.py --quick --output "$RUNNER_TEMP/benchmark-report/benchmarks/results.json"
+          uv run --no-sync python benchmarks/bench_hedging.py --output "$RUNNER_TEMP/benchmark-report/benchmarks/hedging_results.json"
+          uv run --no-sync python "$RUNNER_TEMP/benchmark-report/scripts/generate_benchmarks_doc.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: benchmark-report
+          path: |
+            ${{ runner.temp }}/benchmark-report/BENCHMARKS.md
+            ${{ runner.temp }}/benchmark-report/benchmarks/
+          if-no-files-found: error
+
+  frontend:
+    name: Locked frontend build and npm audit
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: |
+          test "$(npm --version)" = "$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+          npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=info --json > "$RUNNER_TEMP/npm-audit.json"
+      - run: npm run build
+      - name: Upload npm audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-audit
+          path: ${{ runner.temp }}/npm-audit.json
+
+  wheel:
+    name: Build, install, and audit wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    env:
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Build reproducible distributions
+        id: package
+        run: |
+          uv sync --locked --extra dev --python "$UV_DEFAULT_PYTHON"
+          bash scripts/build_distributions.sh dist
+          bash scripts/build_distributions.sh "$RUNNER_TEMP/rebuild"
+          cmp dist/*.whl "$RUNNER_TEMP/rebuild"/*.whl
+          cmp dist/*.tar.gz "$RUNNER_TEMP/rebuild"/*.tar.gz
+          version=$(uv run --no-sync python -c 'from importlib.metadata import version; print(version("sentinelgate"))')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Smoke and audit the installed wheel environment
+        env:
+          SENTINELGATE_WHEEL_AUDIT: ${{ runner.temp }}/wheel-audit.json
+        run: bash scripts/test_package_acceptance.sh dist/*.whl
+      - name: Audit the pinned Python build backend
+        run: |
+          uv run --no-sync python -c 'import tomllib; print(*tomllib.load(open("pyproject.toml", "rb"))["build-system"]["requires"], sep="\n")' > "$RUNNER_TEMP/build-requirements.txt"
+          uv run --no-sync pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/build-requirements.txt" -f json -o "$RUNNER_TEMP/build-audit.json"
+      - name: Upload wheel audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-audit
+          path: |
+            ${{ runner.temp }}/wheel-audit.json
+            ${{ runner.temp }}/build-audit.json
+      - name: Checksum the verified distributions
+        run: (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verified-python-distributions
+          path: dist/
+          if-no-files-found: error
+
+  container:
+    name: Build, smoke, and scan Linux ${{ matrix.arch }} image
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: sentinelgate:verified-${{ matrix.arch }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, smoke-test, and export the native image
+        run: |
+          docker build --platform "linux/$ARCH" --build-arg "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" -t "$IMAGE" .
+          test "$(docker inspect -f '{{.Architecture}}' "$IMAGE")" = "$ARCH"
+          bash scripts/smoke_container.sh "$IMAGE"
+          cd "$RUNNER_TEMP"
+          docker image save -o "sentinelgate-$ARCH.tar" "$IMAGE"
+          sha256sum "sentinelgate-$ARCH.tar" > "sentinelgate-$ARCH.tar.sha256"
+      - name: Gate the image on Trivy findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar
+          format: json
+          output: ${{ runner.temp }}/trivy.json
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: trivy-${{ matrix.arch }}
+          path: ${{ runner.temp }}/trivy.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verified-container-${{ matrix.arch }}
+          path: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar*
+          if-no-files-found: error

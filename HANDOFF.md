@@ -8,8 +8,8 @@
 - Scope: Phase 1 only. No learned routing or dashboard redesign.
 - Baseline verification: 287 Python tests passed with warm BGE, line coverage 87.91%. Cold offline run had one model-download-dependent failure. Ruff, formatting, and mypy passed. Wheel, frontend build, and mock HTTP smoke passed. `uv lock --check` reported package version drift. `pip-audit` reported 30 advisory records for the locked Python 3.12 filelock. A fresh frontend resolution reported a high Vite finding and a moderate esbuild finding.
 - Baseline comparison: `git diff HEAD...origin/hardening/production-readiness -- .github/workflows Dockerfile uv.lock`. Reuse the explicit interpreter selection, locked synchronization, pinned uv setup, and fail-fast frontend build. The hardening change to the lock only updates the project version. Its Docker build still uses unlocked npm, mutable bases, and an unversioned apt upgrade. Its Trivy gate ignores unfixed findings. The runtime hardening commits are outside Phase 1.
-- Local environment: macOS arm64, Node 24.23.0, npm 11.21.3, uv 0.13.10. No Docker, Podman, or Colima CLI found during the initial check.
-- Next action: align Python support and package metadata, lock a patched filelock, and audit the locked runtime and development environments.
+- Local environment: macOS arm64, Node 24.23.0, npm 11.21.3, and uv 0.13.12 in the temporary verification environment. No local Docker-capable runtime was available.
+- Phase 1 implementation and local verification are complete. The remaining release check is a native Linux amd64/arm64 build, offline smoke test, and Trivy scan of each saved image. Publication stays gated on that workflow.
 
 ## Milestone 2 — Python dependency and model-test checkpoint
 
@@ -34,3 +34,11 @@
 - `bash scripts/test_package_acceptance.sh <wheel>` passed from a clean locked runtime environment. It checked both CLI entry points, package metadata and the filelock floor, readiness, dashboard, and demo completions. The installed environment audit found zero known vulnerabilities in 43 third-party dependencies; PyPI could not look up the unpublished local SentinelGate 1.0.0 distribution. The pinned build backend and the 78 locked development dependencies per Python version reported zero advisories.
 - Docker Hub and GHCR manifest queries verified all three base-image indexes include Linux amd64 and arm64. `docker version` returned command not found. Local image creation, smoke testing, and Trivy scanning need a Docker-capable runner.
 - Next action: checkpoint the fail-closed workflow wiring and record the full local audit result.
+
+## Milestone 5 — release gates and final local verification
+
+- Package and image build inputs commit: `1a0ba5c`. The CI, daily, and release workflows now share verification. The tag publishers depend on its success, verify checksums, and use the resulting wheel, source archive, and per-architecture image archives. Trivy scans the exact archives with exit code 1 for findings, all severities, and unfixed findings included. Scheduled benchmark reports are artifacts.
+- `bash scripts/audit.sh` exited zero in a temporary source copy using uv 0.13.12. Ruff, mypy, the dependency audit, pinned snapshot provisioning, offline and model integration tests, both benchmarks, documentation checks, and the clean wheel smoke and audit passed. Detailed local log: `/tmp/sentinelgate-v2-full-audit.log`.
+- Final offline matrix: `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 290 tests per interpreter. Coverage was 87.16% on 3.11.18 and 87.36% on both 3.12.16 and 3.13.18. The separate pinned ONNX run passed 2 tests. Existing Starlette TestClient and Python 3.13 unclosed SQLite connection warnings remain.
+- Workflow verification: actionlint 1.7.12, shell syntax checks, and `git diff --check` passed. A local YAML check confirmed both publishers depend on verification and that archive upload comes after the strict Trivy scan for both architectures. The locked frontend build and npm audit passed with zero findings. The legacy dashboard still loads its existing CDN script; DNS prevented verifying a versioned, byte-equivalent URL, so the dashboard was preserved.
+- Blocker and next action: on a Docker-capable runner, run the committed reusable CI workflow for Linux amd64 and arm64 and inspect both image scan artifacts before publication. The Docker registry manifests were checked; neither image was built or scanned locally. No publishing or remote branch changes were performed.

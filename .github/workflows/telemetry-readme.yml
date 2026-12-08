@@ -1,68 +1,53 @@
-name: Telemetry README Auto-Updater
+name: Benchmark Reports
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'sentinelgate/**'
-      - 'benchmarks/**'
-      - 'tests/**'
-      - '!benchmarks/*.json'
-      - '!BENCHMARKS.md'
   schedule:
-    # Run every Sunday at midnight UTC to verify telemetry stability
     - cron: '0 0 * * 0'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: telemetry-readme-${{ github.ref }}
+  group: benchmark-reports-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  telemetry-update:
-    name: Run Benchmarks & Sync README Telemetry
-    runs-on: ubuntu-latest
+  telemetry:
+    name: Generate mock workload reports
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
-    permissions:
-      contents: write
+      FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.cache/fastembed
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "latest"
+          version: "0.13.12"
           enable-cache: true
-
-      - name: Set up Python 3.12
-        run: uv python install 3.12
-
-      - name: Install Dependencies & Gateway Package
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.FASTEMBED_CACHE_PATH }}
+          key: bge-${{ hashFiles('scripts/prepare_embedding_model.py') }}
+      - run: |
+          uv sync --locked --extra dev
+          uv run --no-sync python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+      - name: Run benchmarks and generate the report
+        env:
+          HF_HUB_OFFLINE: "1"
         run: |
-          uv sync --extra dev
-          uv pip install -e .
-
-      - name: Execute Full Test Verification
-        run: uv run pytest -v
-
-      - name: Run Live HTTP Benchmark
-        run: uv run python benchmarks/bench.py --quick
-
-      - name: Run Speculative Hedging Simulation Benchmark
-        run: uv run python benchmarks/bench_hedging.py
-
-      - name: Run Telemetry README Sync Script
-        run: uv run python scripts/generate_benchmarks_doc.py
-
-      - name: Commit & Push If Telemetry Changed
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add BENCHMARKS.md benchmarks/results.json benchmarks/hedging_results.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore(telemetry): update live benchmark telemetry [skip ci]" && git push)
+          uv run --no-sync python benchmarks/bench.py --quick
+          uv run --no-sync python benchmarks/bench_hedging.py
+          uv run --no-sync python scripts/generate_benchmarks_doc.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sentinelgate-benchmark-report
+          path: |
+            BENCHMARKS.md
+            benchmarks/results.json
+            benchmarks/hedging_results.json
+          if-no-files-found: error
