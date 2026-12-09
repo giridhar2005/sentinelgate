@@ -12,16 +12,17 @@ import logging
 import socket
 import urllib.parse
 import uuid
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, Literal, Optional, Set, Tuple
 
 import httpx
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 from httpx import AsyncClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 
 from sentinelgate.core.config import MCPDestination
 from sentinelgate.services.agent_guard import AgentToolGuard
+from sentinelgate.services.request_policy import validate_json
 
 logger = logging.getLogger("sentinelgate.mcp")
 
@@ -156,9 +157,9 @@ def validate_mcp_target(
 
 
 class MCPJsonRpcRequest(BaseModel):
-    jsonrpc: str = "2.0"
-    id: Optional[Any] = 1
-    method: str
+    jsonrpc: Literal["2.0"] = "2.0"
+    id: StrictInt | StrictStr | None = 1
+    method: str = Field(min_length=1, max_length=128)
     params: Optional[Dict[str, Any]] = None
 
 
@@ -203,8 +204,25 @@ async def mcp_proxy(
     """Inspect and proxy MCP JSON-RPC requests through the SentinelGate Agent Firewall."""
     evals = request.app.state.evals
     req_id = f"mcp-{uuid.uuid4().hex[:12]}"
+    try:
+        validate_json(req)
+        envelope = MCPJsonRpcRequest.model_validate(req)
+        params = envelope.params or {}
+        if not isinstance(params.get("name", ""), str):
+            raise ValueError("Invalid MCP tool name")
+    except (ValueError, RecursionError):
+        return JSONResponse(
+            {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32600, "message": "Invalid MCP request."},
+            },
+            status_code=400,
+        )
 
-    is_safe, threat_type, detail = AgentToolGuard.inspect_mcp_message(req)
+    is_safe, threat_type, detail = AgentToolGuard.inspect_mcp_message(
+        {"method": envelope.method, "params": params}
+    )
     if not is_safe:
         logger.warning("Agent firewall blocked an MCP tool call")
         evals.log_guardrail_event(

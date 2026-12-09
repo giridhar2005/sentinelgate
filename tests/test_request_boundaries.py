@@ -189,3 +189,9 @@ async def test_mixed_stream_with_an_incomplete_tool_is_rejected():
 
     with pytest.raises(StreamValidationError, match="Incomplete tool call"):
         await collect_stream(upstream(), {})
+
+
+def test_mcp_rejects_malformed_parameters_before_inspection(test_app):
+    client, _ = test_app
+    payload = {"jsonrpc": "2.0", "method": "tools/call", "params": {"name": ["lookup"]}}
+    assert client.post("/v1/mcp/inspect", json=payload).status_code == 400

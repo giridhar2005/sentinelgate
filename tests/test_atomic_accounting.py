@@ -292,3 +292,52 @@ async def test_disconnected_http_request_cancels_provider_and_finalizes(test_app
     assert len(rows) == 1
     assert rows[0]["state"] == "uncertain"
     assert rows[0]["charged_ns"] == rows[0]["reserved_ns"] > 0
+
+
+def test_openai_token_alias_bounds_anthropic_attempt(test_app):
+    import json
+
+    client, app = test_app
+    app.state.budget.daily_limit_usd = 0.003
+
+    def respond(request):
+        assert request.url.host == "api.anthropic.com"
+        assert json.loads(request.content)["max_tokens"] == 20
+        return httpx.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": "OK"}],
+                "usage": {"input_tokens": 10, "output_tokens": 2},
+            },
+        )
+
+    app.state.router.client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "claude-3-5-haiku-20241022",
+            "max_completion_tokens": 20,
+            "messages": [{"role": "user", "content": "Budget fixture"}],
+        },
+    )
+    assert response.status_code == 200
+    with get_db(app.state.db_path) as conn:
+        assert tuple(conn.execute("SELECT state, provider FROM provider_attempts").fetchone()) == (
+            "settled",
+            "anthropic",
+        )
+
+
+def test_admin_budget_separates_reserved_and_uncertain_exposure(test_app):
+    client, app = test_app
+    ledger = app.state.router.ledger
+    scope = BillingScope("system", "synthetic-report")
+    ledger.reserve(scope, "openai", "fixture", 100)
+    uncertain = ledger.reserve(scope, "openai", "fixture", 200)
+    ledger.finalize(uncertain, "uncertain")
+
+    report = client.get("/api/analytics/budget").json()
+    for period in ("today", "month"):
+        assert report[period]["reserved_usd"] == 0.000000100
+        assert report[period]["uncertain_usd"] == 0.000000200
+        assert report[period]["request_count"] == 1

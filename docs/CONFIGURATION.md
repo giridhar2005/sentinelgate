@@ -108,6 +108,8 @@ charges reported usage when available. The ledger charges the reserved
 estimate when a dispatched attempt ends with unknown usage. Attempts rejected
 before billing release their reservations. Unfinalized reservations survive
 process restarts and count against their original UTC billing period.
+The administrator budget report lists held reservations and the estimated
+charges included in spend separately.
 
 Configure the provider model's input and output prices in USD per million
 tokens. The gateway denies attempts without a usable price. Its estimates
@@ -124,7 +126,7 @@ limit. Previous spend without a principal is unavailable to the per-key ledger.
 ### `guardrails`
 
 Chat, embeddings, and replay use the configured secret policy. A request may
-select a stricter `X-Secret-Action`; weaker values use the operator policy.
+select a stricter `X-Secret-Action`. Weaker values use the operator policy.
 OpenAI and Anthropic adapters accept text blocks and function tools. Binary
 and remotely hosted media require a separate validated serving path. Streaming
 responses are bounded and inspected before the gateway emits client events.

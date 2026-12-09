@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from sentinelgate.core.security import reporting_scope
+from sentinelgate.services.accounting import NANODOLLARS
 from sentinelgate.services.tiers import TIER_ORDER, TIERS, TierManager
 
 router = APIRouter(tags=["Analytics & Tier Management"])
@@ -299,6 +300,23 @@ async def analytics_budget(request: Request) -> JSONResponse:
             "SELECT COALESCE(SUM(spend_usd),0), COALESCE(SUM(request_count),0) FROM daily_spend WHERE day_key LIKE ?",
             (f"{month_key}%",),
         ).fetchone()
+        exposures = conn.execute(
+            """
+            SELECT state, SUM(CASE WHEN day_key = ? THEN amount ELSE 0 END), SUM(amount)
+            FROM (
+                SELECT state, day_key, CASE WHEN state = 'reserved' THEN reserved_ns ELSE charged_ns END AS amount
+                FROM provider_attempts
+                WHERE state IN ('reserved', 'uncertain') AND day_key BETWEEN ? AND ?
+            )
+            GROUP BY state
+            """,
+            (today_key, month_key + "-01", today_key),
+        ).fetchall()
+        exposure_by_state = {
+            state: (today / NANODOLLARS, month / NANODOLLARS) for state, today, month in exposures
+        }
+        reserved_today, reserved_month = exposure_by_state.get("reserved", (0.0, 0.0))
+        uncertain_today, uncertain_month = exposure_by_state.get("uncertain", (0.0, 0.0))
         per_key = conn.execute(
             """
             SELECT
@@ -324,11 +342,15 @@ async def analytics_budget(request: Request) -> JSONResponse:
             "today": {
                 "date": today_key,
                 "spend_usd": round(float(daily[0]), 6),
+                "reserved_usd": reserved_today,
+                "uncertain_usd": uncertain_today,
                 "request_count": int(daily[1]),
             },
             "month": {
                 "month": month_key,
                 "spend_usd": round(float(monthly[0]), 6),
+                "reserved_usd": reserved_month,
+                "uncertain_usd": uncertain_month,
                 "request_count": int(monthly[1]),
             },
             "active_key_budgets": [

@@ -93,7 +93,14 @@
 
 ## Phase 2B checkpoint 3 — atomic quota and provider accounting
 
+- Implementation commit `61a7633`.
 - Added a durable attempt ledger with atomic UTC global daily, per-key daily and monthly, and optional shared tenant daily and monthly limits. Secured admission under SQLite write transactions and tied token adjustments to the original quota window. Legacy aggregate spend and virtual-key identity remain intact.
 - Reused the transaction and provider-boundary approach from `86f7c83` and `d9fb20e`, and deterministic hedge cleanup from `4060fd1`. Records distinguish settled, released, uncertain, and pending attempts. The streaming path consumes actual usage when provided. Client disconnects cancel provider work and retain the estimate for an attempt with uncertain billing.
 - `python -m pytest -q tests/test_atomic_accounting.py tests/test_virtual_keys.py tests/test_dual_bucket_rate_limiter.py tests/test_speculative_hedging.py tests/test_phase2_pipeline.py tests/test_phase5_integration.py tests/test_request_boundaries.py` passed 51 tests on locked Python 3.12 in a temporary source copy, including streaming and non-streaming disconnects and a cancelled hedge. Ruff, mypy, and `git diff --check` passed. Log at `/tmp/sentinelgate-phase2b-accounting.log`.
 - Follow-up verification: run the complete offline matrix and pinned ONNX tests. Review pending and uncertain ledger reconciliation as an operational limit.
+
+## Phase 2B checkpoint 4 — provider limits and reconciliation metadata
+
+- Apply the same effective output-token limit to the adapter's upstream payload and to reservation estimates. Include provider-reported usage counters before protocol adaptation. Expose pending reservations and uncertain charges in the existing administrator budget report. Reject malformed MCP envelopes before calling the inspector or transport.
+- `python -m pytest -q tests/test_atomic_accounting.py tests/test_request_boundaries.py tests/test_tiers_analytics.py tests/test_agent_firewall.py tests/test_virtual_keys.py tests/test_phase2_pipeline.py` passed 78 tests on locked Python 3.12. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-final-targeted.log`.
+- Next action: repeat the full regression matrix against this checkpoint and record the final hashes and deployment limits.

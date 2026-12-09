@@ -66,7 +66,6 @@ async def stream_response_lines(
                             "SAFETY": "content_filter",
                         }.get(candidate.get("finishReason"))
                         gemini_finished = gemini_finished or finish is not None
-                        usage = g_data.get("usageMetadata") or {}
                         text = parts[0].get("text", "") if parts else ""
                         chunk = {
                             "id": req_id,
@@ -78,10 +77,7 @@ async def stream_response_lines(
                             ]
                             if candidate
                             else [],
-                            "usage": {
-                                "prompt_tokens": usage.get("promptTokenCount"),
-                                "completion_tokens": usage.get("candidatesTokenCount"),
-                            },
+                            "usage": reported_usage(g_data, "gemini"),
                         }
                         yield f"data: {json.dumps(chunk)}\n\n"
                     except Exception:
@@ -96,8 +92,8 @@ async def stream_response_lines(
                         a_data = json.loads(data_str)
                         evt_type = a_data.get("type")
                         if evt_type == "message_start":
-                            usage = a_data.get("message", {}).get("usage", {})
-                            yield f"data: {json.dumps({'choices': [], 'usage': {'prompt_tokens': usage.get('input_tokens')}})}\n\n"
+                            usage = reported_usage(a_data.get("message", {}), "anthropic")
+                            yield f"data: {json.dumps({'choices': [], 'usage': usage})}\n\n"
                         elif evt_type == "content_block_start":
                             block = a_data.get("content_block", {})
                             if block.get("type") == "tool_use":
@@ -178,10 +174,9 @@ async def stream_response_lines(
                                 "tool_use": "tool_calls",
                                 "stop_sequence": "stop",
                             }.get(reason)
-                            usage = a_data.get("usage", {})
                             chunk = {
                                 "choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
-                                "usage": {"completion_tokens": usage.get("output_tokens")},
+                                "usage": reported_usage(a_data, "anthropic"),
                             }
                             yield f"data: {json.dumps(chunk)}\n\n"
                         elif evt_type == "message_stop":
@@ -215,6 +210,11 @@ async def execute_failover_loop(
     chaos_target = chaos_config.get("target_provider", "openai")
     chaos_code = chaos_config.get("status_code", 429)
     scope = scope or BillingScope("system", uuid.uuid4().hex)
+    request_data = dict(request_data)
+    output_limit = request_data.get("max_completion_tokens")
+    if output_limit is None:
+        output_limit = request_data.get("max_tokens")
+    request_data["max_tokens"] = output_limit if output_limit is not None else 2048
 
     for p, m in candidates:
         if chaos_enabled and p == chaos_target:

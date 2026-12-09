@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import sqlite3
 import time
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Literal
 
 from sentinelgate.core.config import TenantBudgetConfig
@@ -48,7 +50,7 @@ class AttemptLedger:
                 (day,),
             ).fetchone()[0]
             spent = round(settled[0] * NANODOLLARS) if settled else 0
-            if spent + held + estimate > int(self.budget.daily_limit_usd * NANODOLLARS):
+            if spent + held + estimate > _limit_ns(self.budget.daily_limit_usd):
                 raise BudgetAdmissionError("Daily Budget Limit Exceeded.")
 
             tenant = scope.principal_id
@@ -98,7 +100,16 @@ class AttemptLedger:
         return attempt_id
 
     @staticmethod
-    def _check_limits(conn, principal, tenant, month_start, day, estimate, daily, monthly):
+    def _check_limits(
+        conn: sqlite3.Connection,
+        principal: str | None,
+        tenant: str | None,
+        month_start: str,
+        day: str,
+        estimate: int,
+        daily: float,
+        monthly: float,
+    ) -> None:
         # Select one indexed scope, using values bound independently of the caller.
         scope_column = "principal_id" if principal is not None else "tenant_id"
         spent = conn.execute(
@@ -110,9 +121,9 @@ class AttemptLedger:
                 )""",
             (day, principal if principal is not None else tenant, month_start, day),
         ).fetchone()
-        if spent[0] + estimate > int(daily * NANODOLLARS):
+        if spent[0] + estimate > _limit_ns(daily):
             raise BudgetAdmissionError("Daily Budget Limit Exceeded.")
-        if spent[1] + estimate > int(monthly * NANODOLLARS):
+        if spent[1] + estimate > _limit_ns(monthly):
             raise BudgetAdmissionError("Monthly Budget Limit Exceeded.")
 
     def finalize(self, attempt_id: str, state: FinalState, amount_ns: int = 0) -> bool:
@@ -146,3 +157,7 @@ class AttemptLedger:
                     (row["day_key"], charged / NANODOLLARS, time.time()),
                 )
         return True
+
+
+def _limit_ns(usd: float) -> int:
+    return int(Decimal(str(usd)) * NANODOLLARS)
