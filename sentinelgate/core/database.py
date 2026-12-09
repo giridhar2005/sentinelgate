@@ -153,6 +153,8 @@ def init_db(db_path: str = "sentinelgate.db"):
         """)
         if "principal_id" not in vk_cols:
             conn.execute("ALTER TABLE virtual_keys ADD COLUMN principal_id TEXT")
+        if "budget_tenant" not in vk_cols:
+            conn.execute("ALTER TABLE virtual_keys ADD COLUMN budget_tenant TEXT")
         conn.execute("""
             UPDATE virtual_keys SET principal_id = 'key_' || lower(hex(randomblob(16)))
             WHERE principal_id IS NULL
@@ -161,6 +163,32 @@ def init_db(db_path: str = "sentinelgate.db"):
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_vk_principal ON virtual_keys(principal_id)"
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_vk_hash ON virtual_keys(key_hash);")
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS provider_attempts (
+                attempt_id TEXT PRIMARY KEY,
+                request_id TEXT NOT NULL,
+                principal_id TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                day_key TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                model TEXT NOT NULL,
+                reserved_ns INTEGER NOT NULL CHECK (reserved_ns >= 0),
+                charged_ns INTEGER NOT NULL DEFAULT 0 CHECK (charged_ns >= 0),
+                state TEXT NOT NULL CHECK (state IN ('reserved', 'settled', 'released', 'uncertain')),
+                created_at REAL NOT NULL,
+                finalized_at REAL
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attempt_global ON provider_attempts(state, day_key)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attempt_principal ON provider_attempts(principal_id, day_key)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attempt_tenant ON provider_attempts(tenant_id, day_key)"
+        )
 
         # 6. Sliding-Window Rate Limiting Table (Dual-Bucket RPM + TPM)
         cursor.execute("PRAGMA table_info(key_rate_limits);")

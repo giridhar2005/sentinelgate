@@ -86,8 +86,9 @@ def test_budget_circuit_breaker(test_app):
     client, app = test_app
     app.state.router.client = None
 
-    # Set tiny daily budget threshold: $0.0001
-    app.state.budget.daily_limit_usd = 0.0001
+    # One small generation fits, but its settled usage leaves too little for another.
+    app.state.budget.daily_limit_usd = 0.00012
+    app.state.router.providers["openai"].models["gpt-4o-mini"].fallbacks = []
 
     respx.post("https://api.openai.com/v1/chat/completions").mock(
         return_value=httpx.Response(
@@ -98,7 +99,7 @@ def test_budget_circuit_breaker(test_app):
                 "choices": [
                     {"index": 0, "message": {"role": "assistant", "content": "Costly generation"}}
                 ],
-                "usage": {"prompt_tokens": 1000, "completion_tokens": 1000, "total_tokens": 2000},
+                "usage": {"prompt_tokens": 100, "completion_tokens": 100, "total_tokens": 200},
             },
         )
     )
@@ -107,7 +108,11 @@ def test_budget_circuit_breaker(test_app):
     r1 = client.post(
         "/v1/chat/completions",
         headers={"X-No-Cache": "true"},
-        json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "Spend money"}]},
+        json={
+            "model": "gpt-4o-mini",
+            "max_tokens": 100,
+            "messages": [{"role": "user", "content": "Spend money"}],
+        },
     )
     assert r1.status_code == 200
 
@@ -115,7 +120,11 @@ def test_budget_circuit_breaker(test_app):
     r2 = client.post(
         "/v1/chat/completions",
         headers={"X-No-Cache": "true"},
-        json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "Spend more"}]},
+        json={
+            "model": "gpt-4o-mini",
+            "max_tokens": 100,
+            "messages": [{"role": "user", "content": "Spend more"}],
+        },
     )
     assert r2.status_code == 429
     assert r2.json()["error"]["code"] == "budget_limit_exceeded"

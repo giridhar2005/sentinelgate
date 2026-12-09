@@ -148,7 +148,36 @@ def normalize_options(
         raise ValueError("Transport metadata cannot be supplied in the request body.")
     clean = {name: payload[name] for name in _OPTIONS if payload.get(name) is not None}
     validate_json(clean)
-    for name in ("max_completion_tokens", "n"):
+    for name in ("parallel_tool_calls", "logprobs"):
+        if name in clean and type(clean[name]) is not bool:
+            raise ValueError("Invalid boolean option.")
+    if "response_format" in clean and (
+        not isinstance(clean["response_format"], dict)
+        or clean["response_format"].get("type") not in ("text", "json_object", "json_schema")
+    ):
+        raise ValueError("Invalid response format.")
+    if "stream_options" in clean and (
+        not isinstance(clean["stream_options"], dict)
+        or set(clean["stream_options"]) != {"include_usage"}
+        or type(clean["stream_options"]["include_usage"]) is not bool
+    ):
+        raise ValueError("Invalid streaming metadata.")
+    if "metadata" in clean and (
+        not isinstance(clean["metadata"], dict)
+        or not all(isinstance(value, str) for value in clean["metadata"].values())
+    ):
+        raise ValueError("Invalid user metadata.")
+    if "user" in clean and not isinstance(clean["user"], str):
+        raise ValueError("Invalid user metadata.")
+    stop = clean.get("stop")
+    if stop is not None and not (
+        isinstance(stop, str)
+        or isinstance(stop, list)
+        and len(stop) <= 64
+        and all(isinstance(part, str) for part in stop)
+    ):
+        raise ValueError("Invalid stopping sequences.")
+    for name in ("max_completion_tokens", "n", "top_k"):
         if name in clean:
             positive_int(clean[name], 16 if name == "n" else 1_000_000)
     choice = clean.get("tool_choice")

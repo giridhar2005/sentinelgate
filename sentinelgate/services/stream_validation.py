@@ -6,6 +6,7 @@ import json
 from collections.abc import AsyncGenerator
 from typing import Any, Dict, List, Tuple
 
+from sentinelgate.services.accounting import BudgetAdmissionError
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.guardrails import SecretRedactor
 
@@ -106,7 +107,7 @@ async def collect_stream(
                     if finish not in {"stop", "length", "tool_calls", "content_filter"}:
                         raise StreamValidationError("Unsupported finish reason")
                     state["finish"] = finish
-    except StreamValidationError:
+    except (StreamValidationError, BudgetAdmissionError):
         raise
     except Exception as exc:
         raise StreamValidationError("Malformed or failed upstream stream") from exc

@@ -85,7 +85,15 @@
 
 ## Phase 2B checkpoint 2 — inference and replay policy
 
+- Implementation commit `3944ddc`.
 - Normalize text blocks and function tools for OpenAI and Anthropic, validate trace metadata, and reject private transport fields in request bodies. Operator secret policy applies to chat, embeddings, and replay. Requests may tighten the configured policy. Replay runs through the same pipeline and bypasses caching.
 - Reused the zero-temperature fix and operator policy controls from `a26ee92`, and the bounded stream validator and protocol framing from `e314ec9` and `cced7d9`. The validator holds response events until the bounded stream has passed inspection, including mixed text and tools. This increases time to first client event.
 - `python -m pytest -q -m 'not model_integration' tests/test_request_boundaries.py tests/test_phase2_pipeline.py tests/test_guardrails.py tests/test_universal_features.py tests/test_anthropic_messages.py tests/test_dashboard_evals.py tests/test_embeddings.py tests/test_otlp_tracing.py tests/test_phase5_integration.py` passed 58 tests with 2 model tests deselected on locked Python 3.12. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-policy.log`.
 - Next action: enforce atomic quota and per-attempt spend admission, then verify settlement, retry, and cancellation paths.
+
+## Phase 2B checkpoint 3 — atomic quota and provider accounting
+
+- Added a durable attempt ledger with atomic UTC global daily, per-key daily and monthly, and optional shared tenant daily and monthly limits. Secured admission under SQLite write transactions and tied token adjustments to the original quota window. Legacy aggregate spend and virtual-key identity remain intact.
+- Reused the transaction and provider-boundary approach from `86f7c83` and `d9fb20e`, and deterministic hedge cleanup from `4060fd1`. Records distinguish settled, released, uncertain, and pending attempts. The streaming path consumes actual usage when provided. Client disconnects cancel provider work and retain the estimate for an attempt with uncertain billing.
+- `python -m pytest -q tests/test_atomic_accounting.py tests/test_virtual_keys.py tests/test_dual_bucket_rate_limiter.py tests/test_speculative_hedging.py tests/test_phase2_pipeline.py tests/test_phase5_integration.py tests/test_request_boundaries.py` passed 51 tests on locked Python 3.12 in a temporary source copy, including streaming and non-streaming disconnects and a cancelled hedge. Ruff, mypy, and `git diff --check` passed. Log at `/tmp/sentinelgate-phase2b-accounting.log`.
+- Follow-up verification: run the complete offline matrix and pinned ONNX tests. Review pending and uncertain ledger reconciliation as an operational limit.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import ipaddress
 import json
@@ -251,20 +252,25 @@ async def verify_auth(request: Request) -> AuthContext:
             key_hash = hash_virtual_key(token)
             manager = request.app.state.virtual_keys
             if required == "admin":
-                principal_id = manager.active_principal_for_key(key_hash)
+                principal_id = await asyncio.to_thread(manager.active_principal_for_key, key_hash)
                 if principal_id is not None:
                     reset_ip_failures(client_ip)
                     _emit_audit(request, "auth.forbidden", "denied", principal_id, "admin_required")
                     raise HTTPException(status_code=403, detail="Administrator access required.")
             else:
                 estimate = await _estimated_tokens(request)
-                principal_id, error, headers = manager.admit_key(
-                    key_hash, estimated_tokens=estimate
+                window_minute = int(time.time() // 60)
+                principal_id, error, headers = await asyncio.to_thread(
+                    manager.admit_key,
+                    key_hash,
+                    estimated_tokens=estimate,
+                    window_minute=window_minute,
                 )
                 if principal_id is not None and error is None:
                     auth = AuthContext(principal_id, "tenant", key_hash)
                     request.state.rate_limit_headers = headers
                     request.state.estimated_tokens = estimate
+                    request.state.admission_minute = window_minute
                     reset_ip_failures(client_ip)
                     request.state.auth_context = auth
                     _emit_audit(request, "auth.success", "success", principal_id, "virtual_key")

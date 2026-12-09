@@ -57,6 +57,7 @@ class CreateKeyRequest(BaseModel):
     rate_limit_rpm: Optional[int] = 60
     rate_limit_tpm: Optional[int] = 60000
     tier: Optional[str] = None
+    budget_tenant: Optional[str] = None
 
 
 class CacheWarmItem(BaseModel):
@@ -176,6 +177,11 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
 @router.post("/keys")
 async def create_key(req: CreateKeyRequest, request: Request):
     app_keys = request.app.state.virtual_keys
+    if (
+        req.budget_tenant is not None
+        and req.budget_tenant not in request.app.state.config.budget.tenant_limits
+    ):
+        raise HTTPException(status_code=400, detail="Unknown tenant budget group.")
     fields_set = req.model_fields_set
     try:
         new_k = app_keys.create_key(
@@ -187,6 +193,7 @@ async def create_key(req: CreateKeyRequest, request: Request):
             rate_limit_rpm=req.rate_limit_rpm if "rate_limit_rpm" in fields_set else None,
             rate_limit_tpm=req.rate_limit_tpm if "rate_limit_tpm" in fields_set else None,
             tier=req.tier,
+            budget_tenant=req.budget_tenant,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

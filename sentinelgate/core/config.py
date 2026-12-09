@@ -38,9 +38,15 @@ class GuardrailsConfig(BaseModel):
     context_compaction: bool = True
 
 
+class TenantBudgetConfig(BaseModel):
+    daily_limit_usd: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
+    monthly_limit_usd: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
+
+
 class BudgetConfig(BaseModel):
     enabled: bool = True
-    daily_limit_usd: float = 10.0
+    daily_limit_usd: float = Field(default=10.0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    tenant_limits: Dict[str, TenantBudgetConfig] = Field(default_factory=dict)
 
 
 class EvalsConfig(BaseModel):
@@ -74,8 +80,8 @@ class MCPDestination(BaseModel):
 
 
 class ProviderModelConfig(BaseModel):
-    input_cost_per_m: float = 0.0
-    output_cost_per_m: float = 0.0
+    input_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
+    output_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
     fallbacks: List[str] = Field(default_factory=list)
 
 

@@ -22,6 +22,7 @@ from sentinelgate.core.security import (
     verify_auth,
 )
 from sentinelgate.routers import analytics, dashboard, health, mcp, metrics, v1
+from sentinelgate.services.accounting import AttemptLedger
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
 from sentinelgate.services.cache import SemanticCache
 from sentinelgate.services.discovery import ProviderDiscovery, print_startup_banner
@@ -127,6 +128,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     )
     evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
     budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
+    gateway_router.ledger = AttemptLedger(budget, config.budget.tenant_limits)
     virtual_keys = VirtualKeyManager(db_path=active_db)
     tiers = TierManager(db_path=active_db)
 

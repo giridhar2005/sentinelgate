@@ -9,6 +9,7 @@ import httpx
 
 from sentinelgate.core.circuit import ProviderCircuitBreaker
 from sentinelgate.core.config import AppConfig, load_config
+from sentinelgate.services.accounting import AttemptLedger, billing_scope
 from sentinelgate.services.router.failover import execute_failover_loop, stream_response_lines
 from sentinelgate.services.router.hedging import execute_hedged_request as _execute_hedged
 from sentinelgate.services.router.providers.anthropic import (
@@ -47,6 +48,7 @@ class ProviderRouter:
         self.key_indices: Dict[str, int] = {p: 0 for p in self.providers}
         self.circuit_breaker = ProviderCircuitBreaker(failure_threshold=2, cooldown_seconds=30.0)
         self.client: Optional[httpx.AsyncClient] = None
+        self.ledger: AttemptLedger | None = None
         self.chaos_enabled: bool = False
         self.chaos_target_provider: str = "openai"
         self.chaos_status_code: int = 429
@@ -285,6 +287,8 @@ class ProviderRouter:
             get_key_fn=self.get_next_key,
             record_success_fn=self.record_provider_success,
             record_failure_fn=self.record_provider_failure,
+            ledger=self.ledger,
+            scope=billing_scope.get(),
         )
 
     async def execute_hedged_request(

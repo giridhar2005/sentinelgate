@@ -88,6 +88,34 @@ disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 - `daily_limit_usd` (float): Global ceiling on daily upstream provider expenditures across all tenants. When exceeded, the gateway responds with HTTP 429 budget exhaustion errors.
 - `alert_webhook_url` (string, optional): HTTP webhook endpoint notified when spend crosses 80% and 100% of the daily limit.
 
+Each virtual key has daily and monthly spending limits. Administrators can
+group keys under additional shared limits by setting `budget_tenant` on
+`POST /v1/keys` to a name defined in `budget.tenant_limits`. Billing groups
+leave the individual keys' cache and reporting scopes separate.
+
+```yaml
+budget:
+  daily_limit_usd: 50.0
+  tenant_limits:
+    example-team:
+      daily_limit_usd: 12.0
+      monthly_limit_usd: 200.0
+```
+
+All gateway workers must use the same SQLite database and budget configuration.
+The gateway reserves estimated cost before each paid upstream attempt and
+charges reported usage when available. The ledger charges the reserved
+estimate when a dispatched attempt ends with unknown usage. Attempts rejected
+before billing release their reservations. Unfinalized reservations survive
+process restarts and count against their original UTC billing period.
+
+Configure the provider model's input and output prices in USD per million
+tokens. The gateway denies attempts without a usable price. Its estimates
+depend on provider tokenization, output limits, and accurate rates. Reported
+usage can exceed an estimate and is recorded in full, reducing future
+admission capacity. Historical aggregate spend remains part of the global
+limit. Previous spend without a principal is unavailable to the per-key ledger.
+
 ### `routing`
 - `hedge_delay_ms` (integer): Milliseconds to wait before speculatively dispatching a secondary request to a fast fallback provider (default: `450`).
 - `auto_route_threshold` (integer): Prompt complexity threshold (0 to 100). Prompts scoring below this threshold are routed to lightweight, lower-cost models.

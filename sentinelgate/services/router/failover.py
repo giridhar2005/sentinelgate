@@ -5,10 +5,17 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import httpx
 
+from sentinelgate.services.accounting import AttemptLedger, BillingScope, BudgetAdmissionError
+from sentinelgate.services.router.provider_budget import (
+    account_stream,
+    provider_attempt,
+    reported_usage,
+)
 from sentinelgate.services.router.providers.anthropic import (
     build_anthropic_payload,
     convert_anthropic_to_openai,
@@ -199,11 +206,15 @@ async def execute_failover_loop(
     get_key_fn: Callable[[str], str],
     record_success_fn: Callable[[str], None],
     record_failure_fn: Callable[[str, int], None],
+    ledger: AttemptLedger | None = None,
+    scope: BillingScope | None = None,
 ) -> Tuple[Union[Dict[str, Any], AsyncGenerator[str, None]], str, str]:
     last_error: Optional[str] = None
+    last_budget_error: BudgetAdmissionError | None = None
     chaos_enabled = chaos_config.get("enabled", False)
     chaos_target = chaos_config.get("target_provider", "openai")
     chaos_code = chaos_config.get("status_code", 429)
+    scope = scope or BillingScope("system", uuid.uuid4().hex)
 
     for p, m in candidates:
         if chaos_enabled and p == chaos_target:
@@ -256,6 +267,10 @@ async def execute_failover_loop(
 
             if p_type in ("openai", "openai_compatible", "ollama"):
                 url = f"{base_url}/chat/completions"
+                if payload.get("max_completion_tokens") is not None:
+                    payload.pop("max_tokens", None)
+                if stream and p_type == "openai":
+                    payload["stream_options"] = {"include_usage": True}
                 if api_key:
                     headers["Authorization"] = f"Bearer {api_key}"
             elif p_type == "anthropic":
@@ -268,31 +283,43 @@ async def execute_failover_loop(
                 action = "streamGenerateContent?alt=sse&" if stream else "generateContent?"
                 url = f"{base_url}/models/{m}:{action}key={api_key}"
                 payload = build_gemini_payload(request_data)
+            else:
+                continue
 
+            def attempt_boundary():
+                return provider_attempt(
+                    ledger, scope, p, m, p_type, url, payload, request_data, providers
+                )
+
+            if stream:
+
+                async def stream_attempt():
+                    async with attempt_boundary() as attempt:
+                        source = stream_response_lines(client, p_type, url, headers, payload, m)
+                        async with aclosing(account_stream(source, attempt)) as accounted:
+                            async for frame in accounted:
+                                if frame.strip() == "data: [DONE]":
+                                    record_success_fn(p)
+                                yield frame
+
+                return stream_attempt(), p, m
             try:
-                if stream:
-                    gen = stream_response_lines(client, p_type, url, headers, payload, m)
-                    record_success_fn(p)
-                    return gen, p, m
-                else:
+                async with attempt_boundary() as attempt:
                     resp = await client.post(url, headers=headers, json=payload, timeout=60.0)
-                    if resp.status_code in (429, 500, 502, 503):
-                        record_failure_fn(p, resp.status_code)
-                        logger.warning(
-                            f"Provider {p} returned {resp.status_code}. Failing over/rotating."
-                        )
-                        last_error = f"HTTP {resp.status_code}"
-                        continue
-
                     resp.raise_for_status()
-                    record_success_fn(p)
                     res_json = resp.json()
+                    if attempt is not None:
+                        await attempt.settle_usage(reported_usage(res_json, p_type))
+                    record_success_fn(p)
                     if p_type == "gemini":
                         res_json = convert_gemini_to_openai(res_json, m)
                     elif p_type == "anthropic":
                         res_json = convert_anthropic_to_openai(res_json, m)
                     return res_json, p, m
 
+            except BudgetAdmissionError as e:
+                last_budget_error = e
+                continue
             except httpx.HTTPStatusError as e:
                 if e.response.status_code in (429, 500, 502, 503):
                     record_failure_fn(p, e.response.status_code)
@@ -305,4 +332,6 @@ async def execute_failover_loop(
                 last_error = type(e).__name__
                 break
 
+    if last_budget_error is not None:
+        raise last_budget_error
     raise RuntimeError(f"All providers and fallbacks exhausted. Last error: {last_error}")

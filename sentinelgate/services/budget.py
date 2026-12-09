@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import secrets
 import sqlite3
 import time
@@ -66,6 +67,7 @@ class VirtualKeyManager:
         rate_limit_rpm: Optional[int] = None,
         rate_limit_tpm: Optional[int] = None,
         tier: Optional[str] = None,
+        budget_tenant: Optional[str] = None,
     ) -> Dict[str, Any]:
         tier_name: Optional[str] = None
         if tier is not None:
@@ -89,6 +91,9 @@ class VirtualKeyManager:
             eff_rpm = rate_limit_rpm if rate_limit_rpm is not None else 60
             eff_tpm = rate_limit_tpm if rate_limit_tpm is not None else 60000
 
+        for limit in (eff_daily, eff_monthly):
+            if not math.isfinite(limit) or not 0 <= limit <= 1_000_000_000:
+                raise ValueError("Invalid key spending limit")
         clean = "".join(c for c in name.lower() if c.isalnum() or c in "-_")[:12] or "app"
         raw_key = f"sg-live-{clean}-{secrets.token_hex(16)}"
         key_hash = hash_virtual_key(raw_key)
@@ -98,8 +103,8 @@ class VirtualKeyManager:
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
-                INSERT INTO virtual_keys (key_hash, principal_id, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                INSERT INTO virtual_keys (key_hash, principal_id, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active, budget_tenant)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 """,
                 (
                     key_hash,
@@ -111,6 +116,7 @@ class VirtualKeyManager:
                     eff_rpm,
                     eff_tpm,
                     now,
+                    budget_tenant,
                 ),
             )
             if tier_name is not None:
@@ -142,6 +148,7 @@ class VirtualKeyManager:
             "tier": tier_name,
             "daily_budget_usd": eff_daily,
             "monthly_budget_usd": eff_monthly,
+            "budget_tenant": budget_tenant,
             "rate_limit_rpm": eff_rpm,
             "rate_limit_tpm": eff_tpm,
             "created_at": now,
@@ -156,7 +163,7 @@ class VirtualKeyManager:
                     """
                     SELECT vk.key_hash, vk.principal_id, vk.key_prefix, vk.name, vk.daily_budget_usd,
                            vk.monthly_budget_usd, vk.rate_limit_rpm, vk.rate_limit_tpm,
-                           vk.created_at, vk.is_active, kt.tier
+                           vk.created_at, vk.is_active, kt.tier, vk.budget_tenant
                     FROM virtual_keys vk
                     LEFT JOIN key_tiers kt ON vk.key_hash = kt.key_hash
                     ORDER BY vk.created_at DESC
@@ -186,14 +193,15 @@ class VirtualKeyManager:
         return principal_id is not None and error is None, error, headers
 
     def admit_key(
-        self, key_hash: str, estimated_tokens: int = 0
+        self, key_hash: str, estimated_tokens: int = 0, *, window_minute: Optional[int] = None
     ) -> Tuple[Optional[str], Optional[str], Dict[str, str]]:
         now = time.time()
-        minute = int(now // 60)
+        minute = int(now // 60) if window_minute is None else window_minute
         reset_seconds = max(1, int(60 - (now % 60)))
         default_headers: Dict[str, str] = {}
 
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
                 SELECT vk.principal_id, vk.rate_limit_rpm,
@@ -265,19 +273,21 @@ class VirtualKeyManager:
     def record_token_adjustment(self, key_val: str, token_delta: int):
         self.record_token_adjustment_for_hash(hash_virtual_key(key_val), token_delta)
 
-    def record_token_adjustment_for_hash(self, key_hash: str, token_delta: int):
+    def record_token_adjustment_for_hash(
+        self, key_hash: str, token_delta: int, *, window_minute: Optional[int] = None
+    ):
         """Adjust token consumption delta after exact response usage is known."""
         if token_delta == 0:
             return
         now = time.time()
-        minute = int(now // 60)
+        minute = int(now // 60) if window_minute is None else window_minute
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
                 INSERT INTO key_rate_limits (key_hash, window_minute, request_count, token_count)
-                VALUES (?, ?, 0, ?)
+                VALUES (?, ?, 0, MAX(0, ?))
                 ON CONFLICT(key_hash, window_minute) DO UPDATE SET
-                    token_count = MAX(0, token_count + excluded.token_count)
+                    token_count = MAX(0, token_count + ?)
                 """,
-                (key_hash, minute, token_delta),
+                (key_hash, minute, token_delta, token_delta),
             )

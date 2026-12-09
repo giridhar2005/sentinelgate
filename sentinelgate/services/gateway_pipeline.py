@@ -1,17 +1,19 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
 import uuid
-from typing import Any, AsyncGenerator, Dict, List, Optional, cast
+from collections.abc import Coroutine
+from typing import Any, AsyncGenerator, Dict, List, Optional, TypeVar, cast
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.config import AppConfig, GuardrailsConfig
-from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
+from sentinelgate.services.accounting import BillingScope, BudgetAdmissionError, billing_scope
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
@@ -35,6 +37,27 @@ from sentinelgate.services.request_policy import (
 from sentinelgate.services.router import ProviderRouter
 
 logger = logging.getLogger("sentinelgate.pipeline")
+
+_T = TypeVar("_T")
+
+
+async def _run_until_disconnect(request: Request, call: Coroutine[Any, Any, _T]) -> _T | None:
+    async def watch_disconnect() -> None:
+        while (await request.receive())["type"] != "http.disconnect":
+            pass
+
+    operation = asyncio.create_task(call)
+    watcher = asyncio.create_task(watch_disconnect())
+    try:
+        completed, _ = await asyncio.wait((operation, watcher), return_when=asyncio.FIRST_COMPLETED)
+        if operation in completed:
+            return await operation
+        return None
+    finally:
+        for task in (operation, watcher):
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(operation, watcher, return_exceptions=True)
 
 
 class GatewayPipeline:
@@ -217,31 +240,6 @@ class GatewayPipeline:
         # STAGE 4: BUDGET & CIRCUIT BREAKER CHECK
         # ---------------------------------------------------------------------
         estimated_prompt_tokens = max(1, len(user_prompt) // 4)
-        is_budget_ok, current_spent, daily_limit = self.budget.check_budget()
-        if not is_budget_ok:
-            budget_err = f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
-            _audit("budget.exceeded", "denied", "daily_budget_limit")
-            if auth_ctx and not auth_ctx.is_admin:
-                budget_err = "Daily Budget Limit Exceeded"
-            if protocol == "anthropic":
-                return JSONResponse(
-                    status_code=429,
-                    content={
-                        "type": "error",
-                        "error": {
-                            "type": "rate_limit_error",
-                            "message": budget_err,
-                        },
-                    },
-                    headers=rate_limit_headers,
-                )
-            return make_openai_error(
-                budget_err,
-                error_type="insufficient_quota",
-                code="budget_limit_exceeded",
-                status_code=429,
-            )
-
         # ---------------------------------------------------------------------
         # STAGE 5 & 6: ROUTING / HEDGING & PROVIDER EXECUTION
         # ---------------------------------------------------------------------
@@ -266,17 +264,16 @@ class GatewayPipeline:
         tool_detail: Optional[str] = None
         hedge_meta = None
 
-        if stream:
-            # Streaming execution
-            raw_stream, chosen_p, chosen_m = await self.router.execute_request(
+        async def stream_response():
+            raw_stream, chosen_provider, chosen_model = await self.router.execute_request(
                 request_payload, stream=True
             )
             return await self._handle_streaming_pipeline(
                 raw_gen=cast(AsyncGenerator[str, None], raw_stream),
                 protocol=protocol,
                 req_id=req_id,
-                chosen_p=chosen_p,
-                chosen_m=chosen_m,
+                chosen_p=chosen_provider,
+                chosen_m=chosen_model,
                 user_prompt=user_prompt,
                 rate_limit_headers=rate_limit_headers,
                 trace_ctx=trace_ctx,
@@ -285,15 +282,36 @@ class GatewayPipeline:
                 scrubbed_count=scrubbed_count,
             )
 
-        # Non-streaming execution
-        if enable_hedging:
-            raw_res, chosen_p, chosen_m, hedge_meta = await self.router.execute_hedged_request(
-                request_payload
+        scope_token = billing_scope.set(BillingScope(tenant_id, req_id))
+        try:
+            if stream:
+                streaming = await _run_until_disconnect(request, stream_response())
+                return streaming if streaming is not None else JSONResponse({}, status_code=499)
+            if enable_hedging:
+                hedged = await _run_until_disconnect(
+                    request, self.router.execute_hedged_request(request_payload)
+                )
+                if hedged is None:
+                    return JSONResponse({}, status_code=499)
+                raw_res, chosen_p, chosen_m, hedge_meta = hedged
+            else:
+                result = await _run_until_disconnect(
+                    request, self.router.execute_request(request_payload, stream=False)
+                )
+                if result is None:
+                    return JSONResponse({}, status_code=499)
+                raw_res, chosen_p, chosen_m = result
+        except BudgetAdmissionError as exc:
+            _audit("budget.exceeded", "denied", "daily_budget_limit")
+            return make_error_response(
+                protocol,
+                str(exc),
+                error_type="insufficient_quota",
+                code="budget_limit_exceeded",
+                status_code=429,
             )
-        else:
-            raw_res, chosen_p, chosen_m = await self.router.execute_request(
-                request_payload, stream=False
-            )
+        finally:
+            billing_scope.reset(scope_token)
 
         lat_ms = (time.perf_counter() - t_perf_start) * 1000.0
         response_json = dict(cast(Dict[str, Any], raw_res))
@@ -344,14 +362,15 @@ class GatewayPipeline:
         # STAGE 10: METRICS & HEADERS
         # ---------------------------------------------------------------------
         cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
-        self.budget.record_spend(cost_usd)
         if self.virtual_keys and auth_ctx and auth_ctx.key_hash:
             precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)
             token_delta = (in_tok + out_tok) - precharged
             if token_delta != 0:
                 try:
                     self.virtual_keys.record_token_adjustment_for_hash(
-                        auth_ctx.key_hash, token_delta
+                        auth_ctx.key_hash,
+                        token_delta,
+                        window_minute=getattr(request.state, "admission_minute", None),
                     )
                 except Exception:
                     logger.warning("Failed to adjust virtual key token bucket", exc_info=True)
