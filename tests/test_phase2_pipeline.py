@@ -26,7 +26,7 @@ def pipeline_app():
         "server": {
             "host": "127.0.0.1",
             "port": 8000,
-            "admin_token": "admin-pipeline-token",
+            "admin_token": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
             "cors_origins": [],
         },
         "cache": {
@@ -89,7 +89,9 @@ def pipeline_app():
         cfg_path = cfg_f.name
 
     app_instance = create_app(config_path=cfg_path, db_path=db_path)
-    client = TestClient(app_instance, headers={"Authorization": "Bearer admin-pipeline-token"})
+    client = TestClient(
+        app_instance, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     yield client, app_instance
 

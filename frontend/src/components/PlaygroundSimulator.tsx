@@ -98,7 +98,6 @@ export const PlaygroundSimulator: React.FC<PlaygroundSimulatorProps> = ({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer sg-local-test",
         },
         body: JSON.stringify({
           model: model,

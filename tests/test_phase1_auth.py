@@ -11,7 +11,7 @@ import respx
 from starlette.testclient import TestClient
 
 from sentinelgate.core.config import AppConfig
-from sentinelgate.core.security import LogSanitizationFilter, reset_ip_failures
+from sentinelgate.core.security import ROUTE_ROLES, LogSanitizationFilter, reset_ip_failures
 from sentinelgate.main import check_demo_mode_constraints, create_app
 
 
@@ -137,7 +137,7 @@ def test_all_routes_reject_garbage_token(path, method, clean_client):
 
 
 @pytest.mark.parametrize("path,method", ALL_ROUTES)
-def test_all_routes_allow_valid_virtual_key(path, method, clean_client):
+def test_routes_enforce_virtual_key_role(path, method, clean_client):
     client, _, valid_key = clean_client
     reset_ip_failures("testclient")
     reset_ip_failures("127.0.0.1")
@@ -148,9 +148,11 @@ def test_all_routes_allow_valid_virtual_key(path, method, clean_client):
         kwargs["json"] = {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "hi"}]}
 
     resp = client.request(method, path, **kwargs)
-    assert resp.status_code not in (401, 403), (
-        f"Route {method} {path} rejected valid virtual key with status {resp.status_code}"
-    )
+    template = path.replace("sg-test-dummy-key", "{key_val}")
+    if ROUTE_ROLES[(method, template)] == "admin":
+        assert resp.status_code == 403
+    else:
+        assert resp.status_code not in (401, 403)
 
 
 @pytest.mark.parametrize("path,method", ALL_ROUTES)
@@ -159,7 +161,7 @@ def test_all_routes_allow_admin_token(path, method, clean_client):
     reset_ip_failures("testclient")
     reset_ip_failures("127.0.0.1")
 
-    headers = {"Authorization": "Bearer test-admin-token"}
+    headers = {"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     kwargs = {"headers": headers}
     if method in ("POST", "PUT", "PATCH"):
         kwargs["json"] = {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "hi"}]}
@@ -225,7 +227,10 @@ def test_demo_mode_refuses_to_start_with_real_keys():
 
 def test_request_body_size_limit(clean_client):
     client, _, _ = clean_client
-    headers = {"Authorization": "Bearer test-admin-token", "Content-Length": str(20 * 1024 * 1024)}
+    headers = {
+        "Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
+        "Content-Length": str(20 * 1024 * 1024),
+    }
     resp = client.post("/v1/chat/completions", headers=headers, json={"data": "x" * 100})
     assert resp.status_code == 413
 
@@ -266,3 +271,44 @@ def test_keys_and_tokens_not_in_logs():
     assert secret_key not in log_output
     assert secret_openai not in log_output
     assert "[REDACTED_CREDENTIAL]" in log_output
+
+
+@pytest.mark.parametrize("credential", ["sentinel-local", "admin-secret-token", "demo"])
+def test_predictable_credentials_are_rejected(clean_client, credential):
+    client, _, _ = clean_client
+    assert (
+        client.get("/v1/models", headers={"Authorization": f"Bearer {credential}"}).status_code
+        == 401
+    )
+
+
+@pytest.mark.parametrize("query_name", ["token", "key"])
+def test_query_strings_do_not_authenticate(clean_client, query_name):
+    client, _, valid_key = clean_client
+    assert client.get("/v1/models", params={query_name: valid_key}).status_code == 401
+    assert (
+        client.get(
+            "/dashboard", params={query_name: os.environ["SENTINELGATE_ADMIN_TOKEN"]}
+        ).status_code
+        == 401
+    )
+
+
+@pytest.mark.parametrize("credential", ["", "admin-secret-token", "x" * 48])
+def test_normal_startup_requires_configured_admin_token(monkeypatch, tmp_path, credential):
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+    monkeypatch.setenv("SENTINELGATE_ADMIN_TOKEN", credential)
+    app = create_app(db_path=str(tmp_path / "startup.db"))
+    with pytest.raises(ValueError, match="SENTINELGATE_ADMIN_TOKEN"), TestClient(app):
+        pass
+
+
+def test_demo_auth_only_on_a_direct_local_connection(monkeypatch, tmp_path):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    app = create_app(db_path=str(tmp_path / "demo.db"))
+    loopback = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 5000)}
+    client = TestClient(app, **loopback)
+    assert client.get("/v1/models").status_code == 200
+    assert client.get("/v1/models", headers={"Forwarded": "for=192.0.2.1"}).status_code == 401
+    remote = TestClient(app, base_url="http://192.0.2.2:8000", client=("192.0.2.1", 5000))
+    assert remote.get("/v1/models").status_code == 401

@@ -12,7 +12,7 @@ from sentinelgate.core.config import AppConfig
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
-from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
+from sentinelgate.services.audit import record_audit_event
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
 from sentinelgate.services.cache import SemanticCache
 from sentinelgate.services.evals import EvalsManager
@@ -93,18 +93,14 @@ class GatewayPipeline:
         )
 
         auth_ctx = getattr(request.state, "auth_context", None)
-        tenant_id = auth_ctx.token if auth_ctx else "default"
+        tenant_id = auth_ctx.principal_id if auth_ctx else "default"
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
-        audit_cfg = self.config
-        audit_cache = audit_cfg.cache if audit_cfg is not None else None
-        audit_db_path: str = (
-            audit_cache.db_path if audit_cache is not None else None
-        ) or resolve_audit_db_path()
 
         def _audit(event_type: str, outcome: str, subject: str, detail: str = "") -> None:
             try:
                 record_audit_event(
-                    db_path=audit_db_path,
+                    db_path=self.budget.db_path,
+                    principal_id=tenant_id,
                     event_type=event_type,
                     request_id=req_id,
                     subject=subject,
@@ -319,12 +315,14 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
         self.budget.record_spend(cost_usd)
-        if self.virtual_keys and auth_ctx and auth_ctx.virtual_key:
+        if self.virtual_keys and auth_ctx and auth_ctx.key_hash:
             precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)
             token_delta = (in_tok + out_tok) - precharged
             if token_delta != 0:
                 try:
-                    self.virtual_keys.record_token_adjustment(auth_ctx.token, token_delta)
+                    self.virtual_keys.record_token_adjustment_for_hash(
+                        auth_ctx.key_hash, token_delta
+                    )
                 except Exception:
                     logger.warning("Failed to adjust virtual key token bucket", exc_info=True)
 

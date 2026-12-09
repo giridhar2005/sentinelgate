@@ -12,7 +12,7 @@ class ServerConfig(BaseModel):
     host: str = "127.0.0.1"
     port: int = 8000
     admin_token: str = Field(
-        default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", "admin-secret-token")
+        default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", ""), repr=False
     )
     cors_origins: List[str] = Field(default_factory=list)
     max_body_size_bytes: int = 10 * 1024 * 1024
@@ -97,5 +97,5 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
             raw = yaml.safe_load(f) or {}
         expanded = expand_env_vars(raw)
         return AppConfig.model_validate(expanded)
-    except Exception:
-        return AppConfig()
+    except (OSError, ValueError, yaml.YAMLError):
+        raise ValueError("Invalid SentinelGate configuration.") from None

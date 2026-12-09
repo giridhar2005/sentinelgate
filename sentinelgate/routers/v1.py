@@ -153,7 +153,7 @@ async def create_key(req: CreateKeyRequest, request: Request):
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return JSONResponse(content=new_k)
+    return JSONResponse(content=new_k, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/keys")
@@ -168,14 +168,14 @@ async def revoke_key(key_val: str, request: Request):
     success = app_keys.revoke_key(key_val)
     if not success:
         return JSONResponse(status_code=404, content={"error": "Key not found"})
-    return JSONResponse(content={"status": "revoked", "key": key_val})
+    return JSONResponse(content={"status": "revoked", "principal_id": key_val})
 
 
 @router.post("/cache/warm")
 async def warm_cache(items: List[CacheWarmItem], request: Request):
     app_cache = request.app.state.cache
     auth_ctx = getattr(request.state, "auth_context", None)
-    tenant_id = auth_ctx.token if auth_ctx else "default"
+    tenant_id = auth_ctx.principal_id if auth_ctx else "default"
     for item in items:
         app_cache.store(
             messages=[{"role": "user", "content": item.prompt}],

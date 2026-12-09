@@ -71,7 +71,9 @@ def test_traceparent_header_propagation_on_chat_completions(tmp_path):
     """Test POST /v1/chat/completions preserves trace_id and returns traceparent."""
     db_file = str(tmp_path / "test_traceparent.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    client = TestClient(
+        app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
     parent_span = "00f067aa0ba902b7"

@@ -11,7 +11,8 @@ from sentinelgate._version import __version__
 
 def run_server(args: argparse.Namespace) -> None:
     """Run the SentinelGate ASGI gateway server."""
-    if args.demo and args.host not in ("127.0.0.1", "localhost"):
+    demo = args.demo or os.getenv("DEMO_MODE", "").lower() == "true"
+    if demo and args.host not in ("127.0.0.1", "localhost"):
         sys.stderr.write(
             "Error: Keyless demo mode (--demo) can only be bound to 127.0.0.1 or localhost.\n"
         )
@@ -30,6 +31,8 @@ def run_server(args: argparse.Namespace) -> None:
         port=args.port,
         workers=args.workers,
         log_level="info",
+        proxy_headers=not demo,
+        access_log=False,
     )
 
 

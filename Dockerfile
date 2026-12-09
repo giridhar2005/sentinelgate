@@ -49,4 +49,4 @@ VOLUME ["/app/data"]
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
   CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
-CMD ["uvicorn", "sentinelgate.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "sentinelgate.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]

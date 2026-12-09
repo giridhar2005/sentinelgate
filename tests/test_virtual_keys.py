@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 import respx
+from starlette.testclient import TestClient
 
 
 def test_create_and_list_virtual_keys(test_app):
@@ -119,3 +120,19 @@ def test_budget_circuit_breaker(test_app):
     assert r2.status_code == 429
     assert r2.json()["error"]["code"] == "budget_limit_exceeded"
     assert "Daily Budget Limit Exceeded" in r2.json()["error"]["message"]
+
+
+def test_revoke_uses_exact_principal_and_never_accepts_a_bearer_in_the_path(test_app):
+    client, app = test_app
+    first = client.post("/v1/keys", json={"name": "shared-prefix-a"}).json()
+    second = client.post("/v1/keys", json={"name": "shared-prefix-b"}).json()
+    assert first["key_prefix"] == second["key_prefix"]
+    assert first["principal_id"] != second["principal_id"]
+    assert client.delete(f"/v1/keys/{first['key']}").status_code == 404
+    revoked = client.delete(f"/v1/keys/{first['principal_id']}")
+    assert revoked.json() == {"status": "revoked", "principal_id": first["principal_id"]}
+    unauthenticated = TestClient(app)
+    assert unauthenticated.get("/v1/models", headers={"x-api-key": first["key"]}).status_code == 401
+    assert (
+        unauthenticated.get("/v1/models", headers={"x-api-key": second["key"]}).status_code == 200
+    )

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { X, Key, Plus, Trash2, Copy, Check, Loader2, AlertCircle } from "lucide-react";
+import { X, Key, Plus, Trash2, Copy, Loader2, AlertCircle } from "lucide-react";
 import { VirtualKey } from "../types";
 
 interface VirtualKeysModalProps {
@@ -17,7 +17,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
 }) => {
   const [keys, setKeys] = useState<VirtualKey[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [issuedKey, setIssuedKey] = useState<string | null>(null);
 
   // New key form state
   const [name, setName] = useState<string>("");
@@ -42,6 +42,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   }, []);
 
   useEffect(() => {
+    setIssuedKey(null);
     if (isOpen) {
       fetchKeys();
     }
@@ -70,9 +71,11 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
         throw new Error("Failed to create key");
       }
 
+      const { key } = await res.json();
+      setIssuedKey(key);
       setName("");
       await fetchKeys();
-      onToast("Virtual Key Created", "New scoped token stored in SQLite WAL", "success");
+      onToast("Virtual Key Created", "Copy the new token before closing this dialog", "success");
     } catch (err) {
       onToast("Error", "Could not issue virtual key", "error");
     } finally {
@@ -90,13 +93,6 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
     } catch (err) {
       onToast("Error", "Failed to revoke key", "error");
     }
-  };
-
-  const handleCopy = (keyVal: string) => {
-    navigator.clipboard.writeText(keyVal);
-    setCopiedKey(keyVal);
-    onCopySuccess();
-    setTimeout(() => setCopiedKey(null), 2000);
   };
 
   return (
@@ -172,6 +168,16 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
             </div>
           </form>
 
+          {issuedKey && (
+            <button type="button" onClick={async () => {
+              await navigator.clipboard.writeText(issuedKey);
+              onCopySuccess();
+            }} className="flex items-center gap-2 text-emerald-400">
+              <Copy className="w-3.5 h-3.5" />
+              Copy newly issued token
+            </button>
+          )}
+
           {/* Keys Table */}
           <div className="border border-[#27272A] rounded overflow-hidden">
             <table className="w-full text-left border-collapse">
@@ -200,22 +206,9 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
                   </tr>
                 ) : (
                   keys.map((k) => (
-                    <tr key={k.key_val} className="hover:bg-[#18181B] transition">
+                    <tr key={k.principal_id} className="hover:bg-[#18181B] transition">
                       <td className="py-2 px-3 whitespace-nowrap text-zinc-300">
-                        <div className="flex items-center space-x-2">
-                          <span>{k.key_val.slice(0, 10)}...</span>
-                          <button
-                            onClick={() => handleCopy(k.key_val)}
-                            title="Copy full key token"
-                            className="text-zinc-500 hover:text-white transition"
-                          >
-                            {copiedKey === k.key_val ? (
-                              <Check className="w-3 h-3 text-emerald-400" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                          </button>
-                        </div>
+                        {k.key_prefix}
                       </td>
                       <td className="py-2 px-3 text-zinc-300 font-medium">{k.name}</td>
                       <td className="py-2 px-3 text-right tabular-nums text-zinc-400">
@@ -238,7 +231,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
                       <td className="py-2 px-2 text-center">
                         {Boolean(k.is_active) && (
                           <button
-                            onClick={() => handleRevoke(k.key_val)}
+                            onClick={() => handleRevoke(k.principal_id)}
                             title="Revoke key"
                             className="text-zinc-600 hover:text-rose-400 transition"
                           >

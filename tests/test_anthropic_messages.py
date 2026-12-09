@@ -29,7 +29,7 @@ def test_anthropic_messages_non_streaming(client: TestClient):
     }
 
     headers = {
-        "x-api-key": "sentinel-local",
+        "x-api-key": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
         "anthropic-version": "2023-06-01",
     }
 
@@ -57,7 +57,7 @@ def test_anthropic_messages_streaming(client: TestClient):
     }
 
     headers = {
-        "x-api-key": "sentinel-local",
+        "x-api-key": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
         "anthropic-version": "2023-06-01",
     }
 
@@ -80,7 +80,7 @@ def test_anthropic_messages_streaming(client: TestClient):
 
 def test_anthropic_messages_invalid_empty_body(client: TestClient):
     """Verify malformed Anthropic request returns proper error format."""
-    headers = {"x-api-key": "sentinel-local"}
+    headers = {"x-api-key": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     response = client.post("/v1/messages", json={"model": "auto", "messages": []}, headers=headers)
     assert response.status_code == 400
     data = response.json()
@@ -106,7 +106,7 @@ def test_anthropic_messages_tool_calling(client: TestClient):
         ],
     }
 
-    headers = {"x-api-key": "sentinel-local"}
+    headers = {"x-api-key": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     response = client.post("/v1/messages", json=payload, headers=headers)
     assert response.status_code == 200
     data = response.json()

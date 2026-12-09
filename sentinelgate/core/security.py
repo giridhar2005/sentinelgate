@@ -1,20 +1,22 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import logging
 import os
 import re
 import secrets
 import time
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from sentinelgate._version import __version__
-from sentinelgate.services.audit import resolve_audit_db_path
+from sentinelgate.services.audit import record_audit_event
 
 logger = logging.getLogger("sentinelgate.security")
 
@@ -48,7 +50,8 @@ def is_ip_locked_out(ip: str) -> bool:
     now = time.time()
     attempts = _ip_failures.get(ip, [])
     active = [t for t in attempts if now - t < _LOCKOUT_WINDOW_SECONDS]
-    _ip_failures[ip] = active
+    if not active:
+        _ip_failures.pop(ip, None)
     return len(active) >= _MAX_AUTH_FAILURES_PER_WINDOW
 
 
@@ -56,229 +59,224 @@ def reset_ip_failures(ip: str) -> None:
     _ip_failures.pop(ip, None)
 
 
-def _audit_db_path(request: Request) -> str:
-    config = getattr(request.app.state, "config", None)
-    cache = getattr(config, "cache", None)
-    db_path = getattr(cache, "db_path", None)
-    return db_path or resolve_audit_db_path()
+Role = Literal["public", "tenant", "admin"]
+
+ROUTE_ROLES: dict[tuple[str, str], Role] = {
+    ("GET", "/health"): "public",
+    ("GET", "/health/live"): "public",
+    ("GET", "/health/ready"): "public",
+    ("GET", "/livez"): "public",
+    ("GET", "/readyz"): "public",
+    ("GET", "/v1/models"): "tenant",
+    ("POST", "/v1/chat/completions"): "tenant",
+    ("POST", "/v1/messages"): "tenant",
+    ("POST", "/v1/embeddings"): "tenant",
+    ("POST", "/v1/mcp/inspect"): "tenant",
+    ("POST", "/v1/mcp/proxy"): "admin",
+    ("GET", "/"): "admin",
+    ("GET", "/dashboard"): "admin",
+    ("GET", "/docs"): "admin",
+    ("GET", "/redoc"): "admin",
+    ("GET", "/openapi.json"): "admin",
+    ("GET", "/metrics"): "admin",
+    ("GET", "/api/metrics"): "admin",
+    ("GET", "/v1/providers/health"): "admin",
+    ("GET", "/v1/keys"): "admin",
+    ("POST", "/v1/keys"): "admin",
+    ("DELETE", "/v1/keys/{key_val}"): "admin",
+    ("POST", "/v1/cache/warm"): "admin",
+    ("GET", "/v1/evals/export"): "admin",
+    ("GET", "/api/chaos"): "admin",
+    ("POST", "/api/chaos"): "admin",
+    ("POST", "/api/replay"): "admin",
+    ("POST", "/api/benchmark/run"): "admin",
+    ("GET", "/api/traces/otel"): "admin",
+    ("GET", "/api/export/traces.jsonl"): "admin",
+    ("GET", "/api/export/traces.csv"): "admin",
+    ("GET", "/api/guardrails/audit"): "admin",
+    ("GET", "/api/audit/events"): "admin",
+    ("GET", "/api/analytics/summary"): "admin",
+    ("GET", "/api/analytics/keys"): "admin",
+    ("GET", "/api/analytics/models"): "admin",
+    ("GET", "/api/analytics/latency"): "admin",
+    ("GET", "/api/analytics/budget"): "admin",
+    ("GET", "/api/tiers/catalog"): "admin",
+    ("GET", "/api/tiers/assignments"): "admin",
+    ("POST", "/api/tiers/assign"): "admin",
+}
+
+
+def valid_admin_token(token: str) -> bool:
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{32,}", token)) and len(set(token)) >= 12
+
+
+def parse_bearer_token(authorization_header: Optional[str]) -> Optional[str]:
+    scheme, _, value = (authorization_header or "").partition(" ")
+    return (value.strip() or None) if scheme.lower() == "bearer" else None
+
+
+def extract_token(request: Request) -> Optional[str]:
+    authorization = request.headers.get("authorization")
+    if authorization is not None:
+        return parse_bearer_token(authorization)
+    return request.headers.get("x-api-key", "").strip() or None
+
+
+@dataclass(frozen=True)
+class AuthContext:
+    principal_id: str
+    role: Role
+    key_hash: Optional[str] = None
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+
+def reporting_scope(request: Request) -> tuple[Optional[str], Optional[str]]:
+    auth: AuthContext = request.state.auth_context
+    principal = None if auth.is_admin else auth.principal_id
+    return principal, principal
 
 
 def _emit_audit(
-    request: Request,
-    event_type: str,
-    outcome: str,
-    subject: str,
-    action: str,
-    detail: str = "",
+    request: Request, event_type: str, outcome: str, principal_id: Optional[str], detail: str
 ) -> None:
-    from sentinelgate.services.audit import record_audit_event
-
     try:
         record_audit_event(
-            db_path=_audit_db_path(request),
+            db_path=request.app.state.db_path,
             event_type=event_type,
-            subject=subject,
-            action=action,
+            principal_id=principal_id,
+            subject=principal_id or "",
+            action="token_verify",
             outcome=outcome,
             detail=detail,
         )
     except Exception:
-        logger.warning("Failed to persist audit event: %s", event_type, exc_info=True)
+        logger.warning("Failed to persist authentication event", exc_info=True)
 
 
-def parse_bearer_token(authorization_header: Optional[str]) -> Optional[str]:
-    if not authorization_header or not authorization_header.startswith("Bearer "):
-        return None
-    return authorization_header.split("Bearer ", 1)[1].strip()
+def _is_loopback(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
-def extract_token(request: Request) -> Optional[str]:
-    # 1. Authorization: Bearer <token>
-    auth_header = request.headers.get("authorization") or request.headers.get("Authorization")
-    token = parse_bearer_token(auth_header)
-    if token:
-        return token
-
-    # 2. x-api-key: <token>
-    api_key_header = request.headers.get("x-api-key") or request.headers.get("X-Api-Key")
-    if api_key_header:
-        return api_key_header.strip()
-
-    # 3. Query parameters (for browser UI access like /dashboard)
-    query_token = request.query_params.get("token") or request.query_params.get("key")
-    if query_token:
-        return query_token.strip()
-
-    return None
+def _local_demo_request(request: Request) -> bool:
+    server = request.scope.get("server")
+    return bool(
+        request.client
+        and _is_loopback(request.client.host)
+        and server
+        and _is_loopback(server[0])
+        and not any(
+            name in request.headers
+            for name in ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto")
+        )
+    )
 
 
-class AuthContext:
-    def __init__(
-        self,
-        token: str,
-        is_admin: bool = False,
-        virtual_key: Optional[Dict[str, Any]] = None,
-        rate_limit_headers: Optional[Dict[str, str]] = None,
-    ):
-        self.token = token
-        self.is_admin = is_admin
-        self.virtual_key = virtual_key or {}
-        self.rate_limit_headers = rate_limit_headers or {}
+async def _estimated_tokens(request: Request) -> int:
+    if request.url.path not in ("/v1/chat/completions", "/v1/messages"):
+        return 10
+    try:
+        body = await request.json()
+        for message in reversed(body.get("messages", [])):
+            if message.get("role") != "user":
+                continue
+            content = message.get("content", "")
+            if isinstance(content, list):
+                content = "".join(
+                    block.get("text", "") for block in content if isinstance(block, dict)
+                )
+            if content:
+                return max(1, len(str(content)) // 4)
+            break
+    except (ValueError, AttributeError, TypeError):
+        pass
+    return 10
 
 
 async def verify_auth(request: Request) -> AuthContext:
-    """Unified FastAPI authentication dependency applied to every route except health/probes."""
-    # Exempt /health endpoints, /livez, /readyz, and static favicon
-    path = request.url.path
-    if path.startswith("/health") or path in ("/livez", "/readyz", "/favicon.ico"):
-        auth_ctx = AuthContext(token="public", is_admin=False)
-        request.state.auth_context = auth_ctx
-        return auth_ctx
+    route = getattr(request.scope.get("route"), "path", None)
+    required = ROUTE_ROLES.get((request.method, route)) if route else None
+    if required is None:
+        raise HTTPException(status_code=403, detail="Route has no authorization policy.")
+    if required == "public":
+        return AuthContext("public", "public")
 
-    client_ip = request.client.host if request.client else "127.0.0.1"
+    admin_token = request.app.state.config.server.admin_token
+    if not request.app.state.demo_mode and not valid_admin_token(admin_token):
+        raise HTTPException(status_code=503, detail="Gateway authentication is not configured.")
 
-    # Per-IP rate limiting on auth failures
+    client_ip = request.client.host if request.client else "unknown"
     if is_ip_locked_out(client_ip):
         raise HTTPException(
             status_code=429,
             detail="Too many failed authentication attempts. Please wait before retrying.",
         )
 
-    # Check Keyless Demo Mode
-    is_demo = os.getenv("DEMO_MODE", "").lower() == "true"
-    if is_demo:
-        # Refuse if not bound to 127.0.0.1 / localhost
-        server_host = getattr(request.app.state.config.server, "host", "127.0.0.1")
-        if server_host not in ("127.0.0.1", "localhost"):
-            raise HTTPException(
-                status_code=500,
-                detail="Keyless demo mode can only be bound to 127.0.0.1 or localhost.",
-            )
-
-        # In demo mode on localhost, allow keyless access or standard sentinel-local
-        token = extract_token(request)
-        if not token or token in ("sentinel-local", "demo"):
-            auth_ctx = AuthContext(token="demo", is_admin=True)
-            request.state.auth_context = auth_ctx
-            return auth_ctx
-
-    # In production/standard mode, token is strictly required
     token = extract_token(request)
-    if not token:
-        record_auth_failure(client_ip)
-        _emit_audit(
-            request,
-            event_type="auth.failure",
-            outcome="denied",
-            subject="bearer_token",
-            action="token_verify",
-            detail="missing_token",
+    if (
+        request.app.state.demo_mode
+        and (
+            token == "demo"
+            or (
+                not token
+                and not any(name in request.headers for name in ("authorization", "x-api-key"))
+            )
         )
+        and _local_demo_request(request)
+    ):
+        auth = AuthContext("demo", "admin")
+    elif not token:
+        record_auth_failure(client_ip)
+        _emit_audit(request, "auth.failure", "denied", None, "missing_token")
         raise HTTPException(
             status_code=401,
             detail="Authentication required. Provide Authorization: Bearer <token> or x-api-key header.",
         )
-
-    # 1. Constant-time comparison against configured admin token or local dev key
-    admin_token = getattr(request.app.state.config.server, "admin_token", "") or os.getenv(
-        "SENTINELGATE_ADMIN_TOKEN", ""
-    )
-    server_host = getattr(request.app.state.config.server, "host", "127.0.0.1")
-    if (admin_token and secrets.compare_digest(token, admin_token)) or (
-        server_host in ("127.0.0.1", "localhost")
-        and secrets.compare_digest(token, "sentinel-local")
-    ):
-        reset_ip_failures(client_ip)
-        auth_ctx = AuthContext(token="admin", is_admin=True)
-        request.state.auth_context = auth_ctx
-        _emit_audit(
-            request,
-            event_type="auth.success",
-            outcome="success",
-            subject="admin",
-            action="token_verify",
-            detail="admin_token",
-        )
-        return auth_ctx
-
-    # 2. Check virtual key manager (hashed at rest with pepper)
-    virtual_keys = getattr(request.app.state, "virtual_keys", None)
-    if virtual_keys:
-        estimated_tokens = 10
-        if request.method == "POST" and request.url.path in (
-            "/v1/chat/completions",
-            "/v1/messages",
+    else:
+        if valid_admin_token(admin_token) and secrets.compare_digest(
+            token.encode(), admin_token.encode()
         ):
-            try:
-                body = await request.json()
-                if isinstance(body, dict):
-                    msgs = body.get("messages", [])
-                    user_prompt = ""
-                    for m in reversed(msgs):
-                        if isinstance(m, dict) and m.get("role") == "user":
-                            content = m.get("content", "")
-                            if isinstance(content, list):
-                                user_prompt = "".join(
-                                    b.get("text", "") for b in content if isinstance(b, dict)
-                                )
-                            else:
-                                user_prompt = str(content)
-                            break
-                    if user_prompt:
-                        estimated_tokens = max(1, len(user_prompt) // 4)
-            except Exception:
-                pass
-
-        is_valid, err_msg, rl_hdrs = virtual_keys.verify_and_rate_limit(
-            token, estimated_tokens=estimated_tokens
-        )
-        if is_valid:
-            reset_ip_failures(client_ip)
-            request.state.rate_limit_headers = rl_hdrs
-            request.state.estimated_tokens = estimated_tokens
-            auth_ctx = AuthContext(
-                token=token,
-                is_admin=False,
-                virtual_key={"token": token},
-                rate_limit_headers=rl_hdrs,
-            )
-            request.state.auth_context = auth_ctx
-            _emit_audit(
-                request,
-                event_type="auth.success",
-                outcome="success",
-                subject="virtual_key",
-                action="token_verify",
-                detail=f"rpm={rl_hdrs.get('X-RateLimit-Remaining-Requests', 'n/a')}",
-            )
-            return auth_ctx
+            auth = AuthContext("admin", "admin")
         else:
+            key_hash = hash_virtual_key(token)
+            manager = request.app.state.virtual_keys
+            if required == "admin":
+                principal_id = manager.active_principal_for_key(key_hash)
+                if principal_id is not None:
+                    reset_ip_failures(client_ip)
+                    _emit_audit(request, "auth.forbidden", "denied", principal_id, "admin_required")
+                    raise HTTPException(status_code=403, detail="Administrator access required.")
+            else:
+                estimate = await _estimated_tokens(request)
+                principal_id, error, headers = manager.admit_key(
+                    key_hash, estimated_tokens=estimate
+                )
+                if principal_id is not None and error is None:
+                    auth = AuthContext(principal_id, "tenant", key_hash)
+                    request.state.rate_limit_headers = headers
+                    request.state.estimated_tokens = estimate
+                    reset_ip_failures(client_ip)
+                    request.state.auth_context = auth
+                    _emit_audit(request, "auth.success", "success", principal_id, "virtual_key")
+                    return auth
+                if principal_id is not None:
+                    _emit_audit(
+                        request, "rate_limit.exceeded", "denied", principal_id, "rate_limit"
+                    )
+                    raise HTTPException(status_code=429, detail=error, headers=headers)
             record_auth_failure(client_ip)
-            status_code = 429 if "rate limit" in (err_msg or "").lower() else 401
-            _emit_audit(
-                request,
-                event_type="rate_limit.exceeded" if status_code == 429 else "auth.failure",
-                outcome="denied",
-                subject="virtual_key",
-                action="token_verify",
-                detail=err_msg or "invalid_token",
-            )
-            raise HTTPException(
-                status_code=status_code,
-                detail=err_msg or "Invalid authentication token.",
-                headers=rl_hdrs,
-            )
+            _emit_audit(request, "auth.failure", "denied", None, "invalid_token")
+            raise HTTPException(status_code=401, detail="Invalid authentication token.")
 
-    record_auth_failure(client_ip)
-    _emit_audit(
-        request,
-        event_type="auth.failure",
-        outcome="denied",
-        subject="bearer_token",
-        action="token_verify",
-        detail="missing_token",
-    )
-    raise HTTPException(status_code=401, detail="Invalid authentication token.")
+    reset_ip_failures(client_ip)
+    request.state.auth_context = auth
+    _emit_audit(request, "auth.success", "success", auth.principal_id, "administrator")
+    return auth
 
 
 class RequestBodyLimitMiddleware(BaseHTTPMiddleware):

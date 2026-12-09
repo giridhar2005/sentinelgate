@@ -4,7 +4,7 @@ import logging
 import os
 import sqlite3
 import time
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger("sentinelgate.audit")
 
@@ -24,6 +24,7 @@ def record_audit_event(
     action: str = "",
     outcome: str = "info",
     detail: str = "",
+    principal_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Persist one structured decision-audit event. Best-effort: never raises."""
     payload: Dict[str, Any] = {
@@ -34,6 +35,7 @@ def record_audit_event(
         "action": action,
         "outcome": outcome,
         "detail": detail,
+        "principal_id": principal_id,
     }
     conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)
     try:
@@ -41,8 +43,8 @@ def record_audit_event(
             conn.execute(
                 """
                 INSERT INTO audit_events
-                    (timestamp, event_type, request_id, subject, action, outcome, detail)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (timestamp, event_type, request_id, subject, action, outcome, detail, principal_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     payload["timestamp"],
@@ -52,6 +54,7 @@ def record_audit_event(
                     payload["action"],
                     payload["outcome"],
                     payload["detail"],
+                    payload["principal_id"],
                 ),
             )
     finally:

@@ -197,7 +197,7 @@ async def mcp_proxy(
         )
 
     # If an upstream MCP target server was provided, validate and forward
-    if x_mcp_target:
+    if x_mcp_target and request.scope["route"].path == "/v1/mcp/proxy":
         env_allowed = os.getenv("SENTINELGATE_ALLOWED_MCP_HOSTS", "")
         allowed_hosts_set = (
             {h.strip() for h in env_allowed.split(",") if h.strip()} if env_allowed else None

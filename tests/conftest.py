@@ -20,6 +20,7 @@ def pytest_configure(config):
     env = pytest.MonkeyPatch()
     config.add_cleanup(env.undo)
     env.setenv("HF_HUB_OFFLINE", "1")
+    env.setenv("SENTINELGATE_ADMIN_TOKEN", "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF")
     if not config.getoption("--model-integration"):
         cache_dir = tempfile.TemporaryDirectory(prefix="sentinelgate-offline-model-")
         config.add_cleanup(cache_dir.cleanup)
@@ -46,7 +47,7 @@ def test_app():
         "server": {
             "host": "127.0.0.1",
             "port": 8000,
-            "admin_token": "test-admin-token",
+            "admin_token": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
             "cors_origins": [],
         },
         "cache": {
@@ -108,7 +109,9 @@ def test_app():
         cfg_path = cfg_f.name
 
     app_instance = create_app(config_path=cfg_path, db_path=db_path)
-    client = TestClient(app_instance, headers={"Authorization": "Bearer test-admin-token"})
+    client = TestClient(
+        app_instance, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     yield client, app_instance
 

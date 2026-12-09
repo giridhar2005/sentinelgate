@@ -17,6 +17,7 @@ from sentinelgate.core.security import (
     LogSanitizationFilter,
     RequestBodyLimitMiddleware,
     SecurityHeadersMiddleware,
+    valid_admin_token,
     verify_auth,
 )
 from sentinelgate.routers import analytics, dashboard, health, mcp, metrics, v1
@@ -96,6 +97,8 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         config_path if config_path is not None else os.getenv("SENTINELGATE_CONFIG", "config.yaml")
     )
     config: AppConfig = load_config(cfg_file)
+    demo_mode = os.getenv("DEMO_MODE", "").lower() == "true"
+    check_demo_mode_constraints(config)
     configure_logging(config.server.log_format)
     active_db: str = (
         db_path
@@ -121,6 +124,10 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
+        if not demo_mode and not valid_admin_token(config.server.admin_token):
+            raise ValueError(
+                "Configure a securely generated SENTINELGATE_ADMIN_TOKEN before starting SentinelGate."
+            )
         logger.info("Initializing SentinelGate Gateway engine...")
         evals.pipeline.start()
         try:
@@ -135,8 +142,6 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         logger.info("Gracefully terminating SentinelGate client pool and telemetry pipeline...")
         await gateway_router.close()
         await evals.pipeline.stop()
-
-    check_demo_mode_constraints(config)
 
     app = FastAPI(
         title="SentinelGate",
@@ -213,6 +218,8 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         )
 
     # Attach instances to app state
+    app.state.demo_mode = demo_mode
+    app.state.db_path = active_db
     app.state.config = config
     app.state.router = gateway_router
     app.state.cache = cache

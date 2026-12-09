@@ -93,15 +93,17 @@ class VirtualKeyManager:
         raw_key = f"sg-live-{clean}-{secrets.token_hex(16)}"
         key_hash = hash_virtual_key(raw_key)
         key_prefix = raw_key[:12] + "..."
+        principal_id = f"key_{secrets.token_hex(16)}"
         now = time.time()
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
-                INSERT INTO virtual_keys (key_hash, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+                INSERT INTO virtual_keys (key_hash, principal_id, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
                 """,
                 (
                     key_hash,
+                    principal_id,
                     key_prefix,
                     name,
                     eff_daily,
@@ -134,6 +136,7 @@ class VirtualKeyManager:
         return {
             "key": raw_key,
             "key_hash": key_hash,
+            "principal_id": principal_id,
             "key_prefix": key_prefix,
             "name": name,
             "tier": tier_name,
@@ -151,7 +154,7 @@ class VirtualKeyManager:
                 dict(r)
                 for r in conn.execute(
                     """
-                    SELECT vk.key_hash, vk.key_prefix, vk.name, vk.daily_budget_usd,
+                    SELECT vk.key_hash, vk.principal_id, vk.key_prefix, vk.name, vk.daily_budget_usd,
                            vk.monthly_budget_usd, vk.rate_limit_rpm, vk.rate_limit_tpm,
                            vk.created_at, vk.is_active, kt.tier
                     FROM virtual_keys vk
@@ -161,19 +164,30 @@ class VirtualKeyManager:
                 ).fetchall()
             ]
 
-    def revoke_key(self, key_identifier: str) -> bool:
-        key_hash = hash_virtual_key(key_identifier)
+    def revoke_key(self, principal_id: str) -> bool:
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             cursor = conn.execute(
-                "UPDATE virtual_keys SET is_active = 0 WHERE key_hash = ? OR key_prefix LIKE ?",
-                (key_hash, f"{key_identifier[:12]}%"),
+                "UPDATE virtual_keys SET is_active = 0 WHERE principal_id = ?", (principal_id,)
             )
             return cursor.rowcount > 0
+
+    def active_principal_for_key(self, key_hash: str) -> Optional[str]:
+        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            row = conn.execute(
+                "SELECT principal_id FROM virtual_keys WHERE key_hash = ? AND is_active = 1",
+                (key_hash,),
+            ).fetchone()
+            return str(row[0]) if row and row[0] else None
 
     def verify_and_rate_limit(
         self, key_val: str, estimated_tokens: int = 0
     ) -> Tuple[bool, Optional[str], Dict[str, str]]:
-        key_hash = hash_virtual_key(key_val)
+        principal_id, error, headers = self.admit_key(hash_virtual_key(key_val), estimated_tokens)
+        return principal_id is not None and error is None, error, headers
+
+    def admit_key(
+        self, key_hash: str, estimated_tokens: int = 0
+    ) -> Tuple[Optional[str], Optional[str], Dict[str, str]]:
         now = time.time()
         minute = int(now // 60)
         reset_seconds = max(1, int(60 - (now % 60)))
@@ -182,7 +196,7 @@ class VirtualKeyManager:
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:
             row = conn.execute(
                 """
-                SELECT vk.key_hash, vk.name, vk.rate_limit_rpm,
+                SELECT vk.principal_id, vk.rate_limit_rpm,
                        COALESCE(vk.rate_limit_tpm, 60000), vk.is_active, kt.tier
                 FROM virtual_keys vk
                 LEFT JOIN key_tiers kt ON vk.key_hash = kt.key_hash
@@ -190,22 +204,11 @@ class VirtualKeyManager:
                 """,
                 (key_hash,),
             ).fetchone()
-            if not row:
-                return False, "Invalid virtual gateway key", default_headers
-
-            db_hash, name, rpm, tpm, is_active, assigned_tier = (
-                row[0],
-                row[1],
-                int(row[2]),
-                int(row[3]),
-                bool(row[4]),
-                row[5],
-            )
-            if not secrets.compare_digest(key_hash, db_hash):
-                return False, "Invalid virtual gateway key", default_headers
-
+            if not row or not row[0]:
+                return None, "Invalid virtual gateway key", default_headers
+            principal_id, rpm, tpm, is_active, assigned_tier = row
             if not is_active:
-                return False, f"Virtual key '{name}' is revoked", default_headers
+                return None, "Virtual key is revoked", default_headers
 
             plan_name: Optional[str] = None
             if assigned_tier and assigned_tier in TIERS:
@@ -235,15 +238,15 @@ class VirtualKeyManager:
             plan_suffix = f" ({plan_name} plan)" if plan_name else ""
             if cnt >= rpm:
                 return (
-                    False,
-                    f"Rate limit exceeded for virtual key '{name}': {rpm} RPM limit{plan_suffix}",
+                    principal_id,
+                    f"Rate limit exceeded: {rpm} RPM limit{plan_suffix}",
                     headers,
                 )
 
             if (tok_cnt + estimated_tokens) > tpm:
                 return (
-                    False,
-                    f"Rate limit exceeded for virtual key '{name}': {tpm} TPM limit (current {tok_cnt} + requested {estimated_tokens}){plan_suffix}",
+                    principal_id,
+                    f"Rate limit exceeded: {tpm} TPM limit (current {tok_cnt} + requested {estimated_tokens}){plan_suffix}",
                     headers,
                 )
 
@@ -257,13 +260,15 @@ class VirtualKeyManager:
                 """,
                 (key_hash, minute, estimated_tokens),
             )
-            return True, None, headers
+            return principal_id, None, headers
 
     def record_token_adjustment(self, key_val: str, token_delta: int):
+        self.record_token_adjustment_for_hash(hash_virtual_key(key_val), token_delta)
+
+    def record_token_adjustment_for_hash(self, key_hash: str, token_delta: int):
         """Adjust token consumption delta after exact response usage is known."""
         if token_delta == 0:
             return
-        key_hash = hash_virtual_key(key_val)
         now = time.time()
         minute = int(now // 60)
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:

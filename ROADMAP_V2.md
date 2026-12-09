@@ -16,3 +16,8 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 2. Fix Python support, package metadata, and the vulnerable dependency resolution.
 3. Lock frontend dependencies, verify the build and audit, and separate offline and model integration tests.
 4. Pin and verify build artifacts, wire blocking CI and release gates, and verify locally where tools are available.
+
+## Phase 2 checkpoints
+
+- **2A · Authentication, authorization and tenant isolation.** Explicit route roles, configured administrator credentials, opaque virtual-key principals, header authentication, scoped reports and exports, and metadata-only persistence. Keep the serving cache bounded and in memory. Upgrade existing SQLite databases without replacing hashed virtual keys or financial history.
+- **2B · Egress and accounting.** Enforce MCP destination policy at the connection boundary and add atomic spend admission and settlement across streams, retries, hedges, and disconnects.

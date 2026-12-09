@@ -82,7 +82,9 @@ Open `http://localhost:8000/dashboard` in your browser to inspect live metrics, 
 #### Option B: Docker
 
 ```bash
+export SENTINELGATE_ADMIN_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 docker run -d \
+  -e SENTINELGATE_ADMIN_TOKEN \
   -p 8000:8000 \
   -v $(pwd)/config.yaml:/app/config.yaml \
   --name sentinelgate \
@@ -95,25 +97,28 @@ docker run -d \
 
 SentinelGate is a drop-in replacement for any client expecting OpenAI or Anthropic endpoints.
 
+Set `SENTINELGATE_CLIENT_KEY` to `demo` for the local demo or to a virtual key issued by your administrator. See [authentication and migration](docs/AUTHENTICATION.md) for production setup and dashboard access.
+
 #### 🤖 Cursor, Cline, or Continue.dev
 Configure your editor's custom OpenAI provider:
 - **Base URL:** `http://localhost:8000/v1`
-- **API Key:** `admin-secret-token` (or virtual key from CLI/dashboard)
+- **API Key:** `demo` for the loopback demo, or an issued virtual key for a configured gateway.
 - **Model:** `auto` (or explicit target models such as `gpt-4o-mini`, `claude-3-5-sonnet`)
 
 #### ⚡ Claude Code CLI
 SentinelGate natively supports the Anthropic Messages protocol (`/v1/messages`):
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:8000/v1"
-export ANTHROPIC_API_KEY="admin-secret-token"
+export ANTHROPIC_API_KEY="$SENTINELGATE_CLIENT_KEY"
 claude
 ```
 
 #### 🐍 Python (OpenAI SDK)
 ```python
+import os
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="admin-secret-token")
+client = OpenAI(base_url="http://localhost:8000/v1", api_key=os.environ["SENTINELGATE_CLIENT_KEY"])
 
 response = client.chat.completions.create(
     model="auto",
@@ -125,7 +130,7 @@ print(response.choices[0].message.content)
 #### 🌐 cURL
 ```bash
 curl http://localhost:8000/v1/chat/completions \
-  -H "Authorization: Bearer admin-secret-token" \
+  -H "Authorization: Bearer $SENTINELGATE_CLIENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model": "auto", "messages": [{"role": "user", "content": "Ping"}]}'
 ```

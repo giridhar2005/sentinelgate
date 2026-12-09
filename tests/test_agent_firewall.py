@@ -124,7 +124,9 @@ def test_mcp_proxy_firewall_blocks_destructive_tool(tmp_path):
     """Test POST /v1/mcp/proxy intercepts dangerous MCP execution."""
     db_file = str(tmp_path / "test_mcp.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    client = TestClient(
+        app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     dangerous_payload = {
         "jsonrpc": "2.0",
@@ -150,7 +152,9 @@ def test_mcp_proxy_firewall_allows_safe_tool(tmp_path):
     """Test POST /v1/mcp/proxy approves safe MCP execution."""
     db_file = str(tmp_path / "test_mcp_safe.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    client = TestClient(
+        app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     safe_payload = {
         "jsonrpc": "2.0",
@@ -202,7 +206,9 @@ def test_mcp_proxy_blocks_ssrf_target_header(tmp_path):
     """Test POST /v1/mcp/proxy rejects SSRF attempts in X-MCP-Target header with HTTP 400."""
     db_file = str(tmp_path / "test_mcp_ssrf.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    client = TestClient(
+        app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     safe_payload = {
         "jsonrpc": "2.0",
@@ -229,7 +235,9 @@ def test_mcp_proxy_sanitizes_upstream_communication_failure(tmp_path):
     """Ensure upstream network/forwarding errors do not expose raw Python exceptions."""
     db_file = str(tmp_path / "test_mcp_fail.db")
     app = create_app(db_path=db_file)
-    client = TestClient(app, headers={"Authorization": "Bearer admin-secret-token"})
+    client = TestClient(
+        app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
 
     safe_payload = {
         "jsonrpc": "2.0",

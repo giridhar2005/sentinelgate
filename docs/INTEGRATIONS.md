@@ -11,7 +11,7 @@ SentinelGate exposes OpenAI-compatible and Anthropic-compatible endpoints. Any c
 In your editor or extension settings, configure custom OpenAI provider settings:
 
 - **Base URL:** `http://localhost:8000/v1`
-- **API Key:** `sentinel-local` (or a virtual key created via SentinelGate CLI / dashboard)
+- **API Key:** `demo` for explicit local demo mode, or an issued virtual key. Set `SENTINELGATE_CLIENT_KEY` before using the examples below.
 - **Model:** `auto` (or explicit target models such as `gpt-4o-mini`, `claude-3-5-sonnet`)
 
 Requests will automatically pass through SentinelGate's local cache, credential redactor, and tool guardrails.
@@ -22,7 +22,7 @@ SentinelGate supports the Anthropic Messages API at `/v1/messages`. You can dire
 
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:8000/v1"
-export ANTHROPIC_API_KEY="sentinel-local"
+export ANTHROPIC_API_KEY="$SENTINELGATE_CLIENT_KEY"
 claude
 ```
 
@@ -54,11 +54,12 @@ providers:
 ### Python (OpenAI SDK)
 
 ```python
+import os
 from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:8000/v1",
-    api_key="sentinel-local",
+    api_key=os.environ["SENTINELGATE_CLIENT_KEY"],
 )
 
 response = client.chat.completions.create(
@@ -80,7 +81,7 @@ import anthropic
 
 client = anthropic.Anthropic(
     base_url="http://localhost:8000",
-    api_key="sentinel-local",
+    api_key=os.environ["SENTINELGATE_CLIENT_KEY"],
 )
 
 message = client.messages.create(
@@ -101,7 +102,7 @@ import OpenAI from "openai";
 
 const openai = new OpenAI({
   baseURL: "http://localhost:8000/v1",
-  apiKey: "sentinel-local",
+  apiKey: process.env.SENTINELGATE_CLIENT_KEY,
 });
 
 async function main() {
@@ -123,7 +124,7 @@ main();
 
 ```bash
 curl -X POST http://localhost:8000/v1/chat/completions \
-  -H "Authorization: Bearer sentinel-local" \
+  -H "Authorization: Bearer $SENTINELGATE_CLIENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
@@ -137,7 +138,7 @@ curl -X POST http://localhost:8000/v1/chat/completions \
 
 ```bash
 curl -X POST http://localhost:8000/v1/messages \
-  -H "x-api-key: sentinel-local" \
+  -H "x-api-key: $SENTINELGATE_CLIENT_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 image=${1:?usage: smoke_container.sh IMAGE}
-token="sentinelgate-image-smoke"
+token=$(openssl rand -hex 32)
 container=$(docker run -d --network none -e "SENTINELGATE_ADMIN_TOKEN=$token" "$image")
 cleanup() {
     local status=$?

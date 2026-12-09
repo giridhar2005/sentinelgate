@@ -78,7 +78,9 @@ def test_admin_success_persists_audit_event(test_app):
     client, app = test_app
     evals = app.state.evals
 
-    resp = client.get("/v1/models", headers={"Authorization": "Bearer test-admin-token"})
+    resp = client.get(
+        "/v1/models", headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    )
     assert resp.status_code == 200
 
     with sqlite3.connect(evals.db_path) as conn:

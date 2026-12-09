@@ -107,7 +107,8 @@ export interface MetricsSummary {
 }
 
 export interface VirtualKey {
-  key_val: string;
+  principal_id: string;
+  key_prefix: string;
   name: string;
   rate_limit_rpm: number;
   rate_limit_tpm?: number;

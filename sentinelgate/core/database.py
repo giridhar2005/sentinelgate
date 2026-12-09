@@ -14,13 +14,18 @@ def init_db(db_path: str = "sentinelgate.db"):
     db_dir = os.path.dirname(os.path.abspath(db_path))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
-    with sqlite3.connect(db_path, timeout=30.0, check_same_thread=False) as conn:
+    with (
+        contextlib.closing(sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)) as conn,
+        conn,
+    ):
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA temp_store=MEMORY;")
         conn.execute("PRAGMA mmap_size=30000000000;")
         conn.execute("PRAGMA cache_size=-64000;")
 
+        conn.execute("PRAGMA secure_delete=ON;")
+        conn.execute("BEGIN IMMEDIATE")
         cursor = conn.cursor()
         # Schema migration check: ensure semantic_cache has multi-tenant fields
         cursor.execute("PRAGMA table_info(semantic_cache);")
@@ -125,6 +130,7 @@ def init_db(db_path: str = "sentinelgate.db"):
         vk_cols = {row[1] for row in cursor.fetchall()}
         if vk_cols and "key_hash" not in vk_cols:
             conn.execute("DROP TABLE virtual_keys;")
+            vk_cols = set()
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS virtual_keys (
@@ -139,6 +145,15 @@ def init_db(db_path: str = "sentinelgate.db"):
                 is_active INTEGER DEFAULT 1
             );
         """)
+        if "principal_id" not in vk_cols:
+            conn.execute("ALTER TABLE virtual_keys ADD COLUMN principal_id TEXT")
+        conn.execute("""
+            UPDATE virtual_keys SET principal_id = 'key_' || lower(hex(randomblob(16)))
+            WHERE principal_id IS NULL
+        """)
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_vk_principal ON virtual_keys(principal_id)"
+        )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_vk_hash ON virtual_keys(key_hash);")
 
         # 6. Sliding-Window Rate Limiting Table (Dual-Bucket RPM + TPM)
@@ -182,6 +197,10 @@ def init_db(db_path: str = "sentinelgate.db"):
                 detail TEXT NOT NULL DEFAULT ''
             );
         """)
+        if "principal_id" not in {
+            row[1] for row in conn.execute("PRAGMA table_info(audit_events)")
+        }:
+            conn.execute("ALTER TABLE audit_events ADD COLUMN principal_id TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events(timestamp);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_request ON audit_events(request_id);")
 

@@ -24,7 +24,7 @@ def main() -> None:
     requirements = {req.name: req for req in map(Requirement, installed.requires or [])}
     filelock = requirements["filelock"].specifier
     assert "4.2.12" not in filelock and version("filelock") in filelock
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 5000)) as client:
         health = client.get("/health")
         health.raise_for_status()
         assert health.json()["version"] == installed.version

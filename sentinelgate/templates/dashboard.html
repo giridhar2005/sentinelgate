@@ -1763,20 +1763,19 @@ console.log(completion.choices[0].message.content);</code></pre>
           : `<span class="badge-blocked px-2 py-0.5 rounded text-[10px] font-medium">REVOKED</span>`;
         
         const actionBtn = isActive
-          ? `<button onclick="revokeKey('${k.key_val}')" class="text-rose-400 hover:text-rose-300 text-xs">Revoke</button>`
+          ? `<button onclick="revokeKey('${k.principal_id}')" class="text-rose-400 hover:text-rose-300 text-xs">Revoke</button>`
           : `<span class="text-zinc-600">-</span>`;
 
         return `
           <tr class="hover:bg-panelElevated/40 transition">
             <td class="py-3 px-4 font-mono text-zinc-300">
-              <span class="hover:text-white cursor-pointer" onclick="copyToClipboard('${k.key_val}')">${k.key_val.substring(0, 16)}...</span>
+              <span>${k.key_prefix}</span>
             </td>
             <td class="py-3 px-4 text-white">${k.name}</td>
             <td class="py-3 px-4 text-zinc-400">${k.rate_limit_rpm} rpm</td>
             <td class="py-3 px-4 text-zinc-400">$${(k.monthly_budget_usd || 100).toFixed(2)}/mo</td>
             <td class="py-3 px-4">${statusBadge}</td>
             <td class="py-3 px-4 text-right space-x-3">
-              <button onclick="copyToClipboard('${k.key_val}')" class="text-zinc-400 hover:text-white text-xs">Copy</button>
               ${actionBtn}
             </td>
           </tr>
@@ -1801,7 +1800,7 @@ console.log(completion.choices[0].message.content);</code></pre>
           document.getElementById("created-key-val").innerText = data.key;
           document.getElementById("key-created-alert").classList.remove("hidden");
           document.getElementById("new-key-name").value = "";
-          showToast(`Virtual key "${name}" generated`, "success");
+          showToast("Virtual key generated", "success");
           fetchVirtualKeys();
         }
       } catch (err) {
@@ -1824,7 +1823,7 @@ console.log(completion.choices[0].message.content);</code></pre>
 
     function copyToClipboard(text) {
       navigator.clipboard.writeText(text).then(() => {
-        showToast("Copied to clipboard: " + text.substring(0, 24) + (text.length > 24 ? "..." : ""), "success");
+        showToast("Copied to clipboard", "success");
       });
     }
 

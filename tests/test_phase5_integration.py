@@ -18,7 +18,11 @@ def integration_app(tmp_path):
     db_file = str(tmp_path / "integration_test.db")
     cfg_file = str(tmp_path / "config.yaml")
     config_dict = {
-        "server": {"host": "127.0.0.1", "port": 8000, "admin_token": "sg-integration-admin"},
+        "server": {
+            "host": "127.0.0.1",
+            "port": 8000,
+            "admin_token": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
+        },
         "database": {"path": db_file},
         "routing": {"default_model": "gpt-4o-mini", "enable_cache": True},
         "security": {"secret_action": "redact"},
@@ -98,7 +102,7 @@ def test_integration_happy_path_auto_routing(integration_app):
 
     resp = client.post(
         "/v1/chat/completions",
-        headers={"Authorization": "Bearer sg-integration-admin"},
+        headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"},
         json={
             "model": "auto",
             "messages": [
@@ -151,7 +155,7 @@ def test_integration_primary_500_failover_to_secondary(integration_app):
 
     resp = client.post(
         "/v1/chat/completions",
-        headers={"Authorization": "Bearer sg-integration-admin"},
+        headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"},
         json={
             "model": "gpt-4o-mini",
             "messages": [{"role": "user", "content": "Explain connection failover."}],
@@ -243,7 +247,7 @@ def test_integration_tool_call_blocked_by_guardrail(integration_app):
 
     resp = client.post(
         "/v1/chat/completions",
-        headers={"Authorization": "Bearer sg-integration-admin"},
+        headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"},
         json={
             "model": "gpt-4o-mini",
             "messages": [{"role": "user", "content": "Clean the disk."}],
@@ -283,7 +287,7 @@ def test_integration_streaming_response_secret_redacted_midstream(integration_ap
 
     resp = client.post(
         "/v1/chat/completions",
-        headers={"Authorization": "Bearer sg-integration-admin"},
+        headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"},
         json={
             "model": "gpt-4o-mini",
             "messages": [{"role": "user", "content": "Show me a key."}],
@@ -330,7 +334,7 @@ def test_integration_key_budget_exceeded_429(integration_app):
     app.state.budget.record_spend(150.0)  # limit is 100.0
     resp_budget = client.post(
         "/v1/chat/completions",
-        headers={"Authorization": "Bearer sg-integration-admin"},
+        headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"},
         json={
             "model": "gpt-4o-mini",
             "messages": [{"role": "user", "content": "Hello budget test"}],

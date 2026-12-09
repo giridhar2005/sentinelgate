@@ -18,6 +18,7 @@ import datetime
 import json
 import os
 import platform
+import secrets
 import socket
 import subprocess
 import sys
@@ -299,13 +300,13 @@ async def run_benchmark_suite(
         if gateway_url:
             target_gw_url = gateway_url.rstrip("/")
             mock_url = "http://127.0.0.1:8765"
-            admin_token = os.getenv("SENTINELGATE_ADMIN_TOKEN", "admin-secret-token")
+            admin_token = os.environ["SENTINELGATE_ADMIN_TOKEN"]
         else:
             mock_port = find_free_port()
             gw_port = find_free_port()
             mock_url = f"http://127.0.0.1:{mock_port}"
             target_gw_url = f"http://127.0.0.1:{gw_port}"
-            admin_token = "bench-admin-secret"
+            admin_token = secrets.token_urlsafe(32)
 
             print(f"[*] Starting Mock Upstream Provider on {mock_url}...")
             mock_server = BackgroundServer(MockUpstreamApp(), "127.0.0.1", mock_port)
