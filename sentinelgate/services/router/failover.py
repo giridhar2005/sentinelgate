@@ -247,7 +247,7 @@ async def execute_failover_loop(
                         logger.warning(
                             f"Provider {p} returned {resp.status_code}. Failing over/rotating."
                         )
-                        last_error = f"HTTP {resp.status_code}: {resp.text}"
+                        last_error = f"HTTP {resp.status_code}"
                         continue
 
                     resp.raise_for_status()
@@ -262,13 +262,13 @@ async def execute_failover_loop(
             except httpx.HTTPStatusError as e:
                 if e.response.status_code in (429, 500, 502, 503):
                     record_failure_fn(p, e.response.status_code)
-                    last_error = str(e)
+                    last_error = f"HTTP {e.response.status_code}"
                     continue
-                raise e
+                raise RuntimeError(f"Upstream returned HTTP {e.response.status_code}") from None
             except (httpx.ConnectError, httpx.TimeoutException) as e:
                 record_failure_fn(p, 503)
-                logger.warning(f"Connection error contacting {p}: {e}")
-                last_error = str(e)
+                logger.warning("Connection error contacting provider %s (%s)", p, type(e).__name__)
+                last_error = type(e).__name__
                 break
 
     raise RuntimeError(f"All providers and fallbacks exhausted. Last error: {last_error}")

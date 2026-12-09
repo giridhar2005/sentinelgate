@@ -39,6 +39,8 @@ class EvalsManager:
         similarity_score: float = 0.0,
         timing_breakdown: Optional[Dict[str, float]] = None,
         response_snippet: str = "",
+        *,
+        principal_id: Optional[str] = None,
     ):
         self.pipeline.enqueue_request(
             request_id=request_id,
@@ -56,16 +58,24 @@ class EvalsManager:
             similarity_score=similarity_score,
             timing_breakdown=timing_breakdown,
             response_snippet=response_snippet,
+            principal_id=principal_id,
         )
 
     def log_guardrail_event(
-        self, request_id: str, event_type: str, threat_detail: str, blocked: bool
+        self,
+        request_id: str,
+        event_type: str,
+        threat_detail: str,
+        blocked: bool,
+        *,
+        principal_id: Optional[str] = None,
     ):
         self.pipeline.enqueue_guardrail(
             request_id=request_id,
             event_type=event_type,
             threat_detail=threat_detail,
             blocked=blocked,
+            principal_id=principal_id,
         )
 
     def should_sample_shadow(self, cache_hit: bool) -> bool:
@@ -103,13 +113,7 @@ class EvalsManager:
             judge_output = judge_resp.get("choices", [{}])[0].get("message", {}).get("content", "")
 
             score_match = re.search(r"Score:\s*(\d+)", judge_output)
-            reason_match = re.search(r"Reason:\s*(.+)", judge_output)
             score = max(1, min(10, int(score_match.group(1)))) if score_match else 7
-            reason = (
-                reason_match.group(1).strip()
-                if reason_match
-                else "Quality parity evaluation completed."
-            )
             is_win = 1 if score >= 7 else 0
 
             with sqlite3.connect(self.db_path, timeout=15.0) as conn:
@@ -124,17 +128,17 @@ class EvalsManager:
                         request_id,
                         original_model,
                         fallback_model,
-                        prompt_str[:1000],
-                        original_response_text[:1000],
-                        shadow_text[:1000],
+                        "",
+                        "",
+                        "",
                         score,
-                        reason[:500],
+                        "",
                         is_win,
                         time.time(),
                     ),
                 )
         except Exception as e:
-            logger.error(f"Shadow eval error: {e}")
+            logger.error("Shadow evaluation failed (%s)", type(e).__name__)
 
     def get_metrics_summary(self) -> Dict[str, Any]:
         self.pipeline._flush_sync_drain()
@@ -179,10 +183,10 @@ class EvalsManager:
                     SELECT request_id, model, provider, latency_ms, cache_hit, prompt_tokens,
                            completion_tokens, cost_usd, cost_saved_usd, timestamp, ttft_ms,
                            COALESCE(status, CASE WHEN cache_hit = 1 THEN 'CACHE_HIT' ELSE 'UPSTREAM' END) as status,
-                           COALESCE(prompt_snippet, '') as prompt_snippet,
+                           '' AS prompt_snippet,
                            COALESCE(similarity_score, 0.0) as similarity_score,
                            COALESCE(timing_breakdown, '{}') as timing_breakdown,
-                           COALESCE(response_snippet, '') as response_snippet
+                           '' AS response_snippet
                     FROM request_metrics ORDER BY id DESC LIMIT 50
                     """
                 ).fetchall()
@@ -191,7 +195,7 @@ class EvalsManager:
             recent_shadows = [
                 dict(r)
                 for r in conn.execute(
-                    "SELECT request_id, original_model, shadow_model, judge_score, judge_reasoning, is_win, timestamp, prompt, original_response, shadow_response FROM shadow_evals ORDER BY id DESC LIMIT 10"
+                    "SELECT request_id, original_model, shadow_model, judge_score, '' AS judge_reasoning, is_win, timestamp, '' AS prompt, '' AS original_response, '' AS shadow_response FROM shadow_evals ORDER BY id DESC LIMIT 10"
                 ).fetchall()
             ]
 
@@ -245,8 +249,8 @@ class EvalsManager:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
-                SELECT original_model, shadow_model, prompt, original_response,
-                       shadow_response, judge_score, judge_reasoning, is_win, timestamp
+                SELECT original_model, shadow_model, '' AS prompt, '' AS original_response,
+                       '' AS shadow_response, judge_score, '' AS judge_reasoning, is_win, timestamp
                 FROM shadow_evals
                 ORDER BY judge_score DESC, id DESC LIMIT ?
                 """,

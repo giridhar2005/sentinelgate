@@ -50,6 +50,7 @@ def run_inbound_guardrails(
     evals: Any,
     protocol: str,
     t_perf_start: float,
+    principal_id: str,
 ) -> Tuple[
     Optional[JSONResponse],
     List[Dict[str, Any]],
@@ -65,7 +66,9 @@ def run_inbound_guardrails(
         is_secret_safe, secret_threat = SecurityInspector.inspect_secrets(messages)
         if not is_secret_safe:
             if evals:
-                evals.log_guardrail_event(req_id, "SECRET_LEAK", secret_threat or "", blocked=True)
+                evals.log_guardrail_event(
+                    req_id, "SECRET_LEAK", "", blocked=True, principal_id=principal_id
+                )
             return (
                 make_error_response(
                     protocol=protocol,
@@ -85,14 +88,17 @@ def run_inbound_guardrails(
             evals.log_guardrail_event(
                 req_id,
                 "SECRET_REDACTED",
-                f"Scrubbed {scrubbed_count} secret credential(s)",
+                "",
                 blocked=False,
+                principal_id=principal_id,
             )
 
     is_inj_safe, inj_threat = SecurityInspector.inspect_injection(messages)
     if not is_inj_safe:
         if evals:
-            evals.log_guardrail_event(req_id, "PROMPT_INJECTION", inj_threat or "", blocked=True)
+            evals.log_guardrail_event(
+                req_id, "PROMPT_INJECTION", "", blocked=True, principal_id=principal_id
+            )
         return (
             make_error_response(
                 protocol=protocol,

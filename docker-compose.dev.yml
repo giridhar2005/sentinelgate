@@ -21,13 +21,14 @@ services:
       - ./dashboard.html:/app/dashboard.html:ro
       - sentinelgate_dev_data:/app/data
     environment:
+      - SENTINELGATE_ADMIN_TOKEN
       - SENTINELGATE_CONFIG=/app/config.yaml
       - SENTINELGATE_DB=/app/data/sentinelgate.db
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - GROQ_API_KEY=${GROQ_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-access-log"]
 
 volumes:
   sentinelgate_dev_data:

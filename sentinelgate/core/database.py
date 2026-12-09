@@ -9,6 +9,32 @@ from typing import Generator
 logger = logging.getLogger("sentinelgate.database")
 
 
+def init_cache_schema(conn: sqlite3.Connection) -> None:
+    # 1. Semantic Cache Table (Multi-Tenant Isolated)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS semantic_cache (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tenant_id TEXT NOT NULL DEFAULT 'default',
+            model TEXT NOT NULL,
+            system_hash TEXT NOT NULL DEFAULT 'none',
+            tools_hash TEXT NOT NULL DEFAULT 'none',
+            temperature REAL NOT NULL DEFAULT 0.0,
+            prompt_hash TEXT NOT NULL,
+            prompt_text TEXT NOT NULL,
+            embedding BLOB NOT NULL,
+            response_json TEXT NOT NULL,
+            prompt_tokens INTEGER NOT NULL,
+            completion_tokens INTEGER NOT NULL,
+            created_at REAL NOT NULL,
+            expires_at REAL NOT NULL
+        );
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cache_tenant_lookup ON semantic_cache(tenant_id, model, prompt_hash);"
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON semantic_cache(expires_at);")
+
+
 def init_db(db_path: str = "sentinelgate.db"):
     """Initialize SQLite database with WAL mode and core schemas."""
     db_dir = os.path.dirname(os.path.abspath(db_path))
@@ -38,29 +64,7 @@ def init_db(db_path: str = "sentinelgate.db"):
             logger.warning("Migrating legacy semantic_cache schema to multi-tenant...")
             conn.execute("DROP TABLE semantic_cache;")
 
-        # 1. Semantic Cache Table (Multi-Tenant Isolated)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS semantic_cache (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tenant_id TEXT NOT NULL DEFAULT 'default',
-                model TEXT NOT NULL,
-                system_hash TEXT NOT NULL DEFAULT 'none',
-                tools_hash TEXT NOT NULL DEFAULT 'none',
-                temperature REAL NOT NULL DEFAULT 0.0,
-                prompt_hash TEXT NOT NULL,
-                prompt_text TEXT NOT NULL,
-                embedding BLOB NOT NULL,
-                response_json TEXT NOT NULL,
-                prompt_tokens INTEGER NOT NULL,
-                completion_tokens INTEGER NOT NULL,
-                created_at REAL NOT NULL,
-                expires_at REAL NOT NULL
-            );
-        """)
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_cache_tenant_lookup ON semantic_cache(tenant_id, model, prompt_hash);"
-        )
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON semantic_cache(expires_at);")
+        init_cache_schema(conn)
 
         # 2. Telemetry Request Metrics Table
         conn.execute("""
@@ -89,6 +93,7 @@ def init_db(db_path: str = "sentinelgate.db"):
         cursor.execute("PRAGMA table_info(request_metrics);")
         rm_cols = {row[1] for row in cursor.fetchall()}
         for col_name, col_type in [
+            ("principal_id", "TEXT"),
             ("status", "TEXT DEFAULT 'UPSTREAM'"),
             ("prompt_snippet", "TEXT DEFAULT ''"),
             ("similarity_score", "REAL DEFAULT 0.0"),
@@ -129,8 +134,9 @@ def init_db(db_path: str = "sentinelgate.db"):
         cursor.execute("PRAGMA table_info(virtual_keys);")
         vk_cols = {row[1] for row in cursor.fetchall()}
         if vk_cols and "key_hash" not in vk_cols:
-            conn.execute("DROP TABLE virtual_keys;")
-            vk_cols = set()
+            raise ValueError(
+                "Unsupported plaintext virtual-key schema. Reissue keys in a new database."
+            )
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS virtual_keys (
@@ -160,7 +166,9 @@ def init_db(db_path: str = "sentinelgate.db"):
         cursor.execute("PRAGMA table_info(key_rate_limits);")
         krl_cols = {row[1] for row in cursor.fetchall()}
         if krl_cols and "key_hash" not in krl_cols:
-            conn.execute("DROP TABLE key_rate_limits;")
+            raise ValueError(
+                "Unsupported plaintext rate-limit schema. Reissue keys in a new database."
+            )
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS key_rate_limits (
@@ -183,6 +191,11 @@ def init_db(db_path: str = "sentinelgate.db"):
                 timestamp REAL NOT NULL
             );
         """)
+
+        if "principal_id" not in {
+            row[1] for row in conn.execute("PRAGMA table_info(guardrail_events)")
+        }:
+            conn.execute("ALTER TABLE guardrail_events ADD COLUMN principal_id TEXT")
 
         # 8. Full Decision Audit Trail Table (auth, cache, budget, security, model)
         conn.execute("""
@@ -225,6 +238,44 @@ def init_db(db_path: str = "sentinelgate.db"):
                 reason         TEXT
             );
         """)
+
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_metrics_principal_ts ON request_metrics(principal_id, timestamp)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_guardrail_principal ON guardrail_events(principal_id, id)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_audit_principal ON audit_events(principal_id, id)"
+        )
+        _migrate_content_storage(conn)
+
+
+def _migrate_content_storage(conn: sqlite3.Connection) -> None:
+    """Discard old cached content and retain only safe historical counters."""
+    conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)")
+    if conn.execute(
+        "SELECT 1 FROM schema_migrations WHERE name = 'phase2a_content_privacy'"
+    ).fetchone():
+        return
+
+    conn.execute("DELETE FROM semantic_cache")
+    conn.execute("UPDATE virtual_keys SET key_prefix = 'sg-live-...'")
+    conn.execute("""
+        UPDATE request_metrics
+        SET prompt_snippet = '', response_snippet = '', timing_breakdown = '{}',
+            model = 'legacy', provider = 'legacy'
+        WHERE principal_id IS NULL
+    """)
+    conn.execute("UPDATE guardrail_events SET threat_detail = '' WHERE principal_id IS NULL")
+    conn.execute("UPDATE audit_events SET subject = COALESCE(principal_id, ''), detail = ''")
+    conn.execute("""
+        UPDATE shadow_evals SET prompt = '', original_response = '', shadow_response = '',
+            judge_reasoning = '', original_model = 'legacy', shadow_model = 'legacy'
+    """)
+    conn.execute("UPDATE key_tiers SET notes = NULL, assigned_by = 'legacy'")
+    conn.execute("UPDATE tier_events SET reason = NULL, changed_by = 'legacy'")
+    conn.execute("INSERT INTO schema_migrations (name) VALUES ('phase2a_content_privacy')")
 
 
 @contextlib.contextmanager

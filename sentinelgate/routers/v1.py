@@ -132,7 +132,7 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
         }
         return JSONResponse(content=emb_response, headers=headers)
     except Exception as e:
-        logger.error(f"Embeddings creation failed: {e}")
+        logger.error("Embedding generation failed (%s)", type(e).__name__)
         return make_openai_error("Embedding generation failed.", status_code=500)
 
 

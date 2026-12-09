@@ -90,6 +90,8 @@ def build_cache_hit_response(
     secret_mapping: Dict[str, str],
     req_id: str,
     model: str,
+    metric_model: str,
+    principal_id: str,
     trace_ctx: TraceContext,
     scrubbed_count: int,
     rate_limit_headers: Dict[str, str],
@@ -130,8 +132,8 @@ def build_cache_hit_response(
         out_tok = usage.get("completion_tokens", 10)
         evals.log_request(
             request_id=req_id,
-            model=model,
-            provider=f"{resp_payload.get('model', model)}(cached)",
+            model=metric_model,
+            provider="cache",
             latency_ms=lat_ms,
             cache_hit=True,
             prompt_tokens=in_tok,
@@ -139,7 +141,7 @@ def build_cache_hit_response(
             cost_usd=0.0,
             cost_saved_usd=0.001,
             status="CACHE",
-            prompt_snippet=user_prompt[:250],
+            principal_id=principal_id,
         )
 
     if protocol == "anthropic":

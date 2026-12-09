@@ -3,13 +3,13 @@ services:
     name: sentinelgate
     runtime: python
     buildCommand: pip install -e .
-    startCommand: sentinelgate --host 0.0.0.0 --port $PORT --demo
+    startCommand: sentinelgate --host 0.0.0.0 --port $PORT
     plan: free
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.8
-      - key: DEMO_MODE
-        value: "true"
+      - key: SENTINELGATE_ADMIN_TOKEN
+        sync: false
       - key: SENTINELGATE_DB
         value: "/tmp/sentinelgate.db"

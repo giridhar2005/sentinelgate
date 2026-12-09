@@ -158,8 +158,7 @@ def format_startup_banner(info: Dict[str, Any], host: str = "127.0.0.1", port: i
     for p, data in cloud.items():
         name = p.capitalize()
         if data.get("active"):
-            prev = data.get("preview") or "configured"
-            lines.append(f"│   ● {name:<11} [Active · {prev:<32}] │")
+            lines.append(f"│   ● {name:<11} [Active · {'configured':<32}] │")
         else:
             lines.append(f"│   ○ {name:<11} [Not Configured]                               │")
 

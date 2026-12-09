@@ -49,6 +49,7 @@ class GatewayPipeline:
         self.evals = evals
         self.virtual_keys = virtual_keys
         self.config = config
+        self.cache_enabled = config.cache.enabled if config else True
         self.otlp = OTLPExporter()
 
     @staticmethod
@@ -96,14 +97,14 @@ class GatewayPipeline:
         tenant_id = auth_ctx.principal_id if auth_ctx else "default"
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
 
-        def _audit(event_type: str, outcome: str, subject: str, detail: str = "") -> None:
+        def _audit(event_type: str, outcome: str, detail: str = "") -> None:
             try:
                 record_audit_event(
                     db_path=self.budget.db_path,
                     principal_id=tenant_id,
                     event_type=event_type,
                     request_id=req_id,
-                    subject=subject,
+                    subject=tenant_id,
                     outcome=outcome,
                     detail=detail,
                 )
@@ -137,6 +138,7 @@ class GatewayPipeline:
                 evals=self.evals,
                 protocol=protocol,
                 t_perf_start=t_perf_start,
+                principal_id=tenant_id,
             )
         )
         if err_resp:
@@ -148,7 +150,9 @@ class GatewayPipeline:
         no_cache_hdr = request.headers.get("X-No-Cache") or ("true" if bypass_cache else None)
         cache_ctrl = request.headers.get("Cache-Control")
 
-        if not stream and not (tools and len(tools) > 0):
+        cache_eligible = not (stream or tools or pii_mapping or secret_mapping)
+        if cache_eligible and self.cache_enabled:
+            _, internal_model, _ = self.router.resolve_model(model, masked_messages)
             cached_result = self.cache.lookup(
                 messages=masked_messages,
                 model=model,
@@ -163,7 +167,7 @@ class GatewayPipeline:
                 from sentinelgate.services.pipeline_helpers import build_cache_hit_response
 
                 cached_resp, sim_score = cached_result
-                _audit("cache.hit", "success", tenant_id, f"similarity={sim_score}")
+                _audit("cache.hit", "success", f"similarity={sim_score}")
                 return build_cache_hit_response(
                     cached_resp=cached_resp,
                     t_perf_start=t_perf_start,
@@ -171,6 +175,8 @@ class GatewayPipeline:
                     secret_mapping=secret_mapping,
                     req_id=req_id,
                     model=model,
+                    metric_model="auto" if model == "auto" else internal_model,
+                    principal_id=tenant_id,
                     trace_ctx=trace_ctx,
                     scrubbed_count=scrubbed_count,
                     rate_limit_headers=rate_limit_headers,
@@ -187,7 +193,9 @@ class GatewayPipeline:
         is_budget_ok, current_spent, daily_limit = self.budget.check_budget()
         if not is_budget_ok:
             budget_err = f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
-            _audit("budget.exceeded", "denied", tenant_id, budget_err)
+            _audit("budget.exceeded", "denied", "daily_budget_limit")
+            if auth_ctx and not auth_ctx.is_admin:
+                budget_err = "Daily Budget Limit Exceeded"
             if protocol == "anthropic":
                 return JSONResponse(
                     status_code=429,
@@ -210,8 +218,6 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 5 & 6: ROUTING / HEDGING & PROVIDER EXECUTION
         # ---------------------------------------------------------------------
-        provider, internal_model, _ = self.router.resolve_model(model, masked_messages)
-
         request_payload: Dict[str, Any] = {
             "model": model,
             "messages": masked_messages,
@@ -271,15 +277,15 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 7: AGENT TOOL FIREWALL (Pre-Execution Inspection)
         # ---------------------------------------------------------------------
-        is_safe, threat, detail, sanitized = AgentToolGuard.inspect_response(response_json)
+        is_safe, threat, _, sanitized = AgentToolGuard.inspect_response(response_json)
         if not is_safe:
             tool_blocked = True
-            tool_detail = detail
+            tool_detail = threat or "tool_blocked"
             response_json = sanitized
-            _audit("security.block", "denied", tenant_id, f"{threat}: {detail}")
+            _audit("security.block", "denied", "tool_blocked")
             if self.evals:
                 self.evals.log_guardrail_event(
-                    req_id, "AGENT_TOOL_BLOCKED", f"{threat}: {detail}", blocked=True
+                    req_id, "AGENT_TOOL_BLOCKED", "", blocked=True, principal_id=tenant_id
                 )
 
         # ---------------------------------------------------------------------
@@ -297,7 +303,7 @@ class GatewayPipeline:
         in_tok = usage.get("prompt_tokens", estimated_prompt_tokens)
         out_tok = usage.get("completion_tokens", 10)
 
-        if not tool_blocked and not tools:
+        if not tool_blocked and cache_eligible and self.cache_enabled:
             self.cache.store(
                 messages=masked_messages,
                 model=model,
@@ -353,7 +359,7 @@ class GatewayPipeline:
         if self.evals:
             self.evals.log_request(
                 request_id=req_id,
-                model=model,
+                model="auto" if model == "auto" else chosen_m,
                 provider=chosen_p,
                 latency_ms=lat_ms,
                 cache_hit=False,
@@ -362,7 +368,7 @@ class GatewayPipeline:
                 cost_usd=cost_usd,
                 cost_saved_usd=auto_saved_usd,
                 status="BLOCKED" if tool_blocked else "UPSTREAM",
-                prompt_snippet=user_prompt[:250],
+                principal_id=tenant_id,
             )
 
         if protocol == "anthropic":

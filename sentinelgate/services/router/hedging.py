@@ -68,7 +68,7 @@ async def execute_hedged_request(
             first_success = (res, p, m)
             break
         except Exception as e:
-            logger.warning(f"Task in hedged race failed: {e}")
+            logger.warning("Task in hedged race failed (%s)", type(e).__name__)
             last_exc = e
 
     # Cancel any pending uncompleted tasks immediately

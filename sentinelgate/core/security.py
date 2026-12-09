@@ -91,14 +91,14 @@ ROUTE_ROLES: dict[tuple[str, str], Role] = {
     ("POST", "/api/replay"): "admin",
     ("POST", "/api/benchmark/run"): "admin",
     ("GET", "/api/traces/otel"): "admin",
-    ("GET", "/api/export/traces.jsonl"): "admin",
-    ("GET", "/api/export/traces.csv"): "admin",
-    ("GET", "/api/guardrails/audit"): "admin",
-    ("GET", "/api/audit/events"): "admin",
-    ("GET", "/api/analytics/summary"): "admin",
+    ("GET", "/api/export/traces.jsonl"): "tenant",
+    ("GET", "/api/export/traces.csv"): "tenant",
+    ("GET", "/api/guardrails/audit"): "tenant",
+    ("GET", "/api/audit/events"): "tenant",
+    ("GET", "/api/analytics/summary"): "tenant",
     ("GET", "/api/analytics/keys"): "admin",
-    ("GET", "/api/analytics/models"): "admin",
-    ("GET", "/api/analytics/latency"): "admin",
+    ("GET", "/api/analytics/models"): "tenant",
+    ("GET", "/api/analytics/latency"): "tenant",
     ("GET", "/api/analytics/budget"): "admin",
     ("GET", "/api/tiers/catalog"): "admin",
     ("GET", "/api/tiers/assignments"): "admin",
@@ -107,7 +107,11 @@ ROUTE_ROLES: dict[tuple[str, str], Role] = {
 
 
 def valid_admin_token(token: str) -> bool:
-    return bool(re.fullmatch(r"[A-Za-z0-9_-]{32,}", token)) and len(set(token)) >= 12
+    return (
+        bool(re.fullmatch(r"[A-Za-z0-9_-]{32,}", token))
+        and len(set(token)) >= 12
+        and not token.lower().startswith(("change-me", "changeme", "replace-me", "your-"))
+    )
 
 
 def parse_bearer_token(authorization_header: Optional[str]) -> Optional[str]:
@@ -316,23 +320,42 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
         response.headers["Server"] = f"SentinelGate/{__version__}"
+        if getattr(request.state, "auth_context", None):
+            response.headers["Cache-Control"] = "no-store"
         return response
 
 
 class LogSanitizationFilter(logging.Filter):
-    """Prevents API keys, authorization tokens, and credentials from ever appearing in logs."""
+    """Redact credential-shaped values in formatted log messages."""
 
     PATTERNS = [
+        re.compile(r"[?&](?:api[_-]?key|key|token|access_token)=[^&\s]*", re.IGNORECASE),
         re.compile(r"Bearer\s+[A-Za-z0-9_\-\.]+", re.IGNORECASE),
         re.compile(r"sg-live-[A-Za-z0-9_\-]+", re.IGNORECASE),
         re.compile(r"sk-[A-Za-z0-9_\-]+", re.IGNORECASE),
         re.compile(r"x-api-key['\":\s]+[A-Za-z0-9_\-]+", re.IGNORECASE),
     ]
 
+    def _sanitize(self, message: str) -> str:
+        for pattern in self.PATTERNS:
+            message = pattern.sub("[REDACTED_CREDENTIAL]", message)
+        return message
+
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str):
-            for pattern in self.PATTERNS:
-                record.msg = pattern.sub("[REDACTED_CREDENTIAL]", record.msg)
+        if (
+            record.name == "uvicorn.access"
+            and isinstance(record.args, tuple)
+            and len(record.args) == 5
+        ):
+            address, method, path, version, status = record.args
+            record.args = (address, method, self._sanitize(str(path)), version, status)
+            return True
+
+        original = record.getMessage()
+        sanitized = self._sanitize(original)
+        if sanitized != original:
+            record.msg = sanitized
+            record.args = ()
         return True
 
 

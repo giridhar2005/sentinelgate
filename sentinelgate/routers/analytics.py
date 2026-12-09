@@ -28,6 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from sentinelgate.core.security import reporting_scope
 from sentinelgate.services.tiers import TIER_ORDER, TIERS, TierManager
 
 router = APIRouter(tags=["Analytics & Tier Management"])
@@ -39,17 +40,7 @@ router = APIRouter(tags=["Analytics & Tier Management"])
 
 
 def _db(request: Request) -> str:
-    """Resolve the active SQLite database path from app state."""
-    explicit = getattr(request.app.state, "db_path", None)
-    if explicit:
-        return str(explicit)
-    evals = getattr(request.app.state, "evals", None)
-    if evals is not None and getattr(evals, "db_path", None):
-        return str(evals.db_path)
-    vkm = getattr(request.app.state, "virtual_keys", None)
-    if vkm is not None and getattr(vkm, "db_path", None):
-        return str(vkm.db_path)
-    return "sentinelgate.db"
+    return str(request.app.state.db_path)
 
 
 def _flush_telemetry(request: Request) -> None:
@@ -79,7 +70,8 @@ def _percentile(sorted_vals: List[float], p: float) -> float:
 
 @router.get("/api/analytics/summary")
 async def analytics_summary(request: Request) -> JSONResponse:
-    """Gateway-wide stats for the last 24 hours."""
+    """Stats for the caller’s reporting scope over the last 24 hours."""
+    scope = reporting_scope(request)
     _flush_telemetry(request)
     db_path = _db(request)
     since = time.time() - 86_400
@@ -97,13 +89,14 @@ async def analytics_summary(request: Request) -> JSONResponse:
                 COALESCE(SUM(CASE WHEN cache_hit = 1 THEN 1 ELSE 0 END), 0)             AS cache_hits,
                 COALESCE(SUM(CASE WHEN UPPER(status) = 'ERROR' THEN 1 ELSE 0 END), 0)   AS errors
             FROM request_metrics
-            WHERE timestamp >= ?
+            WHERE timestamp >= ? AND (? IS NULL OR principal_id = ?)
             """,
-            (since,),
+            (since, *scope),
         ).fetchone()
 
         active_keys = conn.execute(
-            "SELECT COUNT(*) FROM virtual_keys WHERE is_active = 1"
+            "SELECT COUNT(*) FROM virtual_keys WHERE is_active = 1 AND (? IS NULL OR principal_id = ?)",
+            scope,
         ).fetchone()[0]
 
         blocked = conn.execute(
@@ -117,9 +110,9 @@ async def analytics_summary(request: Request) -> JSONResponse:
                 'budget.exceeded',
                 'security.block'
             )
-            AND timestamp >= ?
+            AND timestamp >= ? AND (? IS NULL OR principal_id = ?)
             """,
-            (since,),
+            (since, *scope),
         ).fetchone()[0]
 
     d = dict(row) if row else {}
@@ -204,6 +197,7 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
 @router.get("/api/analytics/models")
 async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse:
     """Per-model usage and latency over the last N hours."""
+    scope = reporting_scope(request)
     _flush_telemetry(request)
     hours = _clamp_hours(hours)
     db_path = _db(request)
@@ -225,11 +219,11 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
                 COALESCE(SUM(CASE WHEN cache_hit = 1 THEN 1 ELSE 0 END), 0)         AS cache_hits,
                 COALESCE(SUM(CASE WHEN UPPER(status) = 'ERROR' THEN 1 ELSE 0 END), 0) AS errors
             FROM request_metrics
-            WHERE timestamp >= ?
+            WHERE timestamp >= ? AND (? IS NULL OR principal_id = ?)
             GROUP BY model, provider
             ORDER BY requests DESC
             """,
-            (since,),
+            (since, *scope),
         ).fetchall()
     return JSONResponse(
         {
@@ -255,14 +249,15 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
 @router.get("/api/analytics/latency")
 async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
     """Latency histogram and percentiles (p50 / p95 / p99) over the last N hours."""
+    scope = reporting_scope(request)
     _flush_telemetry(request)
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
     with sqlite3.connect(db_path, timeout=10.0) as conn:
         raw = conn.execute(
-            "SELECT latency_ms FROM request_metrics WHERE timestamp >= ? AND latency_ms IS NOT NULL ORDER BY latency_ms",
-            (since,),
+            "SELECT latency_ms FROM request_metrics WHERE timestamp >= ? AND (? IS NULL OR principal_id = ?) AND latency_ms IS NOT NULL ORDER BY latency_ms",
+            (since, *scope),
         ).fetchall()
     vals = sorted(float(r[0]) for r in raw if r[0] is not None)
     buckets = [0, 50, 100, 200, 500, 1000, 2000, 5000]
@@ -386,12 +381,17 @@ async def assign_tier(
     """Assign or upgrade a virtual key to a named tier."""
     db_path = _db(request)
     tm = getattr(request.app.state, "tiers", None) or TierManager(db_path)
+    with sqlite3.connect(db_path, timeout=10.0) as conn:
+        target = conn.execute(
+            "SELECT principal_id FROM virtual_keys WHERE key_hash = ?", (body.key_hash,)
+        ).fetchone()
+    if not target:
+        raise HTTPException(status_code=404, detail="Virtual key not found.")
     try:
         result = tm.assign_tier(
             key_hash=body.key_hash,
             tier_name=body.tier,
-            assigned_by=body.assigned_by or "admin",
-            notes=body.notes,
+            assigned_by=request.state.auth_context.principal_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -402,7 +402,8 @@ async def assign_tier(
         record_audit_event(
             db_path=db_path,
             event_type="tier.assigned",
-            subject=body.key_hash[:12],
+            principal_id=target[0],
+            subject=target[0] or "",
             action="assign_tier",
             outcome="success",
             detail=f"tier={result['tier']}",

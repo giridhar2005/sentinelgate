@@ -28,7 +28,7 @@ export const ConnectModal: React.FC<ConnectModalProps> = ({
 http://localhost:8000/v1
 
 // 3. Set OpenAI API Key:
-sg-local-dev
+demo
 
 // 4. In .cursorrules or prompt, use model="auto" for automatic cost-routing!`,
     },
@@ -37,7 +37,7 @@ sg-local-dev
       filename: "Terminal Environment Variables",
       code: `# Point any AI coding assistant to SentinelGate localhost gateway
 export OPENAI_API_BASE="http://localhost:8000/v1"
-export OPENAI_API_KEY="sg-local"
+export OPENAI_API_KEY="demo"
 
 # Now run aider or any LLM tool:
 aider --model auto`,
@@ -50,7 +50,7 @@ aider --model auto`,
 # Zero code modifications besides pointing base_url to SentinelGate
 client = OpenAI(
     base_url="http://localhost:8000/v1",
-    api_key="sg-local",
+    api_key="demo",
 )
 
 response = client.chat.completions.create(
@@ -67,7 +67,7 @@ print(response.choices[0].message.content)`,
 
 const openai = new OpenAI({
   baseURL: "http://localhost:8000/v1",
-  apiKey: "sg-local",
+  apiKey: "demo",
 });
 
 async function main() {
@@ -86,7 +86,7 @@ main();`,
       filename: "curl",
       code: `curl -X POST http://localhost:8000/v1/chat/completions \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer sg-local" \\
+  -H "Authorization: Bearer demo" \\
   -d '{
     "model": "auto",
     "messages": [{"role": "user", "content": "Ping gateway"}],
@@ -142,6 +142,7 @@ main();`,
 
         {/* Snippet Body */}
         <div className="p-4 space-y-3">
+          <p className="text-zinc-400">Use demo on a local demo listener. For production, use your virtual key and gateway URL.</p>
           <div className="flex items-center justify-between text-zinc-400">
             <span>{current.filename}</span>
             <button

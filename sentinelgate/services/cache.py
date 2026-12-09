@@ -1,15 +1,23 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
 import sqlite3
+import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 
+from sentinelgate.core.database import init_cache_schema
+
 logger = logging.getLogger("sentinelgate.cache")
+
+_MAX_MEMORY_ENTRIES = 1024
+_MAX_MEMORY_RESPONSE_BYTES = 64 * 1024
+_MAX_MEMORY_MODEL_CHARS = 1024
 
 
 class SemanticCache:
@@ -24,6 +32,8 @@ class SemanticCache:
         similarity_threshold: float = 0.92,
         default_ttl: int = 3600,
         exact_match_fallback: bool = True,
+        *,
+        memory_only: bool = False,
     ):
         self.db_path = db_path
         self.similarity_threshold = similarity_threshold
@@ -32,6 +42,21 @@ class SemanticCache:
         self.embedding_model: Optional[Any] = None
         self.model_status: str = "uninitialized"
         self._init_embedder()
+        self._memory: Optional[sqlite3.Connection] = None
+        self._lock = threading.Lock()
+        if memory_only:
+            self._memory = sqlite3.connect(":memory:", check_same_thread=False)
+            self._memory.execute("PRAGMA temp_store=MEMORY")
+            init_cache_schema(self._memory)
+
+    @contextlib.contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        if self._memory is not None:
+            with self._lock, self._memory:
+                yield self._memory
+        else:
+            with contextlib.closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
+                yield conn
 
     def _init_embedder(self) -> None:
         try:
@@ -64,7 +89,7 @@ class SemanticCache:
                 norm = np.linalg.norm(vec)
                 return vec / norm if norm > 0 else vec
             except Exception as e:
-                logger.error(f"FastEmbed inference error: {e}")
+                logger.error("FastEmbed inference failed (%s)", type(e).__name__)
 
         # Deterministic vector hash fallback
         vec = np.zeros(384, dtype=np.float32)
@@ -154,7 +179,7 @@ class SemanticCache:
 
         now = time.time()
 
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             # 1. Exact hash fast-path with multi-tenant isolation
             row = conn.execute(
@@ -256,6 +281,15 @@ class SemanticCache:
             temperature=temperature,
         )
 
+        resp_clean = dict(response)
+        resp_clean.pop("sentinel_cache_hit", None)
+        resp_clean.pop("sentinel_similarity", None)
+        serialized = json.dumps(resp_clean)
+        if self._memory is not None and (
+            len(serialized) > _MAX_MEMORY_RESPONSE_BYTES or len(model) > _MAX_MEMORY_MODEL_CHARS
+        ):
+            return False
+
         vec = (
             self._get_embedding(prompt_str)
             if self.is_semantic_enabled
@@ -265,11 +299,15 @@ class SemanticCache:
         ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
         expires_at = now + ttl
 
-        resp_clean = dict(response)
-        resp_clean.pop("sentinel_cache_hit", None)
-        resp_clean.pop("sentinel_similarity", None)
-
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with self._connect() as conn:
+            if self._memory is not None:
+                conn.execute("DELETE FROM semantic_cache WHERE expires_at <= ?", (now,))
+                conn.execute(
+                    """DELETE FROM semantic_cache WHERE id IN (
+                        SELECT id FROM semantic_cache ORDER BY id DESC LIMIT -1 OFFSET ?
+                    )""",
+                    (_MAX_MEMORY_ENTRIES - 1,),
+                )
             conn.execute(
                 """
                 INSERT INTO semantic_cache (
@@ -285,9 +323,9 @@ class SemanticCache:
                     tools_hash,
                     rounded_temp,
                     prompt_hash,
-                    prompt_str[:1000],
+                    "",
                     vec.tobytes(),
-                    json.dumps(resp_clean),
+                    serialized,
                     prompt_tokens,
                     completion_tokens,
                     now,

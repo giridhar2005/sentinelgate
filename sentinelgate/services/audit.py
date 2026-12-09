@@ -1,19 +1,25 @@
 from __future__ import annotations
 
 import logging
-import os
+import re
 import sqlite3
 import time
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger("sentinelgate.audit")
 
-DEFAULT_AUDIT_DB_PATH = "sentinelgate.db"
-
-
-def resolve_audit_db_path() -> str:
-    """Resolve the SQLite DB path used for the decision audit trail."""
-    return os.getenv("SENTINELGATE_DB") or DEFAULT_AUDIT_DB_PATH
+_DECISION_CODES = {
+    "missing_token",
+    "invalid_token",
+    "admin_required",
+    "virtual_key",
+    "administrator",
+    "rate_limit",
+    "daily_budget_limit",
+    "tool_blocked",
+}
+_NUMERIC_SIMILARITY = re.compile(r"similarity=-?[01](?:\.[0-9]{1,18})?")
+_TIER_NAME = re.compile(r"tier=(?:FREE|STARTER|PRO|ENTERPRISE)")
 
 
 def record_audit_event(
@@ -26,15 +32,20 @@ def record_audit_event(
     detail: str = "",
     principal_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Persist one structured decision-audit event. Best-effort: never raises."""
+    """Persist decision metadata without free-form detail or a caller-supplied subject."""
+    permitted = (
+        detail in _DECISION_CODES
+        or (event_type == "cache.hit" and _NUMERIC_SIMILARITY.fullmatch(detail))
+        or (event_type == "tier.assigned" and _TIER_NAME.fullmatch(detail))
+    )
     payload: Dict[str, Any] = {
         "timestamp": time.time(),
         "event_type": event_type,
         "request_id": request_id,
-        "subject": subject,
+        "subject": principal_id or "",
         "action": action,
         "outcome": outcome,
-        "detail": detail,
+        "detail": detail if permitted else "",
         "principal_id": principal_id,
     }
     conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)

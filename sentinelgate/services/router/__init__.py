@@ -6,10 +6,9 @@ from collections.abc import AsyncGenerator
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import httpx
-import yaml
 
 from sentinelgate.core.circuit import ProviderCircuitBreaker
-from sentinelgate.core.config import AppConfig, expand_env_vars
+from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.services.router.failover import execute_failover_loop, stream_response_lines
 from sentinelgate.services.router.hedging import execute_hedged_request as _execute_hedged
 from sentinelgate.services.router.providers.anthropic import (
@@ -41,9 +40,9 @@ class ProviderRouter:
     with round-robin key rotation, automatic failover, and speculative latency hedging.
     """
 
-    def __init__(self, config_path: str = "config.yaml"):
+    def __init__(self, config_path: str = "config.yaml", *, config: Optional[AppConfig] = None):
         self.config_path = config_path
-        self.config: AppConfig = self._load_config()
+        self.config = config if config is not None else load_config(config_path)
         self.providers: Dict[str, Any] = self.config.providers
         self.key_indices: Dict[str, int] = {p: 0 for p in self.providers}
         self.circuit_breaker = ProviderCircuitBreaker(failure_threshold=2, cooldown_seconds=30.0)
@@ -160,22 +159,6 @@ class ProviderRouter:
         logger.info(
             f"Chaos fault injection: enabled={enabled}, target={target_provider}, status_code={status_code}"
         )
-
-    def _load_config(self) -> AppConfig:
-        path = os.getenv("SENTINELGATE_CONFIG", self.config_path)
-        if not os.path.exists(path):
-            if path == "config.yaml" and os.path.exists("config.example.yaml"):
-                path = "config.example.yaml"
-            else:
-                return AppConfig()
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                raw = yaml.safe_load(f) or {}
-            expanded = expand_env_vars(raw)
-            return AppConfig.model_validate(expanded)
-        except Exception as e:
-            logger.warning(f"Failed to parse config: {e}. Using defaults.")
-            return AppConfig()
 
     async def get_client(self) -> httpx.AsyncClient:
         if self.client is None or self.client.is_closed:

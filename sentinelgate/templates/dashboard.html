@@ -797,9 +797,9 @@
             </div>
           </div>
           <div>
-            <div class="text-[11px] text-zinc-400 font-mono mb-1">API Key:</div>
+            <div class="text-[11px] text-zinc-400 font-mono mb-1">API key for local demo. Use your virtual key in production.</div>
             <div class="flex items-center justify-between p-2.5 rounded bg-canvas border border-hairline font-mono text-zinc-200">
-              <span id="code-cursor-key">sk-sentinelgate-local</span>
+              <span id="code-cursor-key">demo</span>
               <button onclick="copySnippet('code-cursor-key', this)" class="text-zinc-400 hover:text-white text-xs px-2 py-0.5 rounded bg-panelElevated border border-hairline">Copy</button>
             </div>
           </div>
@@ -811,7 +811,7 @@
         <p class="text-zinc-300">Export standard OpenAI environment variables to redirect any CLI tool, script, or agent through SentinelGate:</p>
         <div class="relative">
           <pre class="p-3 rounded bg-canvas border border-hairline font-mono text-zinc-200 whitespace-pre overflow-x-auto text-[11px]"><code id="code-terminal-snippet">export OPENAI_BASE_URL="http://localhost:8000/v1"
-export OPENAI_API_KEY="sk-sentinelgate-local"
+export OPENAI_API_KEY="demo"
 
 # Now run any tool (aider, llm, fabric, custom scripts)
 curl $OPENAI_BASE_URL/chat/completions \
@@ -830,7 +830,7 @@ curl $OPENAI_BASE_URL/chat/completions \
 
 client = OpenAI(
     base_url="http://localhost:8000/v1",
-    api_key="sk-sentinelgate-local"
+    api_key="demo"
 )
 
 # Use model="auto" to intelligently route queries and cut API bills
@@ -852,7 +852,7 @@ print(response.choices[0].message.content)</code></pre>
 
 const client = new OpenAI({
   baseURL: "http://localhost:8000/v1",
-  apiKey: "sk-sentinelgate-local",
+  apiKey: "demo",
 });
 
 const completion = await client.chat.completions.create({
@@ -1762,16 +1762,16 @@ console.log(completion.choices[0].message.content);</code></pre>
           ? `<span class="badge-hit px-2 py-0.5 rounded text-[10px] font-medium">ACTIVE</span>`
           : `<span class="badge-blocked px-2 py-0.5 rounded text-[10px] font-medium">REVOKED</span>`;
         
-        const actionBtn = isActive
+        const actionBtn = isActive && /^key_[a-f0-9]{32}$/.test(k.principal_id)
           ? `<button onclick="revokeKey('${k.principal_id}')" class="text-rose-400 hover:text-rose-300 text-xs">Revoke</button>`
           : `<span class="text-zinc-600">-</span>`;
 
         return `
           <tr class="hover:bg-panelElevated/40 transition">
             <td class="py-3 px-4 font-mono text-zinc-300">
-              <span>${k.key_prefix}</span>
+              <span data-key-prefix></span>
             </td>
-            <td class="py-3 px-4 text-white">${k.name}</td>
+            <td class="py-3 px-4 text-white" data-key-name></td>
             <td class="py-3 px-4 text-zinc-400">${k.rate_limit_rpm} rpm</td>
             <td class="py-3 px-4 text-zinc-400">$${(k.monthly_budget_usd || 100).toFixed(2)}/mo</td>
             <td class="py-3 px-4">${statusBadge}</td>
@@ -1781,6 +1781,10 @@ console.log(completion.choices[0].message.content);</code></pre>
           </tr>
         `;
       }).join("");
+      Array.from(tbody.rows).forEach((row, index) => {
+        row.querySelector("[data-key-prefix]").textContent = keys[index].key_prefix;
+        row.querySelector("[data-key-name]").textContent = keys[index].name;
+      });
     }
 
     async function handleCreateKey(e) {

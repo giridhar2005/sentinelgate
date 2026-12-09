@@ -89,8 +89,10 @@ class AsyncTelemetryPipeline:
         similarity_score: float = 0.0,
         timing_breakdown: Optional[Dict[str, float]] = None,
         response_snippet: str = "",
+        *,
+        principal_id: Optional[str] = None,
     ):
-        """Enqueue request metric in sub-microsecond in-memory time."""
+        """Enqueue operational metadata. Legacy snippet arguments are never stored."""
         payload = (
             "request",
             (
@@ -106,10 +108,11 @@ class AsyncTelemetryPipeline:
                 time.time(),
                 round(ttft_ms, 2),
                 status,
-                prompt_snippet[:300],
+                "",
                 round(similarity_score, 4),
                 json.dumps(timing_breakdown or {}),
-                response_snippet[:500],
+                "",
+                principal_id,
             ),
         )
         if self._running and self._worker_task and not self._worker_task.done():
@@ -124,12 +127,18 @@ class AsyncTelemetryPipeline:
         self._write_single_request(payload[1])
 
     def enqueue_guardrail(
-        self, request_id: str, event_type: str, threat_detail: str, blocked: bool
+        self,
+        request_id: str,
+        event_type: str,
+        threat_detail: str,
+        blocked: bool,
+        *,
+        principal_id: Optional[str] = None,
     ):
         """Enqueue guardrail audit event without blocking."""
         payload = (
             "guardrail",
-            (request_id, event_type, threat_detail[:500], 1 if blocked else 0, time.time()),
+            (request_id, event_type, "", 1 if blocked else 0, time.time(), principal_id),
         )
         if self._running and self._worker_task and not self._worker_task.done():
             try:
@@ -187,8 +196,8 @@ class AsyncTelemetryPipeline:
                         INSERT INTO request_metrics (
                             request_id, model, provider, latency_ms, cache_hit,
                             prompt_tokens, completion_tokens, cost_usd, cost_saved_usd, timestamp, ttft_ms,
-                            status, prompt_snippet, similarity_score, timing_breakdown, response_snippet
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            status, prompt_snippet, similarity_score, timing_breakdown, response_snippet, principal_id
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         req_rows,
                     )
@@ -197,8 +206,8 @@ class AsyncTelemetryPipeline:
                 if guard_rows:
                     conn.executemany(
                         """
-                        INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp)
-                        VALUES (?, ?, ?, ?, ?)
+                        INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp, principal_id)
+                        VALUES (?, ?, ?, ?, ?, ?)
                         """,
                         guard_rows,
                     )
@@ -241,8 +250,8 @@ class AsyncTelemetryPipeline:
                     INSERT INTO request_metrics (
                         request_id, model, provider, latency_ms, cache_hit,
                         prompt_tokens, completion_tokens, cost_usd, cost_saved_usd, timestamp, ttft_ms,
-                        status, prompt_snippet, similarity_score, timing_breakdown, response_snippet
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        status, prompt_snippet, similarity_score, timing_breakdown, response_snippet, principal_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     row,
                 )
@@ -255,8 +264,8 @@ class AsyncTelemetryPipeline:
             with sqlite3.connect(self.db_path, timeout=15.0) as conn:
                 conn.execute(
                     """
-                    INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp, principal_id)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     """,
                     row,
                 )

@@ -92,7 +92,7 @@ class VirtualKeyManager:
         clean = "".join(c for c in name.lower() if c.isalnum() or c in "-_")[:12] or "app"
         raw_key = f"sg-live-{clean}-{secrets.token_hex(16)}"
         key_hash = hash_virtual_key(raw_key)
-        key_prefix = raw_key[:12] + "..."
+        key_prefix = f"sg-live-{clean[:4]}..."
         principal_id = f"key_{secrets.token_hex(16)}"
         now = time.time()
         with sqlite3.connect(self.db_path, timeout=15.0) as conn:

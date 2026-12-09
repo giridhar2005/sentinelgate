@@ -10,6 +10,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
+from sentinelgate.core.security import reporting_scope
+
 logger = logging.getLogger("sentinelgate.dashboard")
 
 router = APIRouter(tags=["Observability & Dashboard"])
@@ -147,7 +149,7 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
         )
         cand_lat_ms = (time.perf_counter() - t0) * 1000.0
     except Exception as e:
-        logger.warning(f"Candidate model execution failed: {e}")
+        logger.warning("Candidate model execution failed (%s)", type(e).__name__)
         return JSONResponse(content={"error": "Candidate model execution failed."}, status_code=502)
 
     cand_text = cand_res.get("choices", [{}])[0].get("message", {}).get("content", "")
@@ -217,10 +219,10 @@ async def export_traces_jsonl(request: Request, limit: int = 500):
         rows = conn.execute(
             """
             SELECT request_id, model, provider, latency_ms, cost_usd, cost_saved_usd,
-                   prompt_snippet, response_snippet, timestamp, status
-            FROM request_metrics ORDER BY id DESC LIMIT ?
+                   '' AS prompt_snippet, '' AS response_snippet, timestamp, status
+            FROM request_metrics WHERE (? IS NULL OR principal_id = ?) ORDER BY id DESC LIMIT ?
             """,
-            (limit,),
+            (*reporting_scope(request), limit),
         ).fetchall()
 
     lines = []
@@ -262,10 +264,10 @@ async def export_traces_csv(request: Request, limit: int = 500):
         rows = conn.execute(
             """
             SELECT request_id, timestamp, model, provider, status, latency_ms,
-                   cost_usd, cost_saved_usd, prompt_tokens, completion_tokens, prompt_snippet
-            FROM request_metrics ORDER BY id DESC LIMIT ?
+                   cost_usd, cost_saved_usd, prompt_tokens, completion_tokens, '' AS prompt_snippet
+            FROM request_metrics WHERE (? IS NULL OR principal_id = ?) ORDER BY id DESC LIMIT ?
             """,
-            (limit,),
+            (*reporting_scope(request), limit),
         ).fetchall()
 
     output = io.StringIO()

@@ -10,10 +10,11 @@ import time
 import httpx
 import pytest
 import respx
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 
 from sentinelgate.core.database import init_db
+from sentinelgate.core.security import AuthContext
 from sentinelgate.routers.analytics import router
 from sentinelgate.services.tiers import TIER_ORDER, TIERS, TierManager
 
@@ -161,6 +162,10 @@ def test_tier_catalog_serialisable():
 # ---------------------------------------------------------------------------
 
 
+async def _set_test_admin(request: Request) -> None:
+    request.state.auth_context = AuthContext("admin", "admin")
+
+
 @pytest.fixture
 def analytics_client(tier_db):
     """Minimal FastAPI app with analytics router mounted and real schema seeded."""
@@ -241,7 +246,7 @@ def analytics_client(tier_db):
         )
         conn.commit()
 
-    app = FastAPI()
+    app = FastAPI(dependencies=[Depends(_set_test_admin)])
     app.include_router(router)
     app.state.db_path = tier_db
 
@@ -261,7 +266,7 @@ def test_analytics_summary(analytics_client):
 
 
 def test_analytics_summary_empty_db(tier_db):
-    app = FastAPI()
+    app = FastAPI(dependencies=[Depends(_set_test_admin)])
     app.include_router(router)
     app.state.db_path = tier_db
     client = TestClient(app)

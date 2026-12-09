@@ -13,6 +13,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from sentinelgate.core.security import reporting_scope
+
 logger = logging.getLogger("sentinelgate.dashboard_api")
 
 api_router = APIRouter(tags=["Observability & Dashboard APIs"])
@@ -105,49 +107,51 @@ async def run_live_benchmark(request: Request, body: Optional[BenchmarkRunReques
 
 @api_router.get("/api/guardrails/audit")
 async def get_guardrail_audit_logs(request: Request, limit: int = 50):
-    """Return live audit events for Agent Security Firewall and Guardrails."""
+    """Return guardrail outcomes in the caller’s reporting scope."""
+    scope = reporting_scope(request)
     evals = request.app.state.evals
     evals.pipeline._flush_sync_drain()
     with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
-            SELECT id, request_id, event_type, threat_detail, blocked, timestamp
+            SELECT id, request_id, event_type, '' AS threat_detail, blocked, timestamp
             FROM guardrail_events
+            WHERE (? IS NULL OR principal_id = ?)
             ORDER BY id DESC LIMIT ?
             """,
-            (limit,),
+            (*scope, max(1, min(limit, 1000))),
         ).fetchall()
-    return JSONResponse(content={"events": [dict(r) for r in rows]})
+    return JSONResponse(content={"events": _scoped_events(rows, scope[0])})
 
 
 @api_router.get("/api/audit/events")
 async def get_audit_events(request: Request, limit: int = 100, event_type: Optional[str] = None):
-    """Return the full decision audit trail (auth, cache, budget, security, model events)."""
+    """Return decision audit events in the caller’s reporting scope."""
+    scope = reporting_scope(request)
     evals = request.app.state.evals
     evals.pipeline._flush_sync_drain()
     with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
-        if event_type:
-            rows = conn.execute(
-                """
-                SELECT id, timestamp, event_type, request_id, subject, action, outcome, detail
-                FROM audit_events
-                WHERE event_type = ?
-                ORDER BY id DESC LIMIT ?
-                """,
-                (event_type, limit),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                """
-                SELECT id, timestamp, event_type, request_id, subject, action, outcome, detail
-                FROM audit_events
-                ORDER BY id DESC LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
-    return JSONResponse(content={"events": [dict(r) for r in rows]})
+        rows = conn.execute(
+            """
+            SELECT id, timestamp, event_type, request_id, COALESCE(principal_id, '') AS subject,
+                   action, outcome, CASE WHEN principal_id IS NULL THEN '' ELSE detail END AS detail
+            FROM audit_events
+            WHERE (? IS NULL OR principal_id = ?) AND (? IS NULL OR event_type = ?)
+            ORDER BY id DESC LIMIT ?
+            """,
+            (*scope, event_type, event_type, max(1, min(limit, 1000))),
+        ).fetchall()
+    return JSONResponse(content={"events": _scoped_events(rows, scope[0])})
+
+
+def _scoped_events(rows: list[sqlite3.Row], principal_id: Optional[str]) -> list[dict]:
+    events = [dict(row) for row in rows]
+    if principal_id is not None:
+        for event in events:
+            event.pop("id")
+    return events
 
 
 @api_router.get("/api/traces/otel")

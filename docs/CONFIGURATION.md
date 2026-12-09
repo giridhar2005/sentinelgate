@@ -2,6 +2,10 @@
 
 SentinelGate reads configuration from `config.yaml` at startup. If `config.yaml` is absent, it falls back to defaults defined in `config.example.yaml`.
 
+Production startup requires a securely generated `SENTINELGATE_ADMIN_TOKEN`.
+See [Authentication and authorization](AUTHENTICATION.md) for roles, credential
+headers, and the database upgrade steps.
+
 ---
 
 ## 1. Example Configuration
@@ -56,6 +60,7 @@ providers:
 - `enabled` (boolean): Enables or disables the in-process semantic cache.
 - `similarity_threshold` (float): Minimum cosine similarity ($0.0$ to $1.0$) between incoming prompt embedding and cached prompt embedding to trigger a cache hit (default: `0.85`).
 - `ttl_seconds` (integer): Time-to-live for cached responses in seconds (default: `86400` / 24 hours).
+- `db_path` (string): SQLite metadata path. `SENTINELGATE_DB` overrides this setting. The gateway's response cache stays in worker memory.
 - `embedding_model` (string): FastEmbed ONNX embedding model loaded locally on CPU (default: `BAAI/bge-small-en-v1.5`).
 
 ### `budget`

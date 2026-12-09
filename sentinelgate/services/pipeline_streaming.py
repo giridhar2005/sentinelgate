@@ -151,7 +151,7 @@ async def handle_streaming_pipeline(
             elif delta.get("content") and not is_tool_stream:
                 break
     except Exception as e:
-        logger.warning(f"Error during stream peeking: {e}")
+        logger.warning("Provider stream initialization failed (%s)", type(e).__name__)
 
     if is_tool_stream and accumulated_tool_calls:
         for idx, t_data in accumulated_tool_calls.items():

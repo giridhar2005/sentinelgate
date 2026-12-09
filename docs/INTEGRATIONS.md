@@ -77,6 +77,7 @@ print(response.choices[0].message.content)
 ### Python (Anthropic SDK)
 
 ```python
+import os
 import anthropic
 
 client = anthropic.Anthropic(

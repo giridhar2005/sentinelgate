@@ -9,6 +9,7 @@ import httpx
 import pytest
 import respx
 from starlette.testclient import TestClient
+from uvicorn.logging import AccessFormatter
 
 from sentinelgate.core.config import AppConfig
 from sentinelgate.core.security import ROUTE_ROLES, LogSanitizationFilter, reset_ip_failures
@@ -264,13 +265,31 @@ def test_keys_and_tokens_not_in_logs():
 
     test_logger.info(f"Connecting with Authorization: Bearer {secret_key}")
     test_logger.info(f"Upstream provider key configured: {secret_openai}")
+    test_logger.info("Request to %s", "https://example.test/?token=synthetic-query-secret")
 
     handler.flush()
     log_output = stream.getvalue()
 
     assert secret_key not in log_output
     assert secret_openai not in log_output
+    assert "synthetic-query-secret" not in log_output
     assert "[REDACTED_CREDENTIAL]" in log_output
+
+
+def test_uvicorn_access_log_redacts_legacy_query_credentials():
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1", "GET", "/dashboard?key=synthetic-query-secret", "1.1", 401),
+        None,
+    )
+    assert LogSanitizationFilter().filter(record)
+    message = AccessFormatter('%(client_addr)s "%(request_line)s" %(status_code)s').format(record)
+    assert "synthetic-query-secret" not in message
+    assert "GET /dashboard[REDACTED_CREDENTIAL] HTTP/1.1" in message
 
 
 @pytest.mark.parametrize("credential", ["sentinel-local", "admin-secret-token", "demo"])
@@ -294,13 +313,16 @@ def test_query_strings_do_not_authenticate(clean_client, query_name):
     )
 
 
-@pytest.mark.parametrize("credential", ["", "admin-secret-token", "x" * 48])
+@pytest.mark.parametrize(
+    "credential", ["", "admin-secret-token", "x" * 48, "change-me-to-a-secure-random-admin-token"]
+)
 def test_normal_startup_requires_configured_admin_token(monkeypatch, tmp_path, credential):
     monkeypatch.delenv("DEMO_MODE", raising=False)
     monkeypatch.setenv("SENTINELGATE_ADMIN_TOKEN", credential)
-    app = create_app(db_path=str(tmp_path / "startup.db"))
-    with pytest.raises(ValueError, match="SENTINELGATE_ADMIN_TOKEN"), TestClient(app):
-        pass
+    db_path = tmp_path / "startup.db"
+    with pytest.raises(ValueError, match="SENTINELGATE_ADMIN_TOKEN"):
+        create_app(db_path=str(db_path))
+    assert not db_path.exists()
 
 
 def test_demo_auth_only_on_a_direct_local_connection(monkeypatch, tmp_path):

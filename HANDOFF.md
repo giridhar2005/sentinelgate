@@ -6,7 +6,7 @@
 - Phase 1 implementation checkpoint: `c2e70ae`.
 - Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 - Hardening reference: `origin/hardening/production-readiness` at `631b1b3b1aea30091127e862a552817742ca14aa`.
-- Scope: Phase 1 only. No learned routing or dashboard redesign.
+- Scope: Phase 2A authentication, authorization, tenant isolation, and content persistence. Phase 1 results are preserved below.
 - Baseline verification: 287 Python tests passed with warm BGE, line coverage 87.91%. Cold offline run had one model-download-dependent failure. Ruff, formatting, and mypy passed. Wheel, frontend build, and mock HTTP smoke passed. `uv lock --check` reported package version drift. `pip-audit` reported 30 advisory records for the locked Python 3.12 filelock. A fresh frontend resolution reported a high Vite finding and a moderate esbuild finding.
 - Baseline comparison: `git diff HEAD...origin/hardening/production-readiness -- .github/workflows Dockerfile uv.lock`. Reuse the explicit interpreter selection, locked synchronization, pinned uv setup, and fail-fast frontend build. The hardening change to the lock only updates the project version. Its Docker build still uses unlocked npm, mutable bases, and an unversioned apt upgrade. Its Trivy gate ignores unfixed findings. The runtime hardening commits are outside Phase 1.
 - Local environment: macOS arm64, Node 24.23.0, npm 11.21.3, and uv 0.13.12 in the temporary verification environment. No local Docker-capable runtime was available.
@@ -46,7 +46,16 @@
 
 ## Phase 2A checkpoint 1 — route authorization and principal IDs
 
+- Implementation commit: `71b77dd`.
 - Started from clean `v2/foundation-audit` at `4ae8a5c`. Reviewed `631b1b3`; reused its removal of predictable authentication and fail-closed invalid configuration pattern. Added the full method/path policy, local-only explicit demo, and generated per-key principal IDs. Kept the existing key hashes and rate-limit references for compatibility. Authenticated management denial does not consume the inference quota.
 - Added deny-by-default policy coverage, query authentication rejection, startup and demo controls, and exact single-key revocation checks. Updated dashboard key actions to use IDs and show the bearer only when issued. Restricted MCP forwarding to the administrator proxy route.
 - Targeted Python 3.12 run of `test_phase1_auth.py test_virtual_keys.py test_dual_bucket_rate_limiter.py test_anthropic_messages.py test_cli.py test_audit_trail.py`: 166 passed. Ruff, mypy, `git diff --check`, and the existing frontend build passed.
 - Next action: move live cache content off disk, scope persisted metrics and reports to principals, migrate legacy content safely, and run privacy and cross-tenant tests.
+
+## Phase 2A checkpoint 2 — tenant reports and content privacy
+
+- Scoped analytics summaries, model and latency reports, decision and guardrail audit, and CSV/JSONL trace exports to the authenticated principal. Administrative accounts retain global views. The serving cache is isolated per principal and bounded in worker memory. Recognized secret or PII mappings bypass cache reuse. Request metrics, guardrail logs, decision audit, and shadow evaluations retain metadata in SQLite.
+- Reused the hardening branch's sensitive-cache bypass and deterministic SQLite connection cleanup in the migration path. Kept the existing routing, provider transports, cache similarity algorithm, and spend ledger. Documented header authentication, dashboard proxy requirements, deployment configuration, and upgrade steps in [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
+- Migrated supported hashed-key databases in a transaction. Preserved key validity, counters, tier assignments, and financial records. Historical rows without ownership stay administrator-only. The migration discards derived cache content and scrubs legacy content fields. Startup rejects plaintext-key schemas before committing any schema change.
+- Python 3.12 targeted command `python -m pytest -q tests/test_tenant_privacy.py tests/test_phase1_auth.py tests/test_dashboard_evals.py tests/test_tiers_analytics.py tests/test_async_telemetry.py` passed 186 tests in an isolated source copy. Ruff, mypy, `git diff --check`, and the locked frontend build passed.
+- Next action: run the full offline Python matrix and pinned ONNX integration tests against this checkpoint. Retain the archived verification and signed-off branch status here.

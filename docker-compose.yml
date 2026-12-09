@@ -9,6 +9,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - SENTINELGATE_ADMIN_TOKEN
       - SENTINELGATE_HOST=0.0.0.0
       - SENTINELGATE_PORT=8000
       - SENTINELGATE_LOG_LEVEL=INFO

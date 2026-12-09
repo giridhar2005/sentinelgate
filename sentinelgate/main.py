@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+from functools import cache as memoize
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -32,6 +33,8 @@ from sentinelgate.services.tiers import TierManager
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("sentinelgate")
 logger.addFilter(LogSanitizationFilter())
+for log_name in ("httpx", "uvicorn.access"):
+    logging.getLogger(log_name).addFilter(LogSanitizationFilter())
 
 
 def configure_logging(log_format: str = "text") -> None:
@@ -99,6 +102,10 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     config: AppConfig = load_config(cfg_file)
     demo_mode = os.getenv("DEMO_MODE", "").lower() == "true"
     check_demo_mode_constraints(config)
+    if not demo_mode and not valid_admin_token(config.server.admin_token):
+        raise ValueError(
+            "Configure a securely generated SENTINELGATE_ADMIN_TOKEN before starting SentinelGate."
+        )
     configure_logging(config.server.log_format)
     active_db: str = (
         db_path
@@ -110,12 +117,13 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     init_db(active_db)
 
     # Services
-    gateway_router = ProviderRouter(config_path=cfg_file)
+    gateway_router = ProviderRouter(config_path=cfg_file, config=config)
     cache = SemanticCache(
         db_path=active_db,
         similarity_threshold=config.cache.similarity_threshold,
         default_ttl=config.cache.ttl_seconds,
         exact_match_fallback=config.cache.exact_match_fallback,
+        memory_only=True,
     )
     evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
     budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
@@ -124,10 +132,6 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
-        if not demo_mode and not valid_admin_token(config.server.admin_token):
-            raise ValueError(
-                "Configure a securely generated SENTINELGATE_ADMIN_TOKEN before starting SentinelGate."
-            )
         logger.info("Initializing SentinelGate Gateway engine...")
         evals.pipeline.start()
         try:
@@ -136,7 +140,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
             app.state.discovery_info = discovery_info
             print_startup_banner(discovery_info, host=config.server.host, port=config.server.port)
         except Exception as e:
-            logger.warning(f"Provider auto-discovery error: {e}")
+            logger.warning("Provider auto-discovery failed (%s)", type(e).__name__)
         await gateway_router.get_client()
         yield
         logger.info("Gracefully terminating SentinelGate client pool and telemetry pipeline...")
@@ -262,4 +266,12 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     return app
 
 
-app = create_app()
+@memoize
+def _default_app() -> FastAPI:
+    return create_app()
+
+
+def __getattr__(name: str) -> FastAPI:
+    if name == "app":
+        return _default_app()
+    raise AttributeError(name)

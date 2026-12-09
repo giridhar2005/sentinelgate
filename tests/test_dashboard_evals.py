@@ -38,7 +38,9 @@ def test_golden_dataset_export(test_app):
     assert len(dataset) >= 1
     assert dataset[0]["score"] == 9
     assert dataset[0]["parity_win"] is True
-    assert "Explain Python GIL" in dataset[0]["input"]
+    assert all(
+        dataset[0][field] == "" for field in ("input", "reference", "candidate", "reasoning")
+    )
 
 
 def test_cache_warming_endpoint(test_app):
@@ -92,14 +94,15 @@ def test_export_traces_endpoints(test_app):
     jsonl_resp = client.get("/api/export/traces.jsonl?limit=5")
     assert jsonl_resp.status_code == 200
     assert "application/x-ndjson" in jsonl_resp.headers["content-type"]
-    assert "Test export prompt" in jsonl_resp.text
-    assert "Test export answer" in jsonl_resp.text
+    assert "req-exp-1" in jsonl_resp.text
+    assert "Test export prompt" not in jsonl_resp.text
+    assert "Test export answer" not in jsonl_resp.text
 
     csv_resp = client.get("/api/export/traces.csv?limit=5")
     assert csv_resp.status_code == 200
     assert "text/csv" in csv_resp.headers["content-type"]
     assert "req-exp-1" in csv_resp.text
-    assert "Test export prompt" in csv_resp.text
+    assert "Test export prompt" not in csv_resp.text
 
 
 def test_live_benchmark_and_otel_audit_endpoints(test_app):

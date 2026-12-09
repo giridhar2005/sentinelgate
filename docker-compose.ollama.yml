@@ -36,6 +36,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - SENTINELGATE_ADMIN_TOKEN
       - SENTINELGATE_CONFIG=/app/config.yaml
       - SENTINELGATE_DB=/app/data/sentinelgate.db
       - OLLAMA_HOST=http://ollama:11434

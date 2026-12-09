@@ -169,11 +169,12 @@ async def mcp_proxy(
 
     is_safe, threat_type, detail = AgentToolGuard.inspect_mcp_message(req)
     if not is_safe:
-        logger.warning(f"[AGENT FIREWALL] Intercepted dangerous MCP tool execution: {detail}")
+        logger.warning("Agent firewall blocked an MCP tool call")
         evals.log_guardrail_event(
             request_id=req_id,
             event_type="MCP_TOOL_BLOCKED",
-            threat_detail=detail or "Blocked by Agent Tool Guard",
+            threat_detail="",
+            principal_id=request.state.auth_context.principal_id,
             blocked=True,
         )
         return JSONResponse(
@@ -207,11 +208,12 @@ async def mcp_proxy(
             x_mcp_target, allowed_hosts=allowed_hosts_set
         )
         if not is_valid or not safe_target:
-            logger.warning(f"[AGENT FIREWALL] SSRF attempt blocked on X-MCP-Target: {err_msg}")
+            logger.warning("Agent firewall blocked an MCP target")
             evals.log_guardrail_event(
                 request_id=req_id,
                 event_type="MCP_SSRF_BLOCKED",
-                threat_detail=err_msg or "SSRF attempt blocked by Agent Tool Guard",
+                threat_detail="",
+                principal_id=request.state.auth_context.principal_id,
                 blocked=True,
             )
             return JSONResponse(
@@ -239,7 +241,7 @@ async def mcp_proxy(
                     headers={"X-Agent-Firewall-Blocked": "false"},
                 )
         except Exception as e:
-            logger.warning(f"Upstream MCP forward failed: {e}")
+            logger.warning("Upstream MCP forward failed (%s)", type(e).__name__)
             return JSONResponse(
                 content={
                     "jsonrpc": req.get("jsonrpc", "2.0"),
