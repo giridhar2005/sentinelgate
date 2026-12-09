@@ -94,6 +94,12 @@ disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 - `fallback_model` (string): Target model ID used for speculative hedging and provider failover.
 
 ### `guardrails`
+
+Chat, embeddings, and replay use the configured secret policy. A request may
+select a stricter `X-Secret-Action`; weaker values use the operator policy.
+OpenAI and Anthropic adapters accept text blocks and function tools. Binary
+and remotely hosted media require a separate validated serving path. Streaming
+responses are bounded and inspected before the gateway emits client events.
 - `secret_action` (string): Action taken when API keys, tokens, or credentials are found in requests/responses (`"redact"` to replace with placeholders or `"block"` to reject with HTTP 400).
 - `block_shell_commands` (boolean): Scans tool-call arguments for destructive shell commands (`rm -rf`, pipe-to-sh, reverse shells).
 - `block_sql_mutations` (boolean): Scans tool-call arguments for destructive SQL statements (`DROP TABLE`, `TRUNCATE`, unconstrained deletions).

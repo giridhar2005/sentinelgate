@@ -76,8 +76,16 @@
 
 ## Phase 2B checkpoint 1 — request bytes and MCP destination policy
 
+- Implementation commit `12b1dfc`.
 - Replaced the Content-Length-only middleware check with an ASGI counter that rejects over-limit received bodies before downstream processing. Existing declared-length rejection remains.
 - MCP forwarding uses configured full HTTPS endpoints with operator-pinned public IPs and TLS verification for the configured hostname. Inspection remains available without destinations, while forwarding cannot select an unconfigured URL. Added a response limit and disabled redirects and environment proxy settings.
 - Compared hardening `631b1b3`, including `a26ee92` for policy enforcement, `d9fb20e` and `86f7c83` for atomic spend, and `4060fd1` for hedge cleanup. MCP pinning and byte enforcement are new to this branch.
 - `python -m pytest -q tests/test_request_boundaries.py tests/test_agent_firewall.py tests/test_phase1_auth.py tests/test_tenant_privacy.py` passed 166 tests on locked Python 3.12 in a temporary source copy. The MCP test uses a mock transport and asserts the outbound IP, TLS hostname, credential isolation, and redirect rejection. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-boundary.log`.
 - Next action: normalize chat and embeddings inputs, run replay through the shared inference policy, then integrate transactional attempt accounting.
+
+## Phase 2B checkpoint 2 — inference and replay policy
+
+- Normalize text blocks and function tools for OpenAI and Anthropic, validate trace metadata, and reject private transport fields in request bodies. Operator secret policy applies to chat, embeddings, and replay. Requests may tighten the configured policy. Replay runs through the same pipeline and bypasses caching.
+- Reused the zero-temperature fix and operator policy controls from `a26ee92`, and the bounded stream validator and protocol framing from `e314ec9` and `cced7d9`. The validator holds response events until the bounded stream has passed inspection, including mixed text and tools. This increases time to first client event.
+- `python -m pytest -q -m 'not model_integration' tests/test_request_boundaries.py tests/test_phase2_pipeline.py tests/test_guardrails.py tests/test_universal_features.py tests/test_anthropic_messages.py tests/test_dashboard_evals.py tests/test_embeddings.py tests/test_otlp_tracing.py tests/test_phase5_integration.py` passed 58 tests with 2 model tests deselected on locked Python 3.12. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-policy.log`.
+- Next action: enforce atomic quota and per-attempt spend admission, then verify settlement, retry, and cancellation paths.

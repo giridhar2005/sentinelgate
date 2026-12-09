@@ -49,6 +49,7 @@ def test_secret_redactor_unit():
 def test_reversible_secret_redaction_endpoint(test_app, monkeypatch):
     client, app = test_app
     monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setattr(app.state.config.guardrails, "block_secrets", False)
 
     # Send prompt with secret in redact mode
     prompt_with_secret = (

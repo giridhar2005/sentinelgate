@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 from ipaddress import ip_address
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal
 
 import yaml
 from pydantic import AnyHttpUrl, BaseModel, Field, model_validator
@@ -31,7 +31,7 @@ class CacheConfig(BaseModel):
 class GuardrailsConfig(BaseModel):
     pii_masking: bool = True
     block_secrets: bool = False
-    secret_action: str = "redact"  # "redact" (default for safe daily usage), "block", or "off"
+    secret_action: Literal["redact", "block", "off"] = "redact"
     prompt_injection_block: bool = True
     max_repair_attempts: int = 1
     prompt_optimization: bool = True

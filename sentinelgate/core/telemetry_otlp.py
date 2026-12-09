@@ -47,8 +47,8 @@ class TraceContext:
     def from_header(cls, header_val: Optional[str] = None) -> TraceContext:
         """Parse incoming traceparent header or generate a new trace context."""
         if header_val:
-            m = W3C_TRACEPARENT_REGEX.match(header_val.strip())
-            if m:
+            m = W3C_TRACEPARENT_REGEX.fullmatch(header_val)
+            if m and int(m.group(1), 16) and int(m.group(2), 16):
                 incoming_trace_id = m.group(1)
                 incoming_parent_id = m.group(2)
                 flags = m.group(3)

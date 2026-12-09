@@ -1,18 +1,24 @@
 from __future__ import annotations
 
-import json
 import logging
 import time
 import uuid
+from re import fullmatch
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool, StrictInt
 
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
+from sentinelgate.services.pipeline_guardrails import (
+    effective_secret_action,
+    make_error_response,
+    run_inbound_guardrails,
+)
+from sentinelgate.services.request_policy import translate_anthropic
 
 logger = logging.getLogger("sentinelgate.v1")
 
@@ -30,11 +36,11 @@ class ChatCompletionRequest(BaseModel):
     model: str = "gpt-4o-mini"
     messages: List[Dict[str, Any]]
     temperature: Optional[float] = 0.7
-    max_tokens: Optional[int] = None
-    stream: Optional[bool] = False
+    max_tokens: Optional[StrictInt] = None
+    stream: Optional[StrictBool] = False
     tools: Optional[List[Dict[str, Any]]] = None
     tool_choice: Optional[Any] = None
-    hedge: Optional[bool] = False
+    hedge: Optional[StrictBool] = False
 
     model_config = {"extra": "allow"}
 
@@ -105,8 +111,8 @@ async def chat_completions(
         model=req.model,
         protocol="openai",
         tools=tools_dict,
-        temperature=req.temperature or 0.7,
-        max_tokens=req.max_tokens or 2048,
+        temperature=req.temperature if req.temperature is not None else 0.7,
+        max_tokens=req.max_tokens if req.max_tokens is not None else 2048,
         stream=bool(req.stream),
         bypass_cache=(x_no_cache is not None and x_no_cache.lower() in ("true", "1")),
         hedging_requested=(
@@ -122,8 +128,39 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
     req_id = f"emb-{uuid.uuid4().hex[:12]}"
     app_router = request.app.state.router
 
+    inputs = [req.input] if isinstance(req.input, str) else req.input
+    if (
+        not isinstance(inputs, list)
+        or not inputs
+        or not all(isinstance(item, str) for item in inputs)
+    ):
+        return make_openai_error(
+            "Embedding input must be text or a non-empty list of text.", status_code=400
+        )
+
+    config = request.app.state.config.guardrails.model_copy(
+        update={"context_compaction": False, "prompt_optimization": False}
+    )
     try:
-        emb_response = await app_router.execute_embeddings(model=req.model, inputs=req.input)
+        action = effective_secret_action(config, request.headers.get("X-Secret-Action"))
+    except ValueError:
+        return make_openai_error("Invalid secret policy.", status_code=400)
+    error, masked, _, _, _ = run_inbound_guardrails(
+        messages=[{"role": "user", "content": item} for item in inputs],
+        secret_action=action,
+        req_id=req_id,
+        evals=request.app.state.evals,
+        protocol="openai",
+        principal_id=request.state.auth_context.principal_id,
+        config=config,
+        structured={},
+    )
+    if error is not None:
+        return error
+    try:
+        emb_response = await app_router.execute_embeddings(
+            model=req.model, inputs=[item["content"] for item in masked]
+        )
         latency_ms = (time.time() - start_time) * 1000.0
         headers = {
             "X-Request-ID": req_id,
@@ -223,124 +260,29 @@ async def anthropic_messages(
     Translates Anthropic Messages requests to SentinelGate's internal router,
     enabling drop-in compatibility with Claude Code CLI and the Anthropic SDK.
     """
+    version = anthropic_version or "2023-06-01"
+    version = version if fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", version) else ""
     try:
         body = await request.json()
-    except Exception:
-        return JSONResponse(
-            status_code=400,
-            content={
-                "type": "error",
-                "error": {
-                    "type": "invalid_request_error",
-                    "message": "Malformed JSON request body.",
-                },
-            },
-        )
-
-    requested_model = body.get("model", "auto")
-    raw_messages = body.get("messages", [])
-    system_prompt = body.get("system", "")
-    max_tokens = body.get("max_tokens", 2048)
-    temperature = body.get("temperature", 0.7)
-    stream = body.get("stream", False)
-    anthropic_tools = body.get("tools", [])
-
-    openai_messages: List[Dict[str, Any]] = []
-    if system_prompt:
-        if isinstance(system_prompt, list):
-            sys_text = " ".join(b.get("text", "") for b in system_prompt if isinstance(b, dict))
-        else:
-            sys_text = str(system_prompt)
-        if sys_text.strip():
-            openai_messages.append({"role": "system", "content": sys_text.strip()})
-
-    for m in raw_messages:
-        role = m.get("role", "user")
-        content = m.get("content", "")
-        if isinstance(content, list):
-            text_parts = []
-            tool_calls = []
-            for b in content:
-                if not isinstance(b, dict):
-                    continue
-                b_type = b.get("type")
-                if b_type == "text":
-                    text_parts.append(b.get("text", ""))
-                elif b_type == "tool_use":
-                    tool_calls.append(
-                        {
-                            "id": b.get("id", f"call_{uuid.uuid4().hex[:8]}"),
-                            "type": "function",
-                            "function": {
-                                "name": b.get("name", ""),
-                                "arguments": json.dumps(b.get("input", {})),
-                            },
-                        }
-                    )
-                elif b_type == "tool_result":
-                    openai_messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": b.get("tool_use_id", ""),
-                            "content": (
-                                b.get("content", "")
-                                if isinstance(b.get("content"), str)
-                                else json.dumps(b.get("content"))
-                            ),
-                        }
-                    )
-            if role == "assistant":
-                asst_msg: Dict[str, Any] = {
-                    "role": "assistant",
-                    "content": " ".join(text_parts) if text_parts else None,
-                }
-                if tool_calls:
-                    asst_msg["tool_calls"] = tool_calls
-                openai_messages.append(asst_msg)
-            elif role == "user" and text_parts:
-                openai_messages.append({"role": "user", "content": " ".join(text_parts)})
-        else:
-            openai_messages.append({"role": role, "content": str(content)})
-
-    if not openai_messages:
-        return JSONResponse(
-            status_code=400,
-            content={
-                "type": "error",
-                "error": {
-                    "type": "invalid_request_error",
-                    "message": "Request must contain at least one message.",
-                },
-            },
-        )
-
-    openai_tools = None
-    if anthropic_tools:
-        openai_tools = []
-        for t in anthropic_tools:
-            openai_tools.append(
-                {
-                    "type": "function",
-                    "function": {
-                        "name": t.get("name", ""),
-                        "description": t.get("description", ""),
-                        "parameters": t.get("input_schema", {}),
-                    },
-                }
-            )
+        messages, tools, options = translate_anthropic(body)
+        stream = body.get("stream", False)
+        if not version or type(stream) is not bool:
+            raise ValueError("Invalid stream option or protocol version.")
+    except (ValueError, TypeError, RecursionError):
+        return make_error_response("anthropic", "Invalid Anthropic request or transport metadata.")
 
     pipeline = _get_pipeline(request)
     resp = await pipeline.execute_chat(
         request=request,
-        messages=openai_messages,
-        model=requested_model,
+        messages=messages,
+        model=body.get("model", "auto"),
         protocol="anthropic",
-        system_prompt=system_prompt if isinstance(system_prompt, str) else "",
-        tools=openai_tools,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        stream=bool(stream),
+        tools=tools,
+        temperature=body.get("temperature", 0.7),
+        max_tokens=body.get("max_tokens", 2048),
+        stream=stream,
+        extra_payload=options,
     )
     if isinstance(resp, (JSONResponse, StreamingResponse)):
-        resp.headers["anthropic-version"] = anthropic_version or "2023-06-01"
+        resp.headers["anthropic-version"] = version
     return resp

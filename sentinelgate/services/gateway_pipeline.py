@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 import uuid
 from typing import Any, AsyncGenerator, Dict, List, Optional, cast
@@ -8,7 +9,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional, cast
 from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from sentinelgate.core.config import AppConfig
+from sentinelgate.core.config import AppConfig, GuardrailsConfig
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
@@ -19,6 +20,17 @@ from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
     PIIGuardrail,
     SecretRedactor,
+)
+from sentinelgate.services.pipeline_guardrails import (
+    effective_secret_action,
+    make_error_response,
+    run_inbound_guardrails,
+)
+from sentinelgate.services.request_policy import (
+    normalize_messages,
+    normalize_options,
+    normalize_tools,
+    positive_int,
 )
 from sentinelgate.services.router import ProviderRouter
 
@@ -111,24 +123,28 @@ class GatewayPipeline:
             except Exception:
                 logger.warning("Failed to persist audit event: %s", event_type, exc_info=True)
 
+        guard_cfg = self.config.guardrails if self.config else GuardrailsConfig()
+        try:
+            if not isinstance(model, str) or not model or len(model) > 256:
+                raise ValueError("Invalid model identifier.")
+            if (
+                type(temperature) not in (int, float)
+                or not math.isfinite(temperature)
+                or not 0 <= temperature <= 2
+            ):
+                raise ValueError("Invalid temperature.")
+            positive_int(max_tokens)
+            messages = normalize_messages(messages)
+            tools = normalize_tools(tools)
+            options = normalize_options(extra_payload, tools)
+            secret_action = effective_secret_action(
+                guard_cfg, request.headers.get("X-Secret-Action")
+            )
+        except (ValueError, TypeError, RecursionError):
+            return make_error_response(protocol, "Invalid inference request or transport metadata.")
         user_prompt = self.extract_user_prompt(messages)
         full_system_prompt = self.extract_system_prompt(messages, system_prompt)
-
-        # ---------------------------------------------------------------------
-        # STAGE 2: GUARDRAILS (Secrets & Prompt Injection Inspection)
-        # ---------------------------------------------------------------------
-        guard_cfg = getattr(self.config, "guardrails", None)
-        configured_action = getattr(guard_cfg, "secret_action", "redact") if guard_cfg else "redact"
-        if (
-            guard_cfg
-            and getattr(guard_cfg, "block_secrets", False)
-            and "secret_action" not in guard_cfg.model_fields_set
-        ):
-            configured_action = "block"
-        secret_action = request.headers.get("X-Secret-Action", configured_action).lower()
-
-        secret_mapping: Dict[str, str] = {}
-        from sentinelgate.services.pipeline_guardrails import run_inbound_guardrails
+        structured: Dict[str, Any] = {"tools": tools, "options": options}
 
         err_resp, masked_messages, secret_mapping, pii_mapping, scrubbed_count = (
             run_inbound_guardrails(
@@ -137,12 +153,14 @@ class GatewayPipeline:
                 req_id=req_id,
                 evals=self.evals,
                 protocol=protocol,
-                t_perf_start=t_perf_start,
                 principal_id=tenant_id,
+                config=guard_cfg,
+                structured=structured,
             )
         )
         if err_resp:
             return err_resp
+        tools, options = structured["tools"], structured["options"]
 
         # ---------------------------------------------------------------------
         # STAGE 3: SEMANTIC CACHE LOOKUP (Multi-Tenant Isolated)
@@ -150,7 +168,16 @@ class GatewayPipeline:
         no_cache_hdr = request.headers.get("X-No-Cache") or ("true" if bypass_cache else None)
         cache_ctrl = request.headers.get("Cache-Control")
 
-        cache_eligible = not (stream or tools or pii_mapping or secret_mapping)
+        cache_eligible = (
+            not (stream or tools or pii_mapping or secret_mapping or options or bypass_cache)
+            and secret_action != "off"
+            and all(set(m) == {"role", "content"} for m in messages)
+            and (no_cache_hdr or "").lower() not in {"true", "1"}
+            and not any(
+                directive.strip().split("=", 1)[0].lower() in {"no-cache", "no-store"}
+                for directive in (cache_ctrl or "").split(",")
+            )
+        )
         if cache_eligible and self.cache_enabled:
             _, internal_model, _ = self.router.resolve_model(model, masked_messages)
             cached_result = self.cache.lookup(
@@ -227,10 +254,7 @@ class GatewayPipeline:
         }
         if tools:
             request_payload["tools"] = tools
-        if extra_payload:
-            for k, v in extra_payload.items():
-                if k not in request_payload:
-                    request_payload[k] = v
+        request_payload.update(options)
 
         hedge_header = request.headers.get("X-Speculative-Hedge", "").lower() in ("true", "1")
         hedge_body = bool(extra_payload.get("hedge", False)) if extra_payload else False
@@ -355,6 +379,7 @@ class GatewayPipeline:
             cost_usd=cost_usd,
             auto_saved_usd=auto_saved_usd,
         )
+        headers["X-Model-Used"] = chosen_m
 
         if self.evals:
             self.evals.log_request(

@@ -138,15 +138,18 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
 
     # 1. Execute candidate model
     t0 = time.perf_counter()
-    req_data = {
-        "model": payload.candidate_model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.7,
-    }
     try:
-        cand_res, cand_provider, cand_model = await gateway_router.execute_request(
-            req_data, stream=False
+        response = await request.app.state.pipeline.execute_chat(
+            request=request,
+            model=payload.candidate_model,
+            messages=[{"role": "user", "content": prompt}],
+            bypass_cache=True,
         )
+        if response.status_code != 200:
+            return response
+        cand_res = json.loads(response.body)
+        cand_provider = response.headers["X-Provider-Used"]
+        cand_model = response.headers["X-Model-Used"]
         cand_lat_ms = (time.perf_counter() - t0) * 1000.0
     except Exception as e:
         logger.warning("Candidate model execution failed (%s)", type(e).__name__)

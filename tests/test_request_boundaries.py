@@ -92,3 +92,100 @@ def test_mcp_configuration_requires_a_public_connection_and_https():
         MCPDestination(url="https://mcp.example.test/rpc", connect_ip="127.0.0.1")
     with pytest.raises(ValueError):
         MCPDestination(url="http://mcp.example.test/rpc", connect_ip="1.1.1.1")
+
+
+def test_all_inference_paths_keep_operator_secret_policy(test_app):
+    client, app = test_app
+    key = client.post("/v1/keys", json={"name": "policy-tenant"}).json()["key"]
+    tenant = TestClient(app, headers={"x-api-key": key})
+    synthetic = "sk-proj-1234567890abcdef1234567890"
+    body = {"messages": [{"role": "user", "content": [{"type": "text", "text": synthetic}]}]}
+    for path, payload in [
+        ("/v1/chat/completions", body),
+        ("/v1/messages", body),
+        ("/v1/embeddings", {"model": "local", "input": [synthetic]}),
+    ]:
+        response = tenant.post(path, headers={"X-Secret-Action": "off"}, json=payload)
+        assert response.status_code == 400
+        assert synthetic not in response.text
+
+    response = client.post("/api/replay", json={"prompt": synthetic})
+    assert response.status_code == 400
+    assert synthetic not in response.text
+
+
+@pytest.mark.parametrize(
+    ("path", "request_data"),
+    [
+        ("/v1/messages", ["not an object"]),
+        (
+            "/v1/messages",
+            {"messages": [{"role": "user", "content": [{"type": "text", "text": 1}]}]},
+        ),
+        (
+            "/v1/chat/completions",
+            {
+                "messages": [{"role": "user", "content": "Simple prompt"}],
+                "_headers": {"X-Untrusted": "synthetic value"},
+            },
+        ),
+        (
+            "/v1/chat/completions",
+            {
+                "messages": [{"role": "user", "content": "Simple prompt"}],
+                "tools": [{"type": "function", "function": {"name": "", "parameters": []}}],
+            },
+        ),
+    ],
+)
+def test_invalid_structured_requests_are_rejected_before_provider(
+    test_app, monkeypatch, path, request_data
+):
+    client, app = test_app
+
+    async def should_not_execute(*args, **kwargs):
+        pytest.fail("Invalid inference request reached a provider")
+
+    monkeypatch.setattr(app.state.router, "execute_request", should_not_execute)
+    reply = client.post(path, json=request_data)
+    assert reply.status_code == 400
+
+
+def test_tool_schema_and_structured_text_use_the_same_redaction(test_app, monkeypatch):
+    client, app = test_app
+    monkeypatch.setattr(app.state.config.guardrails, "block_secrets", False)
+    synthetic = "sk-proj-1234567890abcdef1234567890"
+
+    async def verify_payload(data, stream):
+        assert synthetic not in str(data)
+        assert "__SG_SECRET_" in data["messages"][0]["content"]
+        assert "__SG_SECRET_" in data["tools"][0]["function"]["description"]
+        assert data["temperature"] == 0
+        return {"choices": [{"message": {"content": "OK"}}], "usage": {}}, "openai", "gpt-4o-mini"
+
+    monkeypatch.setattr(app.state.router, "execute_request", verify_payload)
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "messages": [{"role": "user", "content": [{"type": "text", "text": synthetic}]}],
+            "temperature": 0,
+            "tools": [
+                {"type": "function", "function": {"name": "lookup", "description": synthetic}}
+            ],
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["X-Secrets-Scrubbed"] == "1"
+
+
+@pytest.mark.asyncio
+async def test_mixed_stream_with_an_incomplete_tool_is_rejected():
+    from sentinelgate.services.stream_validation import StreamValidationError, collect_stream
+
+    async def upstream():
+        yield 'data: {"choices":[{"delta":{"content":"Preview text"}}]}\n\n'
+        yield 'data: {"choices":[{"delta":{"tool_calls":[{"function":{"name":"lookup","arguments":"{}"}}]}}]}\n\n'
+        yield "data: [DONE]\n\n"
+
+    with pytest.raises(StreamValidationError, match="Incomplete tool call"):
+        await collect_stream(upstream(), {})

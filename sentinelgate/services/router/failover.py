@@ -39,6 +39,7 @@ async def stream_response_lines(
 
     async with client.stream("POST", url, headers=headers, json=payload, timeout=60.0) as resp:
         resp.raise_for_status()
+        gemini_finished = False
         async for line in resp.aiter_lines():
             if not line:
                 continue
@@ -47,12 +48,18 @@ async def stream_response_lines(
                     data_str = line[6:].strip()
                     if data_str == "[DONE]":
                         yield "data: [DONE]\n\n"
-                        continue
+                        return
                     try:
                         g_data = json.loads(data_str)
-                        parts = (
-                            g_data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])
-                        )
+                        candidate = (g_data.get("candidates") or [{}])[0]
+                        parts = candidate.get("content", {}).get("parts", [])
+                        finish = {
+                            "STOP": "stop",
+                            "MAX_TOKENS": "length",
+                            "SAFETY": "content_filter",
+                        }.get(candidate.get("finishReason"))
+                        gemini_finished = gemini_finished or finish is not None
+                        usage = g_data.get("usageMetadata") or {}
                         text = parts[0].get("text", "") if parts else ""
                         chunk = {
                             "id": req_id,
@@ -60,8 +67,14 @@ async def stream_response_lines(
                             "created": int(time.time()),
                             "model": model,
                             "choices": [
-                                {"index": 0, "delta": {"content": text}, "finish_reason": None}
-                            ],
+                                {"index": 0, "delta": {"content": text}, "finish_reason": finish}
+                            ]
+                            if candidate
+                            else [],
+                            "usage": {
+                                "prompt_tokens": usage.get("promptTokenCount"),
+                                "completion_tokens": usage.get("candidatesTokenCount"),
+                            },
                         }
                         yield f"data: {json.dumps(chunk)}\n\n"
                     except Exception:
@@ -69,10 +82,16 @@ async def stream_response_lines(
             elif p_type == "anthropic":
                 if line.startswith("data: "):
                     data_str = line[6:].strip()
+                    if data_str == "[DONE]":
+                        yield "data: [DONE]\n\n"
+                        return
                     try:
                         a_data = json.loads(data_str)
                         evt_type = a_data.get("type")
-                        if evt_type == "content_block_start":
+                        if evt_type == "message_start":
+                            usage = a_data.get("message", {}).get("usage", {})
+                            yield f"data: {json.dumps({'choices': [], 'usage': {'prompt_tokens': usage.get('input_tokens')}})}\n\n"
+                        elif evt_type == "content_block_start":
                             block = a_data.get("content_block", {})
                             if block.get("type") == "tool_use":
                                 chunk = {
@@ -144,12 +163,29 @@ async def stream_response_lines(
                                     ],
                                 }
                                 yield f"data: {json.dumps(chunk)}\n\n"
+                        elif evt_type == "message_delta":
+                            reason = a_data.get("delta", {}).get("stop_reason")
+                            finish = {
+                                "end_turn": "stop",
+                                "max_tokens": "length",
+                                "tool_use": "tool_calls",
+                                "stop_sequence": "stop",
+                            }.get(reason)
+                            usage = a_data.get("usage", {})
+                            chunk = {
+                                "choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
+                                "usage": {"completion_tokens": usage.get("output_tokens")},
+                            }
+                            yield f"data: {json.dumps(chunk)}\n\n"
                         elif evt_type == "message_stop":
                             yield "data: [DONE]\n\n"
+                            return
                     except Exception:
                         continue
             else:
                 yield f"{line}\n\n"
+        if gemini_finished:
+            yield "data: [DONE]\n\n"
 
 
 async def execute_failover_loop(
@@ -213,8 +249,6 @@ async def execute_failover_loop(
         for _ in range(num_keys):
             api_key = get_key_fn(p)
             headers = {"Content-Type": "application/json"}
-            if "_headers" in request_data and isinstance(request_data["_headers"], dict):
-                headers.update(request_data["_headers"])
             url = ""
             payload = dict(request_data)
             payload.pop("_headers", None)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -10,8 +11,7 @@ from typing import Any, Dict, List
 from fastapi.responses import StreamingResponse
 
 from sentinelgate.core.telemetry_otlp import TraceContext
-from sentinelgate.services.agent_guard import AgentToolGuard
-from sentinelgate.services.streaming_redactor import SlidingWindowStreamRedactor
+from sentinelgate.services.stream_validation import StreamValidationError, collect_stream
 
 logger = logging.getLogger("sentinelgate.pipeline_streaming")
 
@@ -88,7 +88,7 @@ async def handle_streaming_pipeline(
     model: str = "gpt-4o-mini",
     scrubbed_count: int = 0,
 ) -> StreamingResponse:
-    """Stream processor with sliding-window secret redactor and tool-call firewall accumulation."""
+    """Validate a bounded upstream response before emitting any client events."""
     headers = {
         "X-Request-ID": req_id,
         "X-Cache": "MISS",
@@ -106,196 +106,107 @@ async def handle_streaming_pipeline(
             )
     headers.update(rate_limit_headers)
 
-    buffered_chunks: List[str] = []
-    is_tool_stream = False
-    accumulated_tool_calls: Dict[int, Dict[str, Any]] = {}
-    tool_blocked = False
-    tool_threat_msg = ""
-
     try:
-        async for raw_line in raw_gen:
-            buffered_chunks.append(raw_line)
-            if not raw_line or not raw_line.startswith("data: "):
-                continue
-            data_str = raw_line[6:].strip()
-            if data_str == "[DONE]":
-                break
+        choices, usage = await asyncio.wait_for(
+            collect_stream(raw_gen, secret_mapping), timeout=90.0
+        )
+        blocked = False
+    except (StreamValidationError, asyncio.TimeoutError) as exc:
+        logger.warning("Upstream stream rejected: %s", type(exc).__name__)
+        blocked = True
+        choices = [
+            {
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": "SentinelGate Agent Security Firewall blocked tool execution or invalid stream.",
+                },
+                "finish_reason": "stop",
+            }
+        ]
+        usage = {}
+    headers["X-Agent-Firewall-Blocked"] = str(blocked).lower()
+    if blocked:
+        headers["X-Agent-Firewall-Reason"] = "stream_validation"
 
-            try:
-                chunk = json.loads(data_str)
-            except Exception:
-                continue
+    def sse(data: Dict[str, Any], event: str = "") -> str:
+        prefix = f"event: {event}\n" if event else ""
+        return prefix + f"data: {json.dumps(data)}\n\n"
 
-            choices = chunk.get("choices", [])
-            if not choices:
-                continue
-
-            delta = choices[0].get("delta", {})
-            tool_deltas = delta.get("tool_calls")
-
-            if tool_deltas:
-                is_tool_stream = True
-                for td in tool_deltas:
-                    idx = td.get("index", 0)
-                    if idx not in accumulated_tool_calls:
-                        accumulated_tool_calls[idx] = {
-                            "id": td.get("id", f"call_{uuid.uuid4().hex[:8]}"),
-                            "name": td.get("function", {}).get("name", ""),
-                            "args": [],
-                        }
-                    fn = td.get("function", {})
-                    if fn.get("name"):
-                        accumulated_tool_calls[idx]["name"] = fn["name"]
-                    if fn.get("arguments"):
-                        accumulated_tool_calls[idx]["args"].append(fn["arguments"])
-            elif delta.get("content") and not is_tool_stream:
-                break
-    except Exception as e:
-        logger.warning("Provider stream initialization failed (%s)", type(e).__name__)
-
-    if is_tool_stream and accumulated_tool_calls:
-        for idx, t_data in accumulated_tool_calls.items():
-            name = t_data.get("name", "")
-            full_args = "".join(t_data.get("args", []))
-            is_safe, threat, detail = AgentToolGuard.inspect_tool_call(name, full_args)
-            if not is_safe:
-                tool_blocked = True
-                tool_threat_msg = str(threat)
-                break
-
-    if tool_blocked:
-        headers["X-Agent-Firewall-Blocked"] = "true"
-        headers["X-Agent-Firewall-Reason"] = tool_threat_msg
-    else:
-        headers["X-Agent-Firewall-Blocked"] = "false"
-
-    async def stream_generator():
-        redactor = SlidingWindowStreamRedactor(secret_mapping=secret_mapping)
-
-        if tool_blocked:
-            refusal_msg = (
-                f"SentinelGate Agent Security Firewall blocked tool execution: {tool_threat_msg}."
-            )
-            if protocol == "openai":
-                refusal_chunk = {
-                    "id": req_id,
-                    "object": "chat.completion.chunk",
-                    "created": int(time.time()),
-                    "model": chosen_m,
-                    "choices": [
-                        {
-                            "index": 0,
-                            "delta": {"role": "assistant", "content": refusal_msg},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                }
-                yield f"data: {json.dumps(refusal_chunk)}\n\n"
-                yield "data: [DONE]\n\n"
-            elif protocol == "anthropic":
-                yield f"event: content_block_start\ndata: {json.dumps({'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}})}\n\n"
-                yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': refusal_msg}})}\n\n"
-                yield f"event: content_block_stop\ndata: {json.dumps({'type': 'content_block_stop', 'index': 0})}\n\n"
-                yield f"event: message_delta\ndata: {json.dumps({'type': 'message_delta', 'delta': {'stop_reason': 'end_turn', 'stop_sequence': None}, 'usage': {'output_tokens': 20}})}\n\n"
-                yield f"event: message_stop\ndata: {json.dumps({'type': 'message_stop'})}\n\n"
-            return
-
-        if is_tool_stream:
-            if protocol == "openai":
-                for line in buffered_chunks:
-                    yield f"{line}\n\n"
-                async for remaining_line in raw_gen:
-                    if remaining_line:
-                        yield f"{remaining_line}\n\n"
-            elif protocol == "anthropic":
-                for idx, t_data in accumulated_tool_calls.items():
-                    full_args = "".join(t_data.get("args", []))
-                    yield f"event: content_block_start\ndata: {json.dumps({'type': 'content_block_start', 'index': idx, 'content_block': {'type': 'tool_use', 'id': t_data['id'], 'name': t_data['name'], 'input': {}}})}\n\n"
-                    yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': idx, 'delta': {'type': 'input_json_delta', 'partial_json': full_args}})}\n\n"
-                    yield f"event: content_block_stop\ndata: {json.dumps({'type': 'content_block_stop', 'index': idx})}\n\n"
-                yield f"event: message_delta\ndata: {json.dumps({'type': 'message_delta', 'delta': {'stop_reason': 'tool_use', 'stop_sequence': None}, 'usage': {'output_tokens': 25}})}\n\n"
-                yield f"event: message_stop\ndata: {json.dumps({'type': 'message_stop'})}\n\n"
-            return
-
-        # Pure text stream
-        all_lines = buffered_chunks
-        for raw_line in all_lines:
-            if not raw_line or not raw_line.startswith("data: "):
-                continue
-            data_str = raw_line[6:].strip()
-            if data_str == "[DONE]":
-                break
-            try:
-                chunk = json.loads(data_str)
-            except Exception:
-                continue
-            delta = chunk.get("choices", [{}])[0].get("delta", {})
-            content_text = delta.get("content", "")
-            if content_text:
-                scrubbed = redactor.process_delta(content_text, is_final=False)
-                if scrubbed:
-                    if protocol == "openai":
-                        c = dict(chunk)
-                        c["choices"][0]["delta"]["content"] = scrubbed
-                        yield f"data: {json.dumps(c)}\n\n"
-                    elif protocol == "anthropic":
-                        yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': scrubbed}})}\n\n"
-
-        async for raw_line in raw_gen:
-            if not raw_line or not raw_line.startswith("data: "):
-                continue
-            data_str = raw_line[6:].strip()
-            if data_str == "[DONE]":
-                break
-            try:
-                chunk = json.loads(data_str)
-            except Exception:
-                continue
-            delta = chunk.get("choices", [{}])[0].get("delta", {})
-            content_text = delta.get("content", "")
-            if content_text:
-                scrubbed = redactor.process_delta(content_text, is_final=False)
-                if scrubbed:
-                    if protocol == "openai":
-                        c = dict(chunk)
-                        c["choices"][0]["delta"]["content"] = scrubbed
-                        yield f"data: {json.dumps(c)}\n\n"
-                    elif protocol == "anthropic":
-                        yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': scrubbed}})}\n\n"
-
-        flush_tail = redactor.process_delta("", is_final=True)
-        if flush_tail:
-            if protocol == "openai":
-                tail_chunk = {
-                    "id": req_id,
-                    "object": "chat.completion.chunk",
-                    "created": int(time.time()),
-                    "model": chosen_m,
-                    "choices": [
-                        {"index": 0, "delta": {"content": flush_tail}, "finish_reason": None}
-                    ],
-                }
-                yield f"data: {json.dumps(tail_chunk)}\n\n"
-            elif protocol == "anthropic":
-                yield f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': flush_tail}})}\n\n"
-
+    async def generate():
         if protocol == "openai":
+            for choice in choices:
+                message = choice["message"]
+                delta = dict(message)
+                if "tool_calls" in delta:
+                    delta["tool_calls"] = [
+                        {"index": i, **tc} for i, tc in enumerate(delta["tool_calls"])
+                    ]
+                chunk = {
+                    "id": req_id,
+                    "object": "chat.completion.chunk",
+                    "created": int(time.time()),
+                    "model": chosen_m,
+                    "choices": [{"index": choice["index"], "delta": delta, "finish_reason": None}],
+                }
+                yield sse(chunk)
+                chunk["choices"] = [
+                    {
+                        "index": choice["index"],
+                        "delta": {},
+                        "finish_reason": choice["finish_reason"],
+                    }
+                ]
+                yield sse(chunk)
+            if usage:
+                yield sse(
+                    {
+                        "id": req_id,
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": chosen_m,
+                        "choices": [],
+                        "usage": usage,
+                    }
+                )
             yield "data: [DONE]\n\n"
-        elif protocol == "anthropic":
-            yield f"event: content_block_stop\ndata: {json.dumps({'type': 'content_block_stop', 'index': 0})}\n\n"
-            yield f"event: message_delta\ndata: {json.dumps({'type': 'message_delta', 'delta': {'stop_reason': 'end_turn', 'stop_sequence': None}, 'usage': {'output_tokens': 15}})}\n\n"
-            yield f"event: message_stop\ndata: {json.dumps({'type': 'message_stop'})}\n\n"
+            return
 
-    if protocol == "anthropic":
+        message = convert_openai_to_anthropic(
+            {"choices": choices, "usage": usage}, req_id, chosen_m, user_prompt
+        )
+        blocks = message.pop("content")
+        stop_reason = message["stop_reason"]
+        output_tokens = message["usage"]["output_tokens"]
+        message["content"] = []
+        message["stop_reason"] = None
+        message["usage"]["output_tokens"] = 0
+        yield sse({"type": "message_start", "message": message}, "message_start")
+        yield sse({"type": "ping"}, "ping")
+        for idx, block in enumerate(blocks):
+            if block["type"] == "text":
+                initial = {"type": "text", "text": ""}
+                delta = {"type": "text_delta", "text": block["text"]}
+            else:
+                initial = {**block, "input": {}}
+                delta = {"type": "input_json_delta", "partial_json": json.dumps(block["input"])}
+            yield sse(
+                {"type": "content_block_start", "index": idx, "content_block": initial},
+                "content_block_start",
+            )
+            yield sse(
+                {"type": "content_block_delta", "index": idx, "delta": delta},
+                "content_block_delta",
+            )
+            yield sse({"type": "content_block_stop", "index": idx}, "content_block_stop")
+        yield sse(
+            {
+                "type": "message_delta",
+                "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+                "usage": {"output_tokens": output_tokens},
+            },
+            "message_delta",
+        )
+        yield sse({"type": "message_stop"}, "message_stop")
 
-        async def anthropic_outer():
-            yield f"event: message_start\ndata: {json.dumps({'type': 'message_start', 'message': {'id': req_id, 'type': 'message', 'role': 'assistant', 'model': chosen_m, 'content': [], 'stop_reason': None, 'stop_sequence': None, 'usage': {'input_tokens': max(1, len(user_prompt) // 4), 'output_tokens': 0, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0}}})}\n\n"
-            yield f"event: ping\ndata: {json.dumps({'type': 'ping'})}\n\n"
-            if not is_tool_stream:
-                yield f"event: content_block_start\ndata: {json.dumps({'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}})}\n\n"
-            async for item in stream_generator():
-                yield item
-
-        return StreamingResponse(anthropic_outer(), media_type="text/event-stream", headers=headers)
-
-    return StreamingResponse(stream_generator(), media_type="text/event-stream", headers=headers)
+    return StreamingResponse(generate(), media_type="text/event-stream", headers=headers)
