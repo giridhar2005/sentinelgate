@@ -9,7 +9,9 @@ import httpx
 
 from sentinelgate.core.circuit import ProviderCircuitBreaker
 from sentinelgate.core.config import AppConfig, load_config
+from sentinelgate.core.runtime import BoundedWorkers, RequestRuntime, current_runtime
 from sentinelgate.services.accounting import AttemptLedger, billing_scope
+from sentinelgate.services.router.contracts import UnknownModel
 from sentinelgate.services.router.failover import execute_failover_loop, stream_response_lines
 from sentinelgate.services.router.hedging import execute_hedged_request as _execute_hedged
 from sentinelgate.services.router.providers.anthropic import (
@@ -54,7 +56,7 @@ class ProviderRouter:
         self.chaos_status_code: int = 429
         self.demo_mode: Optional[bool] = None
         self.discovery_info: Dict[str, Any] = {}
-        self.last_routing_metadata: Dict[str, Any] = {}
+        self.workers: BoundedWorkers | None = None
         self.hedged_triggered_count: int = 0
         self.hedged_primary_won_count: int = 0
         self.hedged_secondary_won_count: int = 0
@@ -186,12 +188,17 @@ class ProviderRouter:
         model_name: str,
         messages: Optional[List[Dict[str, Any]]] = None,
     ) -> Tuple[str, str, List[str]]:
-        p, m, fallbacks, meta = resolve_model(
-            model_name, self.providers, self._is_provider_ready, messages
-        )
-        if meta:
-            self.last_routing_metadata = meta
-        return p, m, fallbacks
+        return self.plan_model(model_name, messages)[:3]
+
+    def plan_model(
+        self,
+        model_name: str,
+        messages: Optional[List[Dict[str, Any]]] = None,
+    ) -> tuple[str, str, list[str], dict[str, Any] | None]:
+        inventory = self.providers
+        if not inventory and self.is_sandbox_mode():
+            inventory = {"openai": {"models": {"gpt-4o-mini": {}}}}
+        return resolve_model(model_name, inventory, self._is_provider_ready, messages)
 
     def get_next_key(self, provider_name: str) -> str:
         p_cfg = self.providers.get(provider_name)
@@ -266,7 +273,15 @@ class ProviderRouter:
             requested_model, request_data.get("messages")
         )
 
-        candidates_queue = [(provider, model)] + [self.resolve_model(fb)[:2] for fb in fallbacks]
+        candidates_queue = [(provider, model)]
+        for fallback in fallbacks:
+            try:
+                candidate = self.resolve_model(fallback)[:2]
+            except UnknownModel:
+                continue
+            if candidate not in candidates_queue:
+                candidates_queue.append(candidate)
+        runtime = current_runtime.get() or RequestRuntime(self.config.runtime)
         run_queue = self.circuit_breaker.filter_available_candidates(candidates_queue)
         client = await self.get_client()
 
@@ -285,8 +300,8 @@ class ProviderRouter:
             is_sandbox=self.is_sandbox_mode(),
             chaos_config=chaos_cfg,
             get_key_fn=self.get_next_key,
-            record_success_fn=self.record_provider_success,
-            record_failure_fn=self.record_provider_failure,
+            breaker=self.circuit_breaker,
+            runtime=runtime,
             ledger=self.ledger,
             scope=billing_scope.get(),
         )
@@ -305,16 +320,21 @@ class ProviderRouter:
         def _inc_triggered():
             self.hedged_triggered_count += 1
 
-        return await _execute_hedged(
-            request_data=request_data,
-            execute_request_fn=self.execute_request,
-            resolve_model_fn=self.resolve_model,
-            available_providers=self.providers,
-            record_winner_primary_fn=_inc_primary,
-            record_winner_secondary_fn=_inc_secondary,
-            record_hedged_triggered_fn=_inc_triggered,
-            hedge_delay_sec=hedge_delay_sec,
-        )
+        existing = current_runtime.get()
+        token = current_runtime.set(existing or RequestRuntime(self.config.runtime))
+        try:
+            return await _execute_hedged(
+                request_data=request_data,
+                execute_request_fn=self.execute_request,
+                resolve_model_fn=self.resolve_model,
+                available_providers=self.providers,
+                record_winner_primary_fn=_inc_primary,
+                record_winner_secondary_fn=_inc_secondary,
+                record_hedged_triggered_fn=_inc_triggered,
+                hedge_delay_sec=hedge_delay_sec,
+            )
+        finally:
+            current_runtime.reset(token)
 
     async def _stream_response(
         self,
@@ -329,7 +349,13 @@ class ProviderRouter:
             yield line
 
     async def execute_embeddings(self, model: str, inputs: Union[str, List[str]]) -> Dict[str, Any]:
-        """Compute embeddings either locally via FastEmbed or by proxying to an embedding provider."""
+        """Compute embeddings on the bounded inference worker pool."""
+        if self.workers is not None:
+            return await self.workers.run(self._execute_embeddings_sync, model, inputs)
+        return self._execute_embeddings_sync(model, inputs)
+
+    @staticmethod
+    def _execute_embeddings_sync(model: str, inputs: Union[str, List[str]]) -> Dict[str, Any]:
         text_list = [inputs] if isinstance(inputs, str) else inputs
         embeddings_list = []
 

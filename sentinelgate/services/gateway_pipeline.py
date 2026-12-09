@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 import math
 import time
 import uuid
-from collections.abc import Coroutine
-from typing import Any, AsyncGenerator, Dict, List, Optional, TypeVar, cast
+from typing import Any, AsyncGenerator, Dict, List, Optional, cast
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.config import AppConfig, GuardrailsConfig
+from sentinelgate.core.runtime import AttemptsExhausted, BoundedWorkers, run_until_disconnect
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.accounting import BillingScope, BudgetAdmissionError, billing_scope
 from sentinelgate.services.agent_guard import AgentToolGuard
@@ -37,32 +36,13 @@ from sentinelgate.services.request_policy import (
 from sentinelgate.services.router import ProviderRouter
 from sentinelgate.services.router.contracts import (
     ProviderRequest,
+    ProviderUnavailable,
+    UnknownModel,
     UnsupportedCapability,
     UpstreamProtocolError,
 )
 
 logger = logging.getLogger("sentinelgate.pipeline")
-
-_T = TypeVar("_T")
-
-
-async def _run_until_disconnect(request: Request, call: Coroutine[Any, Any, _T]) -> _T | None:
-    async def watch_disconnect() -> None:
-        while (await request.receive())["type"] != "http.disconnect":
-            pass
-
-    operation = asyncio.create_task(call)
-    watcher = asyncio.create_task(watch_disconnect())
-    try:
-        completed, _ = await asyncio.wait((operation, watcher), return_when=asyncio.FIRST_COMPLETED)
-        if operation in completed:
-            return await operation
-        return None
-    finally:
-        for task in (operation, watcher):
-            if not task.done():
-                task.cancel()
-        await asyncio.gather(operation, watcher, return_exceptions=True)
 
 
 class GatewayPipeline:
@@ -82,6 +62,7 @@ class GatewayPipeline:
         evals: Optional[EvalsManager] = None,
         virtual_keys: Optional[VirtualKeyManager] = None,
         config: Optional[AppConfig] = None,
+        workers: BoundedWorkers | None = None,
     ):
         self.router = router
         self.cache = cache
@@ -91,6 +72,12 @@ class GatewayPipeline:
         self.config = config
         self.cache_enabled = config.cache.enabled if config else True
         self.otlp = OTLPExporter()
+        self.workers = workers
+
+    async def _blocking(self, fn, /, *args, **kwargs):
+        if self.workers is not None:
+            return await self.workers.run(fn, *args, **kwargs)
+        return fn(*args, **kwargs)
 
     @staticmethod
     def extract_user_prompt(messages: List[Dict[str, Any]]) -> str:
@@ -137,9 +124,10 @@ class GatewayPipeline:
         tenant_id = auth_ctx.principal_id if auth_ctx else "default"
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
 
-        def _audit(event_type: str, outcome: str, detail: str = "") -> None:
+        async def _audit(event_type: str, outcome: str, detail: str = "") -> None:
             try:
-                record_audit_event(
+                await self._blocking(
+                    record_audit_event,
                     db_path=self.budget.db_path,
                     principal_id=tenant_id,
                     event_type=event_type,
@@ -189,6 +177,19 @@ class GatewayPipeline:
         if err_resp:
             return err_resp
         tools, options = structured["tools"], structured["options"]
+        try:
+            _, internal_model, _, route_metadata = self.router.plan_model(model, masked_messages)
+        except UnknownModel:
+            return make_error_response(
+                protocol,
+                "The requested model is not configured.",
+                code="model_not_found",
+                status_code=404,
+            )
+        except ProviderUnavailable:
+            return make_error_response(
+                protocol, "No eligible provider is available.", status_code=503
+            )
 
         # ---------------------------------------------------------------------
         # STAGE 3: SEMANTIC CACHE LOOKUP (Multi-Tenant Isolated)
@@ -207,8 +208,8 @@ class GatewayPipeline:
             )
         )
         if cache_eligible and self.cache_enabled:
-            _, internal_model, _ = self.router.resolve_model(model, masked_messages)
-            cached_result = self.cache.lookup(
+            cached_result = await self._blocking(
+                self.cache.lookup,
                 messages=masked_messages,
                 model=model,
                 tenant_id=tenant_id,
@@ -222,7 +223,7 @@ class GatewayPipeline:
                 from sentinelgate.services.pipeline_helpers import build_cache_hit_response
 
                 cached_resp, sim_score = cached_result
-                _audit("cache.hit", "success", f"similarity={sim_score}")
+                await _audit("cache.hit", "success", f"similarity={sim_score}")
                 return build_cache_hit_response(
                     cached_resp=cached_resp,
                     t_perf_start=t_perf_start,
@@ -285,29 +286,30 @@ class GatewayPipeline:
                 secret_mapping=secret_mapping,
                 model=model,
                 scrubbed_count=scrubbed_count,
+                route_metadata=route_metadata,
             )
 
         scope_token = billing_scope.set(BillingScope(tenant_id, req_id))
         try:
             if stream:
-                streaming = await _run_until_disconnect(request, stream_response())
+                streaming = await run_until_disconnect(request, stream_response())
                 return streaming if streaming is not None else JSONResponse({}, status_code=499)
             if enable_hedging:
-                hedged = await _run_until_disconnect(
+                hedged = await run_until_disconnect(
                     request, self.router.execute_hedged_request(request_payload)
                 )
                 if hedged is None:
                     return JSONResponse({}, status_code=499)
                 raw_res, chosen_p, chosen_m, hedge_meta = hedged
             else:
-                result = await _run_until_disconnect(
+                result = await run_until_disconnect(
                     request, self.router.execute_request(request_payload, stream=False)
                 )
                 if result is None:
                     return JSONResponse({}, status_code=499)
                 raw_res, chosen_p, chosen_m = result
         except BudgetAdmissionError as exc:
-            _audit("budget.exceeded", "denied", "daily_budget_limit")
+            await _audit("budget.exceeded", "denied", "daily_budget_limit")
             return make_error_response(
                 protocol,
                 str(exc),
@@ -315,6 +317,12 @@ class GatewayPipeline:
                 code="budget_limit_exceeded",
                 status_code=429,
             )
+        except (ProviderUnavailable, AttemptsExhausted):
+            return make_error_response(
+                protocol, "No eligible provider completed the request.", status_code=503
+            )
+        except TimeoutError:
+            return make_error_response(protocol, "Inference deadline exceeded.", status_code=504)
         except UnsupportedCapability as exc:
             return make_error_response(protocol, str(exc), code="unsupported_capability")
         except UpstreamProtocolError:
@@ -330,12 +338,14 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 7: AGENT TOOL FIREWALL (Pre-Execution Inspection)
         # ---------------------------------------------------------------------
-        is_safe, threat, _, sanitized = AgentToolGuard.inspect_response(response_json)
+        is_safe, threat, _, sanitized = await self._blocking(
+            AgentToolGuard.inspect_response, response_json
+        )
         if not is_safe:
             tool_blocked = True
             tool_detail = threat or "tool_blocked"
             response_json = sanitized
-            _audit("security.block", "denied", "tool_blocked")
+            await _audit("security.block", "denied", "tool_blocked")
             if self.evals:
                 self.evals.log_guardrail_event(
                     req_id, "AGENT_TOOL_BLOCKED", "", blocked=True, principal_id=tenant_id
@@ -357,7 +367,8 @@ class GatewayPipeline:
         out_tok = usage.get("completion_tokens", 10)
 
         if not tool_blocked and cache_eligible and self.cache_enabled:
-            self.cache.store(
+            await self._blocking(
+                self.cache.store,
                 messages=masked_messages,
                 model=model,
                 response=response_json,
@@ -378,7 +389,8 @@ class GatewayPipeline:
             token_delta = (in_tok + out_tok) - precharged
             if token_delta != 0:
                 try:
-                    self.virtual_keys.record_token_adjustment_for_hash(
+                    await self._blocking(
+                        self.virtual_keys.record_token_adjustment_for_hash,
                         auth_ctx.key_hash,
                         token_delta,
                         window_minute=getattr(request.state, "admission_minute", None),
@@ -404,7 +416,7 @@ class GatewayPipeline:
             hedge_meta=hedge_meta,
             model=model,
             chosen_m=chosen_m,
-            router_instance=self.router,
+            route_metadata=route_metadata,
             rate_limit_headers=rate_limit_headers,
             cost_usd=cost_usd,
             auto_saved_usd=auto_saved_usd,
@@ -451,6 +463,7 @@ class GatewayPipeline:
         secret_mapping: Dict[str, str],
         model: str = "gpt-4o-mini",
         scrubbed_count: int = 0,
+        route_metadata: dict[str, Any] | None = None,
     ) -> StreamingResponse | JSONResponse:
         from sentinelgate.services.pipeline_streaming import handle_streaming_pipeline
 
@@ -464,8 +477,9 @@ class GatewayPipeline:
             rate_limit_headers=rate_limit_headers,
             trace_ctx=trace_ctx,
             secret_mapping=secret_mapping,
-            router_instance=self.router,
+            route_metadata=route_metadata,
             model=model,
+            workers=self.workers,
             scrubbed_count=scrubbed_count,
         )
 

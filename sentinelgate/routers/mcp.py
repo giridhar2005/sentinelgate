@@ -220,8 +220,8 @@ async def mcp_proxy(
             status_code=400,
         )
 
-    is_safe, threat_type, detail = AgentToolGuard.inspect_mcp_message(
-        {"method": envelope.method, "params": params}
+    is_safe, threat_type, detail = await request.app.state.workers.run(
+        AgentToolGuard.inspect_mcp_message, {"method": envelope.method, "params": params}
     )
     if not is_safe:
         logger.warning("Agent firewall blocked an MCP tool call")

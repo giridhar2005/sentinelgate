@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from sentinelgate.core.security import reporting_scope
+from sentinelgate.services.router.contracts import UnknownModel
 
 logger = logging.getLogger("sentinelgate.dashboard")
 
@@ -56,7 +57,8 @@ async def get_metrics(request: Request):
     budget = request.app.state.budget
     gateway_router = request.app.state.router
 
-    summary = evals.get_metrics_summary()
+    await evals.pipeline.flush()
+    summary = await request.app.state.workers.run(evals.get_metrics_summary)
     spent_today, req_cnt_today = budget.get_today_spend()
     limit = budget.daily_limit_usd
     percent = round((spent_today / limit * 100.0), 1) if limit > 0 else 0.0
@@ -161,7 +163,11 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
     completion_tokens = usage.get("completion_tokens", max(1, len(cand_text) // 4))
 
     # 2. Cost calculations
-    orig_provider, orig_mod, _ = gateway_router.resolve_model(payload.original_model)
+    try:
+        orig_provider, orig_mod, _ = gateway_router.resolve_model(payload.original_model)
+    except UnknownModel:
+        # A reference model is used only to estimate price. No request is routed to it.
+        orig_provider, orig_mod = "unconfigured", payload.original_model
     cand_cost = gateway_router.get_model_cost(
         cand_provider, cand_model, prompt_tokens, completion_tokens
     )

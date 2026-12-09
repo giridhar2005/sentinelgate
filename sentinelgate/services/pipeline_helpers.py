@@ -48,7 +48,7 @@ def build_upstream_headers(
     hedge_meta: Optional[Dict[str, Any]],
     model: str,
     chosen_m: str,
-    router_instance: Any,
+    route_metadata: dict[str, Any] | None,
     rate_limit_headers: Dict[str, str],
     cost_usd: float,
     auto_saved_usd: float,
@@ -73,7 +73,7 @@ def build_upstream_headers(
     if model == "auto":
         headers["X-Auto-Route"] = f"{chosen_p}/{chosen_m}"
         headers["X-Auto-Saved-USD"] = f"{auto_saved_usd:.6f}"
-        auto_meta = getattr(router_instance, "last_routing_metadata", {})
+        auto_meta = route_metadata
         if auto_meta:
             headers["X-Auto-Complexity"] = (
                 f"{auto_meta.get('classification', 'simple')} ({auto_meta.get('score', 0)}/100)"

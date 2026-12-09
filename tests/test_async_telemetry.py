@@ -125,3 +125,21 @@ def test_async_telemetry_sync_fallback(tmp_path):
 
     assert req_count == 1
     assert guard_count == 1
+
+
+@pytest.mark.asyncio
+async def test_saturation_counts_dropped_events_and_drains_accepted_rows(tmp_path):
+    from sentinelgate.core.database import get_db
+
+    database = str(tmp_path / "bounded-telemetry.db")
+    init_db(database)
+    pipeline = AsyncTelemetryPipeline(db_path=database, max_queue_size=2)
+    pipeline.start()
+    for index in range(5):
+        pipeline.enqueue_guardrail(str(index), "POLICY", "", True)
+    assert pipeline.queue.qsize() == 2
+    assert pipeline.dropped_items == 3
+    await pipeline.stop()
+    assert pipeline.queue.empty()
+    with get_db(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM guardrail_events").fetchone()[0] == 2

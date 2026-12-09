@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, StrictBool, StrictInt
 
+from sentinelgate.core.runtime import RuntimeOverloaded, run_until_disconnect
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
@@ -159,9 +160,14 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
     if error is not None:
         return error
     try:
-        emb_response = await app_router.execute_embeddings(
-            model=req.model, inputs=[item["content"] for item in masked]
+        emb_response = await run_until_disconnect(
+            request,
+            app_router.execute_embeddings(
+                model=req.model, inputs=[item["content"] for item in masked]
+            ),
         )
+        if emb_response is None:
+            return JSONResponse({}, status_code=499)
         latency_ms = (time.time() - start_time) * 1000.0
         headers = {
             "X-Request-ID": req_id,
@@ -169,6 +175,8 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
             "X-Latency-Ms": f"{latency_ms:.2f}",
         }
         return JSONResponse(content=emb_response, headers=headers)
+    except RuntimeOverloaded:
+        raise
     except Exception as e:
         logger.error("Embedding generation failed (%s)", type(e).__name__)
         return make_openai_error("Embedding generation failed.", status_code=500)

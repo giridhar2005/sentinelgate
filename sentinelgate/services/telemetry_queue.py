@@ -13,6 +13,7 @@ import json
 import logging
 import sqlite3
 import time
+from contextlib import closing
 from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sentinelgate.telemetry_queue")
@@ -34,6 +35,10 @@ class AsyncTelemetryPipeline:
         self.queue: asyncio.Queue = asyncio.Queue(maxsize=max_queue_size)
         self._worker_task: Optional[asyncio.Task] = None
         self._running: bool = False
+        self._wake = asyncio.Event()
+        self._flush_lock = asyncio.Lock()
+        self.dropped_items = 0
+        self.failed_items = 0
         self._flushed_requests_count: int = 0
         self._flushed_guardrails_count: int = 0
 
@@ -52,21 +57,12 @@ class AsyncTelemetryPipeline:
 
     async def stop(self):
         """Drain the queue and cleanly shut down the background worker."""
-        if not self._running:
-            self._flush_sync_drain()
-            return
-
         self._running = False
-        if self._worker_task:
-            self._worker_task.cancel()
-            try:
-                await self._worker_task
-            except asyncio.CancelledError:
-                pass
+        self._wake.set()
+        if self._worker_task is not None:
+            await self._worker_task
             self._worker_task = None
-
-        # Drain any remaining items
-        await self._flush_all_async()
+        await self.flush()
         logger.info(
             f"Telemetry pipeline shut down. Total flushed: {self._flushed_requests_count} requests, "
             f"{self._flushed_guardrails_count} guardrails."
@@ -118,9 +114,10 @@ class AsyncTelemetryPipeline:
         if self._running and self._worker_task and not self._worker_task.done():
             try:
                 self.queue.put_nowait(payload)
+                self._wake.set()
                 return
             except asyncio.QueueFull:
-                logger.warning("Telemetry queue is full! Dropping item to prevent memory bloat.")
+                self.dropped_items += 1
                 return
 
         # Fallback to direct write if pipeline worker isn't active
@@ -143,9 +140,10 @@ class AsyncTelemetryPipeline:
         if self._running and self._worker_task and not self._worker_task.done():
             try:
                 self.queue.put_nowait(payload)
+                self._wake.set()
                 return
             except asyncio.QueueFull:
-                logger.warning("Telemetry queue is full! Dropping guardrail item.")
+                self.dropped_items += 1
                 return
 
         self._write_single_guardrail(payload[1])
@@ -154,33 +152,13 @@ class AsyncTelemetryPipeline:
         """Background flusher loop batching items with 100ms or 50 items trigger."""
         while self._running:
             try:
-                # Wait up to flush_interval for the first item
-                try:
-                    first_item = await asyncio.wait_for(
-                        self.queue.get(), timeout=self.flush_interval
-                    )
-                    items = [first_item]
-                    self.queue.task_done()
-                except asyncio.TimeoutError:
-                    continue
-
-                # Drain up to batch_size items currently waiting
-                while len(items) < self.batch_size:
-                    try:
-                        item = self.queue.get_nowait()
-                        items.append(item)
-                        self.queue.task_done()
-                    except asyncio.QueueEmpty:
-                        break
-
-                if items:
-                    self._flush_batch_sync(items)
-
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                logger.error(f"Error in telemetry flusher loop: {e}")
-                await asyncio.sleep(0.05)
+                await asyncio.wait_for(self._wake.wait(), timeout=self.flush_interval)
+            except TimeoutError:
+                pass
+            self._wake.clear()
+            await self.flush(limit=self.batch_size)
+            if not self.queue.empty():
+                self._wake.set()
 
     def _flush_batch_sync(self, items: List[Tuple[str, Tuple]]):
         """Batch insert into SQLite using executemany in a single transaction."""
@@ -188,8 +166,7 @@ class AsyncTelemetryPipeline:
         guard_rows = [it[1] for it in items if it[0] == "guardrail"]
 
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
-                conn.execute("PRAGMA journal_mode=WAL;")
+            with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
                 if req_rows:
                     conn.executemany(
                         """
@@ -201,7 +178,6 @@ class AsyncTelemetryPipeline:
                         """,
                         req_rows,
                     )
-                    self._flushed_requests_count += len(req_rows)
 
                 if guard_rows:
                     conn.executemany(
@@ -211,40 +187,45 @@ class AsyncTelemetryPipeline:
                         """,
                         guard_rows,
                     )
-                    self._flushed_guardrails_count += len(guard_rows)
 
-                conn.commit()
-        except Exception as e:
-            logger.error(f"Failed to batch flush {len(items)} telemetry records: {e}")
+            self._flushed_requests_count += len(req_rows)
+            self._flushed_guardrails_count += len(guard_rows)
+        except sqlite3.Error as exc:
+            self.failed_items += len(items)
+            logger.error("Telemetry batch write failed (%s)", type(exc).__name__)
 
-    async def _flush_all_async(self):
-        """Drain and flush all items remaining in queue."""
-        items = []
-        while not self.queue.empty():
-            try:
+    async def flush(self, limit: int | None = None):
+        async with self._flush_lock:
+            items: List[Tuple[str, Tuple]] = []
+            while not self.queue.empty() and (limit is None or len(items) < limit):
                 items.append(self.queue.get_nowait())
-                self.queue.task_done()
-            except asyncio.QueueEmpty:
-                break
-
-        if items:
-            self._flush_batch_sync(items)
+            if items:
+                # If the waiting handler is cancelled, leave the flush owned until it completes.
+                task = asyncio.create_task(asyncio.to_thread(self._flush_batch_sync, items))
+                try:
+                    await asyncio.shield(task)
+                except asyncio.CancelledError:
+                    await task
+                    raise
+                finally:
+                    for _ in items:
+                        self.queue.task_done()
 
     def _flush_sync_drain(self):
-        """Synchronously drain all pending items if any."""
+        """Maintain the synchronous API when no application worker owns the queue."""
+        if self._running:
+            return
         items = []
         while not self.queue.empty():
-            try:
-                items.append(self.queue.get_nowait())
-            except asyncio.QueueEmpty:
-                break
+            items.append(self.queue.get_nowait())
+            self.queue.task_done()
         if items:
             self._flush_batch_sync(items)
 
     def _write_single_request(self, row: Tuple):
         """Fallback direct write for synchronous tests or when worker is stopped."""
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
                 conn.execute(
                     """
                     INSERT INTO request_metrics (
@@ -261,7 +242,7 @@ class AsyncTelemetryPipeline:
     def _write_single_guardrail(self, row: Tuple):
         """Fallback direct write for synchronous tests or when worker is stopped."""
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
                 conn.execute(
                     """
                     INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp, principal_id)

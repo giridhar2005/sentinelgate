@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sentinelgate._version import __version__
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.core.database import init_db
+from sentinelgate.core.runtime import BoundedWorkers, InferenceAdmission, RuntimeOverloaded
 from sentinelgate.core.security import (
     JSONLogFormatter,
     LogSanitizationFilter,
@@ -119,6 +120,8 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
 
     # Services
     gateway_router = ProviderRouter(config_path=cfg_file, config=config)
+    workers = BoundedWorkers(config.runtime.worker_threads, config.runtime.worker_capacity)
+    gateway_router.workers = workers
     cache = SemanticCache(
         db_path=active_db,
         similarity_threshold=config.cache.similarity_threshold,
@@ -143,11 +146,19 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
             print_startup_banner(discovery_info, host=config.server.host, port=config.server.port)
         except Exception as e:
             logger.warning("Provider auto-discovery failed (%s)", type(e).__name__)
-        await gateway_router.get_client()
-        yield
-        logger.info("Gracefully terminating SentinelGate client pool and telemetry pipeline...")
-        await gateway_router.close()
-        await evals.pipeline.stop()
+        try:
+            await gateway_router.get_client()
+            yield
+        finally:
+            logger.info("Gracefully terminating SentinelGate runtime...")
+            try:
+                await gateway_router.close()
+            finally:
+                try:
+                    await evals.pipeline.stop()
+                finally:
+                    await workers.close()
+                    cache.close()
 
     app = FastAPI(
         title="SentinelGate",
@@ -181,6 +192,14 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
 
         return get_redoc_html(openapi_url="/openapi.json", title=app.title + " - ReDoc")
 
+    @app.exception_handler(RuntimeOverloaded)
+    async def runtime_overload_handler(request: Request, exc: RuntimeOverloaded):
+        return JSONResponse(
+            {"error": {"type": "overloaded", "message": "Inference worker capacity is occupied."}},
+            status_code=503,
+            headers={"Retry-After": "1", "Cache-Control": "no-store"},
+        )
+
     @app.exception_handler(HTTPException)
     async def custom_http_exception_handler(request: Request, exc: HTTPException):
         if request.url.path.startswith("/v1/"):
@@ -213,6 +232,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         RequestBodyLimitMiddleware,
         max_body_size=config.server.max_body_size_bytes,
     )
+    app.add_middleware(InferenceAdmission, settings=config.runtime)
 
     if config.server.cors_origins:
         app.add_middleware(
@@ -233,6 +253,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.state.budget = budget
     app.state.virtual_keys = virtual_keys
     app.state.tiers = tiers
+    app.state.workers = workers
     pipeline = GatewayPipeline(
         router=gateway_router,
         cache=cache,
@@ -240,6 +261,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         evals=evals,
         virtual_keys=virtual_keys,
         config=config,
+        workers=workers,
     )
     app.state.pipeline = pipeline
 

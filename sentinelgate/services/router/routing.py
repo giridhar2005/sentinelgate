@@ -4,6 +4,8 @@ import re
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from sentinelgate.services.router.contracts import ProviderUnavailable, UnknownModel
+
 
 def score_complexity(messages: List[Dict[str, Any]]) -> Tuple[int, str, Dict[str, Any]]:
     """Fast sub-millisecond deterministic prompt complexity evaluator."""
@@ -124,140 +126,58 @@ def resolve_model(
     messages: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[str, str, List[str], Optional[Dict[str, Any]]]:
     """Resolve an incoming model request to (provider, model_name, fallbacks, routing_meta)."""
-    meta_info: Optional[Dict[str, Any]] = None
-    if model_name == "auto" and messages:
-        score, classification, meta = score_complexity(messages)
-        meta_info = {
+    inventory = {
+        provider: settings.models if hasattr(settings, "models") else settings.get("models", {})
+        for provider, settings in providers.items()
+    }
+    if model_name == "auto":
+        score, classification, detail = score_complexity(messages or [])
+        preferred = (
+            [
+                ("ollama", "llama3"),
+                ("groq", "llama-3.1-8b-instant"),
+                ("gemini", "gemini-1.5-flash"),
+                ("openai", "gpt-4o-mini"),
+            ]
+            if classification == "simple"
+            else [
+                ("anthropic", "claude-3-5-sonnet-20241022"),
+                ("openai", "gpt-4o"),
+                ("groq", "llama-3.3-70b-versatile"),
+                ("gemini", "gemini-1.5-pro"),
+            ]
+        )
+        configured = [
+            (provider, model) for provider, models in inventory.items() for model in models
+        ]
+        choices = [
+            (provider, model)
+            for provider, model in dict.fromkeys([*preferred, *configured])
+            if model in inventory.get(provider, {}) and is_provider_ready(provider)
+        ]
+        if not choices:
+            raise ProviderUnavailable("There is no ready model for automatic routing.")
+        selected, *alternatives = choices
+        metadata = {
             "model": "auto",
             "score": score,
             "classification": classification,
-            "meta": meta,
+            "meta": detail,
         }
-        if classification == "simple":
-            # Route to cheapest/fastest available model
-            if is_provider_ready("ollama"):
-                return (
-                    "ollama",
-                    "llama3",
-                    [
-                        "groq/llama-3.1-8b-instant",
-                        "gemini/gemini-1.5-flash",
-                        "openai/gpt-4o-mini",
-                    ],
-                    meta_info,
-                )
-            if is_provider_ready("groq"):
-                return (
-                    "groq",
-                    "llama-3.1-8b-instant",
-                    ["gemini/gemini-1.5-flash", "openai/gpt-4o-mini"],
-                    meta_info,
-                )
-            if is_provider_ready("gemini"):
-                return (
-                    "gemini",
-                    "gemini-1.5-flash",
-                    ["openai/gpt-4o-mini", "groq/llama-3.1-8b-instant"],
-                    meta_info,
-                )
-            if is_provider_ready("openai"):
-                return (
-                    "openai",
-                    "gpt-4o-mini",
-                    ["groq/llama-3.1-8b-instant", "gemini/gemini-1.5-flash"],
-                    meta_info,
-                )
-            return (
-                "groq",
-                "llama-3.1-8b-instant",
-                ["openai/gpt-4o-mini", "gemini/gemini-1.5-flash"],
-                meta_info,
-            )
-        else:
-            # Route to frontier model for complex reasoning/coding
-            if is_provider_ready("anthropic"):
-                return (
-                    "anthropic",
-                    "claude-3-5-sonnet-20241022",
-                    ["openai/gpt-4o", "gemini/gemini-1.5-pro"],
-                    meta_info,
-                )
-            if is_provider_ready("openai"):
-                return (
-                    "openai",
-                    "gpt-4o",
-                    ["groq/llama-3.3-70b-versatile", "gemini/gemini-1.5-pro"],
-                    meta_info,
-                )
-            if is_provider_ready("groq"):
-                return (
-                    "groq",
-                    "llama-3.3-70b-versatile",
-                    ["openai/gpt-4o", "gemini/gemini-1.5-pro"],
-                    meta_info,
-                )
-            if is_provider_ready("gemini"):
-                return (
-                    "gemini",
-                    "gemini-1.5-pro",
-                    ["openai/gpt-4o", "anthropic/claude-3-5-sonnet-20241022"],
-                    meta_info,
-                )
-            return (
-                "openai",
-                "gpt-4o",
-                ["groq/llama-3.3-70b-versatile", "anthropic/claude-3-5-sonnet-20241022"],
-                meta_info,
-            )
-
+        return *selected, [f"{provider}/{model}" for provider, model in alternatives], metadata
     if "/" in model_name:
-        p, m = model_name.split("/", 1)
-        p_cfg = providers.get(p)
-        models = (
-            p_cfg.models
-            if p_cfg and hasattr(p_cfg, "models")
-            else (p_cfg.get("models", {}) if isinstance(p_cfg, dict) else {})
-        )
-        if m in models:
-            m_cfg = models[m]
+        provider, model = model_name.split("/", 1)
+        candidates = [(provider, inventory.get(provider, {}), model)]
+    else:
+        candidates = [(provider, models, model_name) for provider, models in inventory.items()]
+    for provider, models, name in candidates:
+        if name in models:
+            setting = models[name]
             fallbacks = (
-                getattr(m_cfg, "fallbacks", [])
-                if hasattr(m_cfg, "fallbacks")
-                else m_cfg.get("fallbacks", [])
+                setting.get("fallbacks", []) if isinstance(setting, dict) else setting.fallbacks
             )
-            return p, m, fallbacks, meta_info
-
-    for p, p_cfg in providers.items():
-        models = (
-            p_cfg.models
-            if hasattr(p_cfg, "models")
-            else (p_cfg.get("models", {}) if isinstance(p_cfg, dict) else {})
-        )
-        if model_name in models:
-            m_cfg = models[model_name]
-            fallbacks = (
-                getattr(m_cfg, "fallbacks", [])
-                if hasattr(m_cfg, "fallbacks")
-                else m_cfg.get("fallbacks", [])
-            )
-            return p, model_name, fallbacks, meta_info
-
-    # Default fallback
-    for p, p_cfg in providers.items():
-        models = (
-            p_cfg.models
-            if hasattr(p_cfg, "models")
-            else (p_cfg.get("models", {}) if isinstance(p_cfg, dict) else {})
-        )
-        for m, m_cfg in models.items():
-            fallbacks = (
-                getattr(m_cfg, "fallbacks", [])
-                if hasattr(m_cfg, "fallbacks")
-                else m_cfg.get("fallbacks", [])
-            )
-            return p, m, fallbacks, meta_info
-
-    return "openai", "gpt-4o-mini", [], meta_info
+            return provider, name, fallbacks, None
+    raise UnknownModel("The requested model is not configured.")
 
 
 def get_all_models(providers: Dict[str, Any]) -> List[Dict[str, Any]]:

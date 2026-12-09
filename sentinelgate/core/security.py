@@ -145,11 +145,11 @@ def reporting_scope(request: Request) -> tuple[Optional[str], Optional[str]]:
     return principal, principal
 
 
-def _emit_audit(
+async def _emit_audit(
     request: Request, event_type: str, outcome: str, principal_id: Optional[str], detail: str
 ) -> None:
     try:
-        record_audit_event(
+        fields = dict(
             db_path=request.app.state.db_path,
             event_type=event_type,
             principal_id=principal_id,
@@ -158,6 +158,11 @@ def _emit_audit(
             outcome=outcome,
             detail=detail,
         )
+        workers = getattr(request.app.state, "workers", None)
+        if workers is None:
+            await asyncio.to_thread(record_audit_event, **fields)
+        else:
+            await workers.run(record_audit_event, **fields)
     except Exception:
         logger.warning("Failed to persist authentication event", exc_info=True)
 
@@ -238,7 +243,7 @@ async def verify_auth(request: Request) -> AuthContext:
         auth = AuthContext("demo", "admin")
     elif not token:
         record_auth_failure(client_ip)
-        _emit_audit(request, "auth.failure", "denied", None, "missing_token")
+        await _emit_audit(request, "auth.failure", "denied", None, "missing_token")
         raise HTTPException(
             status_code=401,
             detail="Authentication required. Provide Authorization: Bearer <token> or x-api-key header.",
@@ -255,7 +260,9 @@ async def verify_auth(request: Request) -> AuthContext:
                 principal_id = await asyncio.to_thread(manager.active_principal_for_key, key_hash)
                 if principal_id is not None:
                     reset_ip_failures(client_ip)
-                    _emit_audit(request, "auth.forbidden", "denied", principal_id, "admin_required")
+                    await _emit_audit(
+                        request, "auth.forbidden", "denied", principal_id, "admin_required"
+                    )
                     raise HTTPException(status_code=403, detail="Administrator access required.")
             else:
                 estimate = await _estimated_tokens(request)
@@ -273,20 +280,22 @@ async def verify_auth(request: Request) -> AuthContext:
                     request.state.admission_minute = window_minute
                     reset_ip_failures(client_ip)
                     request.state.auth_context = auth
-                    _emit_audit(request, "auth.success", "success", principal_id, "virtual_key")
+                    await _emit_audit(
+                        request, "auth.success", "success", principal_id, "virtual_key"
+                    )
                     return auth
                 if principal_id is not None:
-                    _emit_audit(
+                    await _emit_audit(
                         request, "rate_limit.exceeded", "denied", principal_id, "rate_limit"
                     )
                     raise HTTPException(status_code=429, detail=error, headers=headers)
             record_auth_failure(client_ip)
-            _emit_audit(request, "auth.failure", "denied", None, "invalid_token")
+            await _emit_audit(request, "auth.failure", "denied", None, "invalid_token")
             raise HTTPException(status_code=401, detail="Invalid authentication token.")
 
     reset_ip_failures(client_ip)
     request.state.auth_context = auth
-    _emit_audit(request, "auth.success", "success", auth.principal_id, "administrator")
+    await _emit_audit(request, "auth.success", "success", auth.principal_id, "administrator")
     return auth
 
 

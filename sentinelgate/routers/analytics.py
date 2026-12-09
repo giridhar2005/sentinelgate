@@ -44,12 +44,12 @@ def _db(request: Request) -> str:
     return str(request.app.state.db_path)
 
 
-def _flush_telemetry(request: Request) -> None:
+async def _flush_telemetry(request: Request) -> None:
     """Drain queued telemetry writes before reading analytics tables."""
     evals = getattr(request.app.state, "evals", None)
     pipeline = getattr(evals, "pipeline", None) if evals is not None else None
-    if pipeline is not None and hasattr(pipeline, "_flush_sync_drain"):
-        pipeline._flush_sync_drain()
+    if pipeline is not None and hasattr(pipeline, "flush"):
+        await pipeline.flush()
 
 
 def _clamp_hours(hours: int) -> int:
@@ -73,7 +73,7 @@ def _percentile(sorted_vals: List[float], p: float) -> float:
 async def analytics_summary(request: Request) -> JSONResponse:
     """Stats for the caller’s reporting scope over the last 24 hours."""
     scope = reporting_scope(request)
-    _flush_telemetry(request)
+    await _flush_telemetry(request)
     db_path = _db(request)
     since = time.time() - 86_400
     with sqlite3.connect(db_path, timeout=10.0) as conn:
@@ -199,7 +199,7 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
 async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse:
     """Per-model usage and latency over the last N hours."""
     scope = reporting_scope(request)
-    _flush_telemetry(request)
+    await _flush_telemetry(request)
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
@@ -251,7 +251,7 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
 async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
     """Latency histogram and percentiles (p50 / p95 / p99) over the last N hours."""
     scope = reporting_scope(request)
-    _flush_telemetry(request)
+    await _flush_telemetry(request)
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
@@ -285,7 +285,7 @@ async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
 @router.get("/api/analytics/budget")
 async def analytics_budget(request: Request) -> JSONResponse:
     """Daily and monthly spend burn rate with configured virtual-key limits."""
-    _flush_telemetry(request)
+    await _flush_telemetry(request)
     db_path = _db(request)
     today_key = time.strftime("%Y-%m-%d", time.gmtime())
     month_key = today_key[:7]

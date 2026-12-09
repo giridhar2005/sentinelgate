@@ -6,6 +6,7 @@ from collections.abc import AsyncGenerator
 from typing import Any, Callable, Coroutine, Dict, Tuple, Union
 
 from sentinelgate.services.accounting import BudgetAdmissionError
+from sentinelgate.services.router.contracts import ProviderUnavailable, UnsupportedCapability
 
 logger = logging.getLogger("sentinelgate.router.hedging")
 
@@ -87,7 +88,11 @@ async def execute_hedged_request(
 
         if errors and all(isinstance(e, BudgetAdmissionError) for e in errors):
             raise BudgetAdmissionError("Insufficient unreserved budget for either runner")
-        raise RuntimeError("Hedged execution failed across all runners")
+        if errors and all(isinstance(e, UnsupportedCapability) for e in errors):
+            raise errors[0]
+        if errors and all(isinstance(e, TimeoutError) for e in errors):
+            raise TimeoutError("Both hedged routes exceeded their deadlines.")
+        raise ProviderUnavailable("No hedged route completed.")
     finally:
         for task in tasks:
             if not task.done():

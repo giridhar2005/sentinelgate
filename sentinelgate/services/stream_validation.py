@@ -8,11 +8,18 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from typing import Any, cast
 
+from sentinelgate.core.runtime import AttemptsExhausted, BoundedWorkers, RuntimeOverloaded
 from sentinelgate.services.accounting import BudgetAdmissionError
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.guardrails import SecretRedactor
 from sentinelgate.services.request_policy import identifier, iter_strings, validate_json
-from sentinelgate.services.router.contracts import Choice, FinishReason, Usage, checked_usage
+from sentinelgate.services.router.contracts import (
+    Choice,
+    FinishReason,
+    ProviderUnavailable,
+    Usage,
+    checked_usage,
+)
 from sentinelgate.services.router.stream_protocols import index_value
 
 
@@ -173,6 +180,7 @@ async def collect_stream(
     max_bytes: int = 2 * 1024 * 1024,
     max_frames: int = 20000,
     timings: StreamTimings | None = None,
+    workers: BoundedWorkers | None = None,
 ) -> tuple[list[Choice], Usage]:
     choices: dict[int, ChoiceState] = {}
     counters: dict[str, Any] = {}
@@ -213,10 +221,22 @@ async def collect_stream(
             raise StreamValidationError("Incomplete upstream stream.")
         if "prompt_tokens" in counters and "completion_tokens" in counters:
             counters["total_tokens"] = counters["prompt_tokens"] + counters["completion_tokens"]
-        return [
-            state.complete(idx, secret_mapping) for idx, state in sorted(choices.items())
-        ], cast(Usage, counters)
-    except (StreamValidationError, BudgetAdmissionError):
+
+        def complete_choices():
+            return [state.complete(idx, secret_mapping) for idx, state in sorted(choices.items())]
+
+        completed = (
+            await workers.run(complete_choices) if workers is not None else complete_choices()
+        )
+        return completed, cast(Usage, counters)
+    except (
+        StreamValidationError,
+        BudgetAdmissionError,
+        TimeoutError,
+        AttemptsExhausted,
+        ProviderUnavailable,
+        RuntimeOverloaded,
+    ):
         raise
     except Exception as exc:
         raise StreamValidationError("Malformed or failed upstream stream.") from exc

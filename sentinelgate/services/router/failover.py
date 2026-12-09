@@ -1,16 +1,20 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Tuple, Union
 
 import httpx
 
+from sentinelgate.core.circuit import ProviderCircuitBreaker
+from sentinelgate.core.runtime import AttemptsExhausted, RequestRuntime
 from sentinelgate.services.accounting import AttemptLedger, BillingScope, BudgetAdmissionError
 from sentinelgate.services.router.contracts import (
+    ProviderUnavailable,
     UnsupportedCapability,
     UpstreamProtocolError,
     object_value,
@@ -121,12 +125,12 @@ async def execute_failover_loop(
     is_sandbox: bool,
     chaos_config: Dict[str, Any],
     get_key_fn: Callable[[str], str],
-    record_success_fn: Callable[[str], None],
-    record_failure_fn: Callable[[str, int], None],
+    breaker: ProviderCircuitBreaker,
+    runtime: RequestRuntime,
     ledger: AttemptLedger | None = None,
     scope: BillingScope | None = None,
 ) -> Tuple[Union[Dict[str, Any], AsyncGenerator[str, None]], str, str]:
-    last_error: Optional[str] = None
+    last_error: Exception | None = None
     last_budget_error: BudgetAdmissionError | None = None
     last_capability_error: UnsupportedCapability | None = None
     chaos_enabled = chaos_config.get("enabled", False)
@@ -144,22 +148,18 @@ async def execute_failover_loop(
             logger.warning(
                 f"[CHAOS FAULT INJECTION] Injected HTTP {chaos_code} failure on provider '{p}'"
             )
-            record_failure_fn(p, chaos_code)
-            last_error = f"Chaos fault injection: simulated HTTP {chaos_code} on {p}"
+            breaker.record_failure(p, chaos_code)
+            last_error = ProviderUnavailable("Provider fault injected.")
             continue
 
         if is_sandbox:
             # Zero-key sandbox simulation
-            import asyncio
-
             await asyncio.sleep(0.015)
             if stream:
                 gen = stream_sandbox_response(m, request_data.get("messages", []))
-                record_success_fn(p)
                 return gen, p, m
             else:
                 res_json = generate_sandbox_response(m, p, request_data.get("messages", []))
-                record_success_fn(p)
                 return res_json, p, m
 
         p_cfg = providers.get(p)
@@ -178,9 +178,9 @@ async def execute_failover_loop(
             if hasattr(p_cfg, "api_keys")
             else (p_cfg.get("api_keys", []) if isinstance(p_cfg, dict) else [])
         )
-        num_keys = max(1, len(keys))
+        num_keys = max(1, len([key for key in keys if key and not key.startswith("${")]))
 
-        for _ in range(num_keys):
+        for key_index in range(num_keys):
             api_key = get_key_fn(p)
             headers = {"Content-Type": "application/json"}
             url = ""
@@ -228,46 +228,94 @@ async def execute_failover_loop(
             if stream:
 
                 async def stream_attempt():
-                    async with attempt_boundary() as attempt:
-                        source = stream_response_lines(client, p_type, url, headers, payload, m)
-                        async with aclosing(account_stream(source, attempt)) as accounted:
-                            async for frame in accounted:
-                                if frame.strip() == "data: [DONE]":
-                                    record_success_fn(p)
-                                yield frame
+                    permit = breaker.begin(p)
+                    if permit is None:
+                        raise ProviderUnavailable("The streaming provider circuit is open.")
+                    outcome = None
+                    try:
+                        async with (
+                            asyncio.timeout(runtime.take_attempt()),
+                            attempt_boundary() as attempt,
+                        ):
+                            source = stream_response_lines(client, p_type, url, headers, payload, m)
+                            async with aclosing(account_stream(source, attempt)) as accounted:
+                                async for frame in accounted:
+                                    if frame.strip() == "data: [DONE]":
+                                        outcome = 200
+                                        breaker.finish(permit, outcome)
+                                    yield frame
+                    except httpx.HTTPStatusError as exc:
+                        outcome = _health_code(exc.response.status_code)
+                        raise ProviderUnavailable(
+                            "Streaming provider rejected the request."
+                        ) from None
+                    except (httpx.TransportError, TimeoutError):
+                        outcome = 502
+                        raise
+                    except UpstreamProtocolError:
+                        outcome = 502
+                        raise
+                    finally:
+                        if outcome != 200:
+                            breaker.finish(permit, outcome)
 
                 return stream_attempt(), p, m
+
+            permit = breaker.begin(p)
+            if permit is None:
+                break
+            outcome = None
             try:
-                async with attempt_boundary() as attempt:
+                async with asyncio.timeout(runtime.take_attempt()), attempt_boundary() as attempt:
                     res_json = await read_completion(client, url, headers, payload)
                     if attempt is not None:
                         await attempt.settle_usage(reported_usage(res_json, p_type))
-                    record_success_fn(p)
                     if p_type == "gemini":
                         res_json = dict(convert_gemini_to_openai(res_json, m))
                     elif p_type == "anthropic":
                         res_json = dict(convert_anthropic_to_openai(res_json, m))
                     else:
                         res_json = validate_openai_response(res_json)
+                    outcome = 200
                     return res_json, p, m
-
-            except BudgetAdmissionError as e:
-                last_budget_error = e
-                continue
-            except httpx.HTTPStatusError as e:
-                if e.response.status_code in (429, 500, 502, 503):
-                    record_failure_fn(p, e.response.status_code)
-                    last_error = f"HTTP {e.response.status_code}"
-                    continue
-                raise RuntimeError(f"Upstream returned HTTP {e.response.status_code}") from None
-            except (httpx.ConnectError, httpx.TimeoutException) as e:
-                record_failure_fn(p, 503)
-                logger.warning("Connection error contacting provider %s (%s)", p, type(e).__name__)
-                last_error = type(e).__name__
+            except BudgetAdmissionError as exc:
+                last_budget_error = exc
                 break
+            except AttemptsExhausted:
+                raise ProviderUnavailable("Provider attempt budget exhausted.") from None
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status not in {429, 500, 502, 503, 504}:
+                    raise ProviderUnavailable("Upstream provider rejected the request.") from None
+                outcome = _health_code(status)
+                last_error = ProviderUnavailable("Upstream provider attempt failed.")
+                if status == 429 and not permit.probe and key_index + 1 < num_keys:
+                    # A different key on this provider may still have quota.
+                    outcome = None
+                    continue
+                if status == 503 or permit.probe:
+                    break
+            except (TimeoutError, httpx.TimeoutException) as exc:
+                outcome, last_error = 502, exc
+                if runtime.remaining <= 0:
+                    break
+            except httpx.TransportError as exc:
+                outcome, last_error = 502, exc
+                break
+            except UpstreamProtocolError:
+                outcome = 502
+                raise
+            finally:
+                breaker.finish(permit, outcome)
 
     if last_budget_error is not None:
         raise last_budget_error
     if last_capability_error is not None and last_error is None:
         raise last_capability_error
-    raise RuntimeError(f"All providers and fallbacks exhausted. Last error: {last_error}")
+    if isinstance(last_error, (TimeoutError, httpx.TimeoutException)) or runtime.remaining <= 0:
+        raise TimeoutError("Provider deadline exceeded.")
+    raise ProviderUnavailable("No eligible upstream provider could complete the request.")
+
+
+def _health_code(status: int) -> int | None:
+    return status if status == 429 or status >= 500 else None

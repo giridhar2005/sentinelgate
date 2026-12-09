@@ -43,6 +43,14 @@ class UpstreamProtocolError(RuntimeError):
     """A provider returned an invalid or unsupported response."""
 
 
+class UnknownModel(ValueError):
+    """The model is not present in the configured inference inventory."""
+
+
+class ProviderUnavailable(RuntimeError):
+    """No eligible provider attempt could finish."""
+
+
 def require_options(request: dict[str, Any], supported: set[str], provider: str) -> None:
     base = {"model", "messages", "max_tokens", "max_completion_tokens", "stream", "temperature"}
     unsupported = request.keys() - base - supported

@@ -10,6 +10,7 @@ from typing import Any, Dict, List
 
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from sentinelgate.core.runtime import BoundedWorkers
 from sentinelgate.core.telemetry_otlp import TraceContext
 from sentinelgate.services.pipeline_guardrails import make_error_response
 from sentinelgate.services.stream_validation import (
@@ -114,9 +115,10 @@ async def handle_streaming_pipeline(
     rate_limit_headers: Dict[str, str],
     trace_ctx: TraceContext,
     secret_mapping: Dict[str, str],
-    router_instance: Any,
+    route_metadata: dict[str, Any] | None,
     model: str = "gpt-4o-mini",
     scrubbed_count: int = 0,
+    workers: BoundedWorkers | None = None,
 ) -> StreamingResponse | JSONResponse:
     """Validate a bounded upstream response before emitting any client events."""
     headers = {
@@ -128,7 +130,7 @@ async def handle_streaming_pipeline(
     if scrubbed_count > 0:
         headers["X-Secrets-Scrubbed"] = str(scrubbed_count)
     if model == "auto":
-        auto_meta = getattr(router_instance, "last_routing_metadata", {})
+        auto_meta = route_metadata
         headers["X-Auto-Route"] = f"{chosen_p}/{chosen_m}"
         if auto_meta:
             headers["X-Auto-Complexity"] = (
@@ -139,7 +141,7 @@ async def handle_streaming_pipeline(
     timings = StreamTimings()
     try:
         choices, usage = await asyncio.wait_for(
-            collect_stream(raw_gen, secret_mapping, timings=timings), timeout=90.0
+            collect_stream(raw_gen, secret_mapping, timings=timings, workers=workers), timeout=90.0
         )
         blocked = False
     except ToolRejected as exc:

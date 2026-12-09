@@ -44,6 +44,7 @@ class SemanticCache:
         self._init_embedder()
         self._memory: Optional[sqlite3.Connection] = None
         self._lock = threading.Lock()
+        self._closed = False
         if memory_only:
             self._memory = sqlite3.connect(":memory:", check_same_thread=False)
             self._memory.execute("PRAGMA temp_store=MEMORY")
@@ -51,12 +52,21 @@ class SemanticCache:
 
     @contextlib.contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
+        if self._closed:
+            raise RuntimeError("The gateway cache is closed.")
         if self._memory is not None:
             with self._lock, self._memory:
                 yield self._memory
         else:
             with contextlib.closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
                 yield conn
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            if self._memory is not None:
+                self._memory.close()
+                self._memory = None
 
     def _init_embedder(self) -> None:
         try:

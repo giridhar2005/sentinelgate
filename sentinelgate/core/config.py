@@ -28,6 +28,15 @@ class CacheConfig(BaseModel):
     exact_match_fallback: bool = True
 
 
+class RuntimeConfig(BaseModel):
+    request_timeout_seconds: float = Field(default=90, gt=0, le=600, allow_inf_nan=False)
+    attempt_timeout_seconds: float = Field(default=30, gt=0, le=600, allow_inf_nan=False)
+    max_provider_attempts: int = Field(default=4, ge=1, le=16)
+    max_inflight_requests: int = Field(default=64, ge=1, le=1024)
+    worker_threads: int = Field(default=4, ge=1, le=32)
+    worker_capacity: int = Field(default=128, ge=1, le=2048)
+
+
 class GuardrailsConfig(BaseModel):
     pii_masking: bool = True
     block_secrets: bool = False
@@ -95,6 +104,7 @@ class ProviderConfig(BaseModel):
 class AppConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
+    runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
     guardrails: GuardrailsConfig = Field(default_factory=GuardrailsConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     evals: EvalsConfig = Field(default_factory=EvalsConfig)

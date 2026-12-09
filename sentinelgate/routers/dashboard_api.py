@@ -110,7 +110,7 @@ async def get_guardrail_audit_logs(request: Request, limit: int = 50):
     """Return guardrail outcomes in the caller’s reporting scope."""
     scope = reporting_scope(request)
     evals = request.app.state.evals
-    evals.pipeline._flush_sync_drain()
+    await evals.pipeline.flush()
     with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -130,7 +130,7 @@ async def get_audit_events(request: Request, limit: int = 100, event_type: Optio
     """Return decision audit events in the caller’s reporting scope."""
     scope = reporting_scope(request)
     evals = request.app.state.evals
-    evals.pipeline._flush_sync_drain()
+    await evals.pipeline.flush()
     with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
