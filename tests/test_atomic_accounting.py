@@ -216,7 +216,10 @@ async def test_hedge_winner_and_cancelled_attempt_both_have_ledger_records(test_
         result, _, _, hedge = await app.state.router.execute_hedged_request(
             _REQUEST, hedge_delay_sec=0.01
         )
-    assert result == _COMPLETION
+    assert result["choices"] == [
+        {"index": 0, "message": {"content": "OK"}, "finish_reason": "stop"}
+    ]
+    assert result["usage"] == {**_COMPLETION["usage"], "total_tokens": 30}
     assert hedge["winner"] == "hedge"
     assert primary_cancelled.is_set()
     with get_db(app.state.db_path) as conn:

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import time
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
@@ -11,10 +10,15 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 import httpx
 
 from sentinelgate.services.accounting import AttemptLedger, BillingScope, BudgetAdmissionError
+from sentinelgate.services.router.contracts import (
+    UnsupportedCapability,
+    UpstreamProtocolError,
+    object_value,
+    reported_usage,
+)
 from sentinelgate.services.router.provider_budget import (
     account_stream,
     provider_attempt,
-    reported_usage,
 )
 from sentinelgate.services.router.providers.anthropic import (
     build_anthropic_payload,
@@ -24,12 +28,42 @@ from sentinelgate.services.router.providers.gemini import (
     build_gemini_payload,
     convert_gemini_to_openai,
 )
+from sentinelgate.services.router.providers.openai import (
+    prepare_openai_request,
+    validate_openai_response,
+)
 from sentinelgate.services.router.providers.sandbox import (
     generate_sandbox_response,
     stream_sandbox_response,
 )
+from sentinelgate.services.router.sse import iter_sse
+from sentinelgate.services.router.stream_protocols import (
+    AnthropicStream,
+    GeminiStream,
+    decode_event,
+)
 
 logger = logging.getLogger("sentinelgate.router.failover")
+
+
+async def read_completion(
+    client: httpx.AsyncClient, url: str, headers: dict[str, str], payload: dict[str, Any]
+) -> dict[str, Any]:
+    async with client.stream(
+        "POST", url, headers={**headers, "Accept-Encoding": "identity"}, json=payload, timeout=60.0
+    ) as response:
+        response.raise_for_status()
+        if response.headers.get("content-encoding", "identity").lower() != "identity":
+            raise UpstreamProtocolError("Unsupported provider response encoding.")
+        body = bytearray()
+        async for chunk in response.aiter_bytes():
+            if len(body) + len(chunk) > 2 * 1024 * 1024:
+                raise UpstreamProtocolError("Provider response exceeded its byte limit.")
+            body.extend(chunk)
+    try:
+        return object_value(json.loads(body))
+    except (ValueError, RecursionError):
+        raise UpstreamProtocolError("Malformed provider response JSON.") from None
 
 
 async def stream_response_lines(
@@ -40,154 +74,42 @@ async def stream_response_lines(
     payload: Dict[str, Any],
     model: str,
 ) -> AsyncGenerator[str, None]:
-    req_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
-    if p_type in ("openai", "openai_compatible", "ollama"):
-        payload["stream"] = True
-
-    async with client.stream("POST", url, headers=headers, json=payload, timeout=60.0) as resp:
+    async with client.stream(
+        "POST", url, headers={**headers, "Accept-Encoding": "identity"}, json=payload, timeout=60.0
+    ) as resp:
         resp.raise_for_status()
-        gemini_finished = False
-        async for line in resp.aiter_lines():
-            if not line:
-                continue
-            if p_type == "gemini":
-                if line.startswith("data: "):
-                    data_str = line[6:].strip()
-                    if data_str == "[DONE]":
-                        yield "data: [DONE]\n\n"
-                        return
-                    try:
-                        g_data = json.loads(data_str)
-                        candidate = (g_data.get("candidates") or [{}])[0]
-                        parts = candidate.get("content", {}).get("parts", [])
-                        finish = {
-                            "STOP": "stop",
-                            "MAX_TOKENS": "length",
-                            "SAFETY": "content_filter",
-                        }.get(candidate.get("finishReason"))
-                        gemini_finished = gemini_finished or finish is not None
-                        text = parts[0].get("text", "") if parts else ""
-                        chunk = {
-                            "id": req_id,
-                            "object": "chat.completion.chunk",
-                            "created": int(time.time()),
-                            "model": model,
-                            "choices": [
-                                {"index": 0, "delta": {"content": text}, "finish_reason": finish}
-                            ]
-                            if candidate
-                            else [],
-                            "usage": reported_usage(g_data, "gemini"),
-                        }
-                        yield f"data: {json.dumps(chunk)}\n\n"
-                    except Exception:
-                        continue
-            elif p_type == "anthropic":
-                if line.startswith("data: "):
-                    data_str = line[6:].strip()
-                    if data_str == "[DONE]":
-                        yield "data: [DONE]\n\n"
-                        return
-                    try:
-                        a_data = json.loads(data_str)
-                        evt_type = a_data.get("type")
-                        if evt_type == "message_start":
-                            usage = reported_usage(a_data.get("message", {}), "anthropic")
-                            yield f"data: {json.dumps({'choices': [], 'usage': usage})}\n\n"
-                        elif evt_type == "content_block_start":
-                            block = a_data.get("content_block", {})
-                            if block.get("type") == "tool_use":
-                                chunk = {
-                                    "id": req_id,
-                                    "object": "chat.completion.chunk",
-                                    "created": int(time.time()),
-                                    "model": model,
-                                    "choices": [
-                                        {
-                                            "index": 0,
-                                            "delta": {
-                                                "role": "assistant",
-                                                "tool_calls": [
-                                                    {
-                                                        "index": a_data.get("index", 0),
-                                                        "id": block.get("id"),
-                                                        "type": "function",
-                                                        "function": {
-                                                            "name": block.get("name"),
-                                                            "arguments": "",
-                                                        },
-                                                    }
-                                                ],
-                                            },
-                                            "finish_reason": None,
-                                        }
-                                    ],
-                                }
-                                yield f"data: {json.dumps(chunk)}\n\n"
-                        elif evt_type == "content_block_delta":
-                            delta_data = a_data.get("delta", {})
-                            d_type = delta_data.get("type")
-                            if d_type == "text_delta":
-                                delta_text = delta_data.get("text", "")
-                                chunk = {
-                                    "id": req_id,
-                                    "object": "chat.completion.chunk",
-                                    "created": int(time.time()),
-                                    "model": model,
-                                    "choices": [
-                                        {
-                                            "index": 0,
-                                            "delta": {"content": delta_text},
-                                            "finish_reason": None,
-                                        }
-                                    ],
-                                }
-                                yield f"data: {json.dumps(chunk)}\n\n"
-                            elif d_type == "input_json_delta":
-                                partial_json = delta_data.get("partial_json", "")
-                                chunk = {
-                                    "id": req_id,
-                                    "object": "chat.completion.chunk",
-                                    "created": int(time.time()),
-                                    "model": model,
-                                    "choices": [
-                                        {
-                                            "index": 0,
-                                            "delta": {
-                                                "tool_calls": [
-                                                    {
-                                                        "index": a_data.get("index", 0),
-                                                        "function": {"arguments": partial_json},
-                                                    }
-                                                ]
-                                            },
-                                            "finish_reason": None,
-                                        }
-                                    ],
-                                }
-                                yield f"data: {json.dumps(chunk)}\n\n"
-                        elif evt_type == "message_delta":
-                            reason = a_data.get("delta", {}).get("stop_reason")
-                            finish = {
-                                "end_turn": "stop",
-                                "max_tokens": "length",
-                                "tool_use": "tool_calls",
-                                "stop_sequence": "stop",
-                            }.get(reason)
-                            chunk = {
-                                "choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
-                                "usage": reported_usage(a_data, "anthropic"),
-                            }
-                            yield f"data: {json.dumps(chunk)}\n\n"
-                        elif evt_type == "message_stop":
-                            yield "data: [DONE]\n\n"
-                            return
-                    except Exception:
-                        continue
+        if resp.headers.get("content-encoding", "identity").lower() != "identity":
+            raise UpstreamProtocolError("Unsupported encoding for provider event stream.")
+        if (
+            resp.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            != "text/event-stream"
+        ):
+            raise UpstreamProtocolError("Provider did not return an event stream.")
+        anthropic = AnthropicStream() if p_type == "anthropic" else None
+        gemini = GeminiStream() if p_type == "gemini" else None
+        async for event in iter_sse(resp.aiter_bytes()):
+            if anthropic is not None:
+                normalized, done = anthropic.frame(event)
+                if done:
+                    yield "data: [DONE]\n\n"
+                    return
+            elif event.data == "[DONE]":
+                if gemini is not None and not gemini.complete:
+                    raise UpstreamProtocolError("Gemini stream ended before all choices finished.")
+                yield "data: [DONE]\n\n"
+                return
+            elif gemini is not None:
+                normalized = gemini.frame(event)
             else:
-                yield f"{line}\n\n"
-        if gemini_finished:
+                normalized = decode_event(event)
+                # Attributes outside the neutral stream shape are not forwarded.
+                normalized = {k: v for k, v in normalized.items() if k in ("choices", "usage")}
+            if normalized is not None:
+                yield f"data: {json.dumps(normalized)}\n\n"
+        if gemini is not None and gemini.complete:
             yield "data: [DONE]\n\n"
+            return
+        raise UpstreamProtocolError("Provider stream ended without a terminal event.")
 
 
 async def execute_failover_loop(
@@ -206,6 +128,7 @@ async def execute_failover_loop(
 ) -> Tuple[Union[Dict[str, Any], AsyncGenerator[str, None]], str, str]:
     last_error: Optional[str] = None
     last_budget_error: BudgetAdmissionError | None = None
+    last_capability_error: UnsupportedCapability | None = None
     chaos_enabled = chaos_config.get("enabled", False)
     chaos_target = chaos_config.get("target_provider", "openai")
     chaos_code = chaos_config.get("status_code", 429)
@@ -266,23 +189,34 @@ async def execute_failover_loop(
             payload["model"] = m
 
             if p_type in ("openai", "openai_compatible", "ollama"):
-                url = f"{base_url}/chat/completions"
+                url, headers, payload = prepare_openai_request(
+                    p_type, base_url, api_key, request_data, m
+                )
+                payload["stream"] = stream
                 if payload.get("max_completion_tokens") is not None:
                     payload.pop("max_tokens", None)
                 if stream and p_type == "openai":
                     payload["stream_options"] = {"include_usage": True}
-                if api_key:
-                    headers["Authorization"] = f"Bearer {api_key}"
             elif p_type == "anthropic":
                 url = f"{base_url}/messages"
                 headers["anthropic-version"] = "2023-06-01"
                 if api_key:
                     headers["x-api-key"] = api_key
-                payload = build_anthropic_payload(request_data, m, stream=stream)
+                try:
+                    payload = build_anthropic_payload(request_data, m, stream=stream)
+                except UnsupportedCapability as exc:
+                    last_capability_error = exc
+                    break
             elif p_type == "gemini":
-                action = "streamGenerateContent?alt=sse&" if stream else "generateContent?"
-                url = f"{base_url}/models/{m}:{action}key={api_key}"
-                payload = build_gemini_payload(request_data)
+                action = "streamGenerateContent?alt=sse" if stream else "generateContent"
+                url = f"{base_url}/models/{m}:{action}"
+                if api_key:
+                    headers["x-goog-api-key"] = api_key
+                try:
+                    payload = build_gemini_payload(request_data)
+                except UnsupportedCapability as exc:
+                    last_capability_error = exc
+                    break
             else:
                 continue
 
@@ -305,16 +239,16 @@ async def execute_failover_loop(
                 return stream_attempt(), p, m
             try:
                 async with attempt_boundary() as attempt:
-                    resp = await client.post(url, headers=headers, json=payload, timeout=60.0)
-                    resp.raise_for_status()
-                    res_json = resp.json()
+                    res_json = await read_completion(client, url, headers, payload)
                     if attempt is not None:
                         await attempt.settle_usage(reported_usage(res_json, p_type))
                     record_success_fn(p)
                     if p_type == "gemini":
-                        res_json = convert_gemini_to_openai(res_json, m)
+                        res_json = dict(convert_gemini_to_openai(res_json, m))
                     elif p_type == "anthropic":
-                        res_json = convert_anthropic_to_openai(res_json, m)
+                        res_json = dict(convert_anthropic_to_openai(res_json, m))
+                    else:
+                        res_json = validate_openai_response(res_json)
                     return res_json, p, m
 
             except BudgetAdmissionError as e:
@@ -334,4 +268,6 @@ async def execute_failover_loop(
 
     if last_budget_error is not None:
         raise last_budget_error
+    if last_capability_error is not None and last_error is None:
+        raise last_capability_error
     raise RuntimeError(f"All providers and fallbacks exhausted. Last error: {last_error}")

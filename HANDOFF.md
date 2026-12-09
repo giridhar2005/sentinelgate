@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
 - Phase 2A implementation and verification are archived below. Phase 3 is the next roadmap phase.
 - Phase 1 implementation checkpoint: `c2e70ae`.
@@ -114,3 +115,11 @@
 - Ruff check, Ruff format check, mypy, and `git diff 57e1310..HEAD --check` passed. Existing Starlette TestClient and Python 3.13 SQLite connection warnings remain.
 - Deployment limits: all workers must share the same SQLite database and budgets. Aborted attempts with unknown usage use the reserved estimate and need invoice reconciliation if actual charges differ. Stream events wait for bounded validation. Provider retries are accounted individually. Streaming does not retry an interrupted upstream stream. MCP connection policy and provider billing tests used mock transports. No live provider credentials, remote MCP services, or Docker runs were used.
 - Next implementation action: Phase 3 under a new task. Commits remain local and the working tree is clean.
+
+## Phase 3A — provider contracts and streaming correctness
+
+- Verified clean `v2/foundation-audit` at `dbd4f58`. Reviewed the inference, routing, cache, concurrency, and evaluation findings in the baseline audit and compared `631b1b3`. Reused the existing bounded precommit strategy from `e314ec9` and `cced7d9`.
+- Added typed provider contracts, bounded byte-level SSE framing, explicit Anthropic stream transitions, and Gemini choice and termination handling. Anthropic sends tools and tool results with preserved IDs and supports mixed response blocks. Gemini's supported text and sampling options are mapped and unsupported function tools fail explicitly. Invalid or interrupted streams return JSON before SSE commitment. Complete tool calls are inspected and stream credentials are checked across chunks. Usage fields reflect reported counters.
+- Ran `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` on locked Python 3.12 in a temporary source copy. All 343 offline tests passed at 87.22% coverage. Added Hypothesis byte-fragmentation, invalid-event, mixed protocol block, and precommit error tests. The initial test run caught an import cycle, corrected by moving usage extraction into the neutral contract module. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase3a-offline.log`.
+- Captured the `dbd4f58` loopback benchmark under cProfile with the pinned ONNX cache and synthetic upstream. Raw outputs at `/tmp/sentinelgate-phase3-baseline.json`, `/tmp/sentinelgate-phase3-baseline.prof`, and `/tmp/sentinelgate-phase3-baseline.log`. Profiled latency is diagnostic. Use the same unprofiled harness on both revisions for the final comparison.
+- Next action: profile in-process serving and enforce request-wide deadlines, shared attempt bounds, single-probe recovery, and bounded runtime resource ownership in 3B.

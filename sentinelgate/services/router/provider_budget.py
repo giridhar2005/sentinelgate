@@ -32,36 +32,6 @@ def _cost_ns(prompt: int, output: int, prices: tuple[float, float]) -> int:
     return int(amount.to_integral_value(rounding=ROUND_CEILING))
 
 
-def reported_usage(data: dict[str, Any], provider_type: str) -> dict[str, Any]:
-    """Read actual upstream counters before adapters synthesize missing telemetry."""
-    if provider_type == "anthropic":
-        usage = data.get("usage")
-        if not isinstance(usage, dict):
-            return {}
-        base = usage.get("input_tokens")
-        additions = [
-            usage.get(key, 0) for key in ("cache_creation_input_tokens", "cache_read_input_tokens")
-        ]
-        input_tokens = (
-            base + sum(additions)
-            if all(type(v) is int and v >= 0 for v in [base, *additions])
-            else None
-        )
-        return {"prompt_tokens": input_tokens, "completion_tokens": usage.get("output_tokens")}
-    if provider_type == "gemini":
-        usage = data.get("usageMetadata")
-        if not isinstance(usage, dict):
-            return {}
-        output = usage.get("candidatesTokenCount")
-        thought = usage.get("thoughtsTokenCount", 0)
-        output_tokens = (
-            output + thought if all(type(v) is int and v >= 0 for v in (output, thought)) else None
-        )
-        return {"prompt_tokens": usage.get("promptTokenCount"), "completion_tokens": output_tokens}
-    usage = data.get("usage")
-    return usage if isinstance(usage, dict) else {}
-
-
 @dataclass
 class ProviderAttempt:
     ledger: AttemptLedger

@@ -246,7 +246,7 @@ class ProviderRouter:
         return build_gemini_payload(req)
 
     def _convert_gemini_to_openai(self, gemini_data: Dict[str, Any], model: str) -> Dict[str, Any]:
-        return convert_gemini_to_openai(gemini_data, model)
+        return dict(convert_gemini_to_openai(gemini_data, model))
 
     def _build_anthropic_payload(
         self, req: Dict[str, Any], model: str, stream: bool = False
@@ -254,7 +254,7 @@ class ProviderRouter:
         return build_anthropic_payload(req, model, stream=stream)
 
     def _convert_anthropic_to_openai(self, anth_data: Dict[str, Any], model: str) -> Dict[str, Any]:
-        return convert_anthropic_to_openai(anth_data, model)
+        return dict(convert_anthropic_to_openai(anth_data, model))
 
     async def execute_request(
         self,

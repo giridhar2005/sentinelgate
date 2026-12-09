@@ -35,6 +35,11 @@ from sentinelgate.services.request_policy import (
     positive_int,
 )
 from sentinelgate.services.router import ProviderRouter
+from sentinelgate.services.router.contracts import (
+    ProviderRequest,
+    UnsupportedCapability,
+    UpstreamProtocolError,
+)
 
 logger = logging.getLogger("sentinelgate.pipeline")
 
@@ -243,7 +248,7 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 5 & 6: ROUTING / HEDGING & PROVIDER EXECUTION
         # ---------------------------------------------------------------------
-        request_payload: Dict[str, Any] = {
+        provider_request: ProviderRequest = {
             "model": model,
             "messages": masked_messages,
             "max_tokens": max_tokens,
@@ -251,8 +256,8 @@ class GatewayPipeline:
             "stream": stream,
         }
         if tools:
-            request_payload["tools"] = tools
-        request_payload.update(options)
+            provider_request["tools"] = tools
+        request_payload: Dict[str, Any] = {**provider_request, **options}
 
         hedge_header = request.headers.get("X-Speculative-Hedge", "").lower() in ("true", "1")
         hedge_body = bool(extra_payload.get("hedge", False)) if extra_payload else False
@@ -309,6 +314,12 @@ class GatewayPipeline:
                 error_type="insufficient_quota",
                 code="budget_limit_exceeded",
                 status_code=429,
+            )
+        except UnsupportedCapability as exc:
+            return make_error_response(protocol, str(exc), code="unsupported_capability")
+        except UpstreamProtocolError:
+            return make_error_response(
+                protocol, "Invalid upstream provider response.", status_code=502
             )
         finally:
             billing_scope.reset(scope_token)
@@ -421,6 +432,10 @@ class GatewayPipeline:
             )
             return JSONResponse(status_code=200, content=anthropic_json, headers=headers)
 
+        for choice in response_json.get("choices", []):
+            message = choice.get("message", {})
+            message.pop("_block_order", None)
+            message.pop("_stop_sequence", None)
         return JSONResponse(status_code=200, content=response_json, headers=headers)
 
     async def _handle_streaming_pipeline(
@@ -436,7 +451,7 @@ class GatewayPipeline:
         secret_mapping: Dict[str, str],
         model: str = "gpt-4o-mini",
         scrubbed_count: int = 0,
-    ) -> StreamingResponse:
+    ) -> StreamingResponse | JSONResponse:
         from sentinelgate.services.pipeline_streaming import handle_streaming_pipeline
 
         return await handle_streaming_pipeline(

@@ -8,10 +8,16 @@ import uuid
 from collections.abc import AsyncGenerator
 from typing import Any, Dict, List
 
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.telemetry_otlp import TraceContext
-from sentinelgate.services.stream_validation import StreamValidationError, collect_stream
+from sentinelgate.services.pipeline_guardrails import make_error_response
+from sentinelgate.services.stream_validation import (
+    StreamTimings,
+    StreamValidationError,
+    ToolRejected,
+    collect_stream,
+)
 
 logger = logging.getLogger("sentinelgate.pipeline_streaming")
 
@@ -26,18 +32,23 @@ def convert_openai_to_anthropic(
     choices = openai_json.get("choices", [])
     content_blocks: List[Dict[str, Any]] = []
     stop_reason = "end_turn"
+    msg: Dict[str, Any] = {}
 
     if choices:
         msg = choices[0].get("message", {})
-        if msg.get("content"):
-            content_blocks.append({"type": "text", "text": msg["content"]})
-        for tc in msg.get("tool_calls") or []:
+        text = msg.get("content") or ""
+        calls = msg.get("tool_calls") or []
+        blocks = []
+        if text:
+            blocks.append({"type": "text", "text": text})
+        tools = []
+        for tc in calls:
             fn = tc.get("function", {})
             try:
                 args = json.loads(fn.get("arguments", "{}"))
-            except Exception:
+            except (ValueError, TypeError):
                 args = {}
-            content_blocks.append(
+            tools.append(
                 {
                     "type": "tool_use",
                     "id": tc.get("id", f"toolu_{uuid.uuid4().hex[:10]}"),
@@ -45,11 +56,30 @@ def convert_openai_to_anthropic(
                     "input": args,
                 }
             )
+        if msg.get("_block_order") and len(text) == sum(
+            value for kind, value in msg["_block_order"] if kind == "text"
+        ):
+            offset = 0
+            for kind, value in msg["_block_order"]:
+                if kind == "text":
+                    if value:
+                        content_blocks.append(
+                            {"type": "text", "text": text[offset : offset + value]}
+                        )
+                    offset += value
+                else:
+                    content_blocks.append(tools[value])
+        else:
+            content_blocks = blocks + tools
+        if tools:
             stop_reason = "tool_use"
-
         finish_reason = choices[0].get("finish_reason")
         if finish_reason == "length":
             stop_reason = "max_tokens"
+        elif finish_reason == "content_filter":
+            stop_reason = "refusal"
+        elif msg.get("_stop_sequence") is not None:
+            stop_reason = "stop_sequence"
 
     usage = openai_json.get("usage", {})
     in_tokens = usage.get("prompt_tokens", max(1, len(user_prompt) // 4))
@@ -64,7 +94,7 @@ def convert_openai_to_anthropic(
         "model": model,
         "content": content_blocks,
         "stop_reason": stop_reason,
-        "stop_sequence": None,
+        "stop_sequence": msg.get("_stop_sequence"),
         "usage": {
             "input_tokens": in_tokens,
             "output_tokens": out_tokens,
@@ -87,7 +117,7 @@ async def handle_streaming_pipeline(
     router_instance: Any,
     model: str = "gpt-4o-mini",
     scrubbed_count: int = 0,
-) -> StreamingResponse:
+) -> StreamingResponse | JSONResponse:
     """Validate a bounded upstream response before emitting any client events."""
     headers = {
         "X-Request-ID": req_id,
@@ -106,12 +136,13 @@ async def handle_streaming_pipeline(
             )
     headers.update(rate_limit_headers)
 
+    timings = StreamTimings()
     try:
         choices, usage = await asyncio.wait_for(
-            collect_stream(raw_gen, secret_mapping), timeout=90.0
+            collect_stream(raw_gen, secret_mapping, timings=timings), timeout=90.0
         )
         blocked = False
-    except (StreamValidationError, asyncio.TimeoutError) as exc:
+    except ToolRejected as exc:
         logger.warning("Upstream stream rejected: %s", type(exc).__name__)
         blocked = True
         choices = [
@@ -125,6 +156,16 @@ async def handle_streaming_pipeline(
             }
         ]
         usage = {}
+    except asyncio.TimeoutError:
+        return make_error_response(protocol, "Provider stream timed out.", status_code=504)
+    except StreamValidationError:
+        return make_error_response(
+            protocol, "Invalid or interrupted provider stream.", status_code=502
+        )
+    if timings.first_token is not None:
+        headers["X-Upstream-TTFT-Ms"] = f"{timings.ms(timings.first_token):.3f}"
+    if timings.terminal is not None:
+        headers["X-Upstream-Complete-Ms"] = f"{timings.ms(timings.terminal):.3f}"
     headers["X-Agent-Firewall-Blocked"] = str(blocked).lower()
     if blocked:
         headers["X-Agent-Firewall-Reason"] = "stream_validation"
@@ -137,7 +178,7 @@ async def handle_streaming_pipeline(
         if protocol == "openai":
             for choice in choices:
                 message = choice["message"]
-                delta = dict(message)
+                delta = {key: value for key, value in message.items() if not key.startswith("_")}
                 if "tool_calls" in delta:
                     delta["tool_calls"] = [
                         {"index": i, **tc} for i, tc in enumerate(delta["tool_calls"])
@@ -177,9 +218,11 @@ async def handle_streaming_pipeline(
         )
         blocks = message.pop("content")
         stop_reason = message["stop_reason"]
+        stop_sequence = message["stop_sequence"]
         output_tokens = message["usage"]["output_tokens"]
         message["content"] = []
         message["stop_reason"] = None
+        message["stop_sequence"] = None
         message["usage"]["output_tokens"] = 0
         yield sse({"type": "message_start", "message": message}, "message_start")
         yield sse({"type": "ping"}, "ping")
@@ -202,7 +245,7 @@ async def handle_streaming_pipeline(
         yield sse(
             {
                 "type": "message_delta",
-                "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+                "delta": {"stop_reason": stop_reason, "stop_sequence": stop_sequence},
                 "usage": {"output_tokens": output_tokens},
             },
             "message_delta",

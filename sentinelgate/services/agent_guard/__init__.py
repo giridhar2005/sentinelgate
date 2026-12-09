@@ -160,19 +160,17 @@ class AgentToolGuard:
                         return False, threat_type, detail, response_json
 
                     sanitized = dict(response_json)
-                    sanitized_choices = [dict(c) for c in choices]
-                    idx = choice.get("index", 0)
-                    sanitized_choices[idx] = {
-                        "index": idx,
+                    refusal = {
+                        "index": 0,
                         "message": {
                             "role": "assistant",
-                            "content": f"SentinelGate Agent Security Firewall blocked tool execution: {detail}. Operations violating security policies are halted before dispatch.",
-                            "refusal": f"Tool call blocked by SentinelGate Agent Security Firewall: {detail}",
+                            "content": "SentinelGate Agent Security Firewall blocked tool execution.",
+                            "refusal": "Tool call blocked by SentinelGate Agent Security Firewall.",
                             "tool_calls": None,
                         },
                         "finish_reason": "stop",
                     }
-                    sanitized["choices"] = sanitized_choices
+                    sanitized["choices"] = [refusal]
                     return False, threat_type, detail, sanitized
 
             function_call = message.get("function_call")
@@ -185,18 +183,16 @@ class AgentToolGuard:
                         return False, threat_type, detail, response_json
 
                     sanitized = dict(response_json)
-                    sanitized_choices = [dict(c) for c in choices]
-                    idx = choice.get("index", 0)
-                    sanitized_choices[idx] = {
-                        "index": idx,
+                    refusal = {
+                        "index": 0,
                         "message": {
                             "role": "assistant",
-                            "content": f"SentinelGate Agent Security Firewall blocked function execution: {detail}.",
+                            "content": "SentinelGate Agent Security Firewall blocked function execution.",
                             "function_call": None,
                         },
                         "finish_reason": "stop",
                     }
-                    sanitized["choices"] = sanitized_choices
+                    sanitized["choices"] = [refusal]
                     return False, threat_type, detail, sanitized
 
         return True, None, None, response_json
