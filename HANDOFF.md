@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 2A: complete and verified locally through `070bb11`. Phase 2B is the next implementation phase.
 - Phase 1 implementation checkpoint: `c2e70ae`.
 - Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 - Hardening reference: `origin/hardening/production-readiness` at `631b1b3b1aea30091127e862a552817742ca14aa`.
@@ -54,8 +55,20 @@
 
 ## Phase 2A checkpoint 2 — tenant reports and content privacy
 
+- Implementation commit: `2f38919`.
 - Scoped analytics summaries, model and latency reports, decision and guardrail audit, and CSV/JSONL trace exports to the authenticated principal. Administrative accounts retain global views. The serving cache is isolated per principal and bounded in worker memory. Recognized secret or PII mappings bypass cache reuse. Request metrics, guardrail logs, decision audit, and shadow evaluations retain metadata in SQLite.
 - Reused the hardening branch's sensitive-cache bypass and deterministic SQLite connection cleanup in the migration path. Kept the existing routing, provider transports, cache similarity algorithm, and spend ledger. Documented header authentication, dashboard proxy requirements, deployment configuration, and upgrade steps in [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 - Migrated supported hashed-key databases in a transaction. Preserved key validity, counters, tier assignments, and financial records. Historical rows without ownership stay administrator-only. The migration discards derived cache content and scrubs legacy content fields. Startup rejects plaintext-key schemas before committing any schema change.
 - Python 3.12 targeted command `python -m pytest -q tests/test_tenant_privacy.py tests/test_phase1_auth.py tests/test_dashboard_evals.py tests/test_tiers_analytics.py tests/test_async_telemetry.py` passed 186 tests in an isolated source copy. Ruff, mypy, `git diff --check`, and the locked frontend build passed.
-- Next action: run the full offline Python matrix and pinned ONNX integration tests against this checkpoint. Retain the archived verification and signed-off branch status here.
+- Next action: run the full offline Python matrix and pinned ONNX integration tests against this checkpoint.
+
+## Phase 2A checkpoint 3 — final regression and compatibility
+
+- Commit `070bb11` updates the legacy benchmark to send administrator headers with a locally generated credential. Ran `python benchmarks/benchmark.py` from an isolated archive with mocked providers and the pinned model cache. All 100 gateway requests returned HTTP 200. Log: `/tmp/sentinelgate-phase2a-legacy-bench.log`.
+- Ran `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` from isolated copies of the committed source. Python 3.11.18, 3.12.16, and 3.13.18 each passed 308 tests and deselected 2. Coverage was 87.87%, 88.08%, and 88.08%, respectively. Corrected a matrix launch that disabled pytest plugin discovery before rerunning. Logs: `/tmp/sentinelgate-phase2a-python311.log`, `/tmp/sentinelgate-phase2a-python312.log`, and `/tmp/sentinelgate-phase2a-python313.log`.
+- Ran `python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH" --offline` and `python -m pytest -q --model-integration -m model_integration` on 3.12.16. The pinned BGE snapshot validated and both ONNX tests passed. Reran the offline and ONNX suites at `070bb11` on Python 3.12, with the same results. Logs: `/tmp/sentinelgate-phase2a-model-final.log` and `/tmp/sentinelgate-phase2a-final-checkpoint.log`.
+- A loopback production-mode smoke test started the actual CLI on a scratch database. It checked startup failure before database creation without a configured administrator token, query credential rejection, dashboard access with an administrator header, tenant denial on key listing, tenant analytics, opaque-ID revocation, and absence of the synthetic credentials in gateway logs.
+- Ruff check and format check, mypy, `git diff --check`, `npm run build`, `node --check` on both legacy HTML inline scripts, and parsing the changed deployment YAML passed. Starlette's existing TestClient deprecation and Python 3.13 SQLite connection warnings remain. Docker was unavailable locally, so deployment manifests were parsed and container behavior remains unverified here.
+- Hardening disposition: reused the credential defaults and validation approach and sensitive-cache bypass from `a26ee92` and the migration connection lifecycle from `1a84baf` and `631b1b3`. Kept the existing provider routing and cache similarity logic. Left egress and spend accounting work for Phase 2B.
+- Upgrade action: follow the authentication migration guide before deploying. Rotate credentials formerly used in URLs, logs, or legacy cached content. Historical backups and logs require operator handling. The unsupported plaintext-key schema requires reissuance into a fresh database.
+- Next implementation action: Phase 2B MCP egress and atomic accounting, pending a new task. No remote branches or release artifacts were published.
