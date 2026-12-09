@@ -4,9 +4,11 @@ import asyncio
 import os
 import platform
 import resource
+import secrets
 import sys
 import time
 from typing import List
+from unittest.mock import patch
 
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -39,14 +41,17 @@ async def run_benchmark():
             except OSError:
                 pass
 
-    app = create_app(db_path=bench_db)
+    with patch.dict(os.environ, {"SENTINELGATE_ADMIN_TOKEN": secrets.token_urlsafe(32)}):
+        app = create_app(db_path=bench_db)
     # Disable background evals for clean benchmarking
     app.state.evals.sample_rate = 0.0
 
     initial_rss = get_memory_rss_mb()
     print(f"[*] Baseline Process Memory (RSS) : {initial_rss} MB")
 
-    test_client = TestClient(app)
+    test_client = TestClient(
+        app, headers={"Authorization": f"Bearer {app.state.config.server.admin_token}"}
+    )
     app.state.router.client = None
 
     PROMPTS = [
