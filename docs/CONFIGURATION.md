@@ -55,6 +55,27 @@ providers:
 - `host` (string): Bind interface (default: `"0.0.0.0"`).
 - `port` (integer): Listening port (default: `8000`).
 - `workers` (integer): Number of Uvicorn ASGI worker processes (default: `1`).
+- `max_body_size_bytes` (integer): Maximum bytes received for one HTTP request body (default: 10 MiB).
+
+### `mcp_destinations`
+
+MCP runs in inspection mode by default. To enable forwarding for a specific
+destination, configure its full HTTPS endpoint and a public unicast connection
+IP known to serve the endpoint's TLS certificate.
+
+```yaml
+mcp_destinations:
+  approved-tools:
+    url: "https://tools.example.org/mcp"
+    connect_ip: "<public IP approved by the operator>"
+```
+
+Send `X-MCP-Destination: approved-tools` on an administrator request to
+`/v1/mcp/proxy`. The legacy `X-MCP-Target` header works with an exact configured
+URL. A hostname-only allowlist cannot authorize forwarding. Connections use
+the configured IP directly and verify TLS for the configured URL hostname.
+Redirects, inherited proxy settings, and client credential forwarding are
+disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 
 ### `cache`
 - `enabled` (boolean): Enables or disables the in-process semantic cache.

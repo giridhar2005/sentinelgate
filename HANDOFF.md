@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 2B work began from the clean Phase 2A handoff at `57e1310`.
 - Phase 2A: complete and verified locally through `070bb11`. Phase 2B is the next implementation phase.
 - Phase 1 implementation checkpoint: `c2e70ae`.
 - Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
@@ -72,3 +73,11 @@
 - Hardening disposition: reused the credential defaults and validation approach and sensitive-cache bypass from `a26ee92` and the migration connection lifecycle from `1a84baf` and `631b1b3`. Kept the existing provider routing and cache similarity logic. Left egress and spend accounting work for Phase 2B.
 - Upgrade action: follow the authentication migration guide before deploying. Rotate credentials formerly used in URLs, logs, or legacy cached content. Historical backups and logs require operator handling. The unsupported plaintext-key schema requires reissuance into a fresh database.
 - Next implementation action: Phase 2B MCP egress and atomic accounting, pending a new task. No remote branches or release artifacts were published.
+
+## Phase 2B checkpoint 1 — request bytes and MCP destination policy
+
+- Replaced the Content-Length-only middleware check with an ASGI counter that rejects over-limit received bodies before downstream processing. Existing declared-length rejection remains.
+- MCP forwarding uses configured full HTTPS endpoints with operator-pinned public IPs and TLS verification for the configured hostname. Inspection remains available without destinations, while forwarding cannot select an unconfigured URL. Added a response limit and disabled redirects and environment proxy settings.
+- Compared hardening `631b1b3`, including `a26ee92` for policy enforcement, `d9fb20e` and `86f7c83` for atomic spend, and `4060fd1` for hedge cleanup. MCP pinning and byte enforcement are new to this branch.
+- `python -m pytest -q tests/test_request_boundaries.py tests/test_agent_firewall.py tests/test_phase1_auth.py tests/test_tenant_privacy.py` passed 166 tests on locked Python 3.12 in a temporary source copy. The MCP test uses a mock transport and asserts the outbound IP, TLS hostname, credential isolation, and redirect rejection. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-boundary.log`.
+- Next action: normalize chat and embeddings inputs, run replay through the shared inference policy, then integrate transactional attempt accounting.

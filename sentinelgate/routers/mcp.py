@@ -7,8 +7,8 @@ unsafe SQL, and SSRF before forwarding to local or remote MCP servers.
 from __future__ import annotations
 
 import ipaddress
+import json
 import logging
-import os
 import socket
 import urllib.parse
 import uuid
@@ -17,8 +17,10 @@ from typing import Any, Dict, Optional, Set, Tuple
 import httpx
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
+from httpx import AsyncClient
 from pydantic import BaseModel
 
+from sentinelgate.core.config import MCPDestination
 from sentinelgate.services.agent_guard import AgentToolGuard
 
 logger = logging.getLogger("sentinelgate.mcp")
@@ -140,7 +142,11 @@ def validate_mcp_target(
             )
 
     # Reconstruct sanitized URL safely
-    port_str = f":{parsed.port}" if parsed.port else ""
+    try:
+        port = parsed.port
+    except ValueError:
+        return False, None, "Invalid MCP target port."
+    port_str = f":{port}" if port else ""
     netloc = f"{hostname.lower()}{port_str}"
     path = parsed.path if parsed.path else "/"
     query = f"?{parsed.query}" if parsed.query else ""
@@ -156,12 +162,43 @@ class MCPJsonRpcRequest(BaseModel):
     params: Optional[Dict[str, Any]] = None
 
 
+async def forward_mcp(destination: MCPDestination, body: Dict[str, Any]) -> JSONResponse:
+    origin = httpx.URL(str(destination.url))
+    connect_url = origin.copy_with(host=destination.connect_ip)
+    async with (
+        AsyncClient(timeout=30.0, follow_redirects=False, trust_env=False) as client,
+        client.stream(
+            "POST",
+            connect_url,
+            headers={"Host": origin.netloc.decode("ascii"), "Accept-Encoding": "identity"},
+            extensions={"sni_hostname": origin.host},
+            json=body,
+        ) as upstream,
+    ):
+        if (
+            upstream.is_redirect
+            or upstream.headers.get("content-encoding", "identity") != "identity"
+        ):
+            raise ValueError("Unsupported MCP upstream response")
+        result = bytearray()
+        async for chunk in upstream.aiter_bytes(chunk_size=65536):
+            if len(result) + len(chunk) > 1024 * 1024:
+                raise ValueError("MCP response exceeds the size limit")
+            result.extend(chunk)
+        return JSONResponse(
+            content=json.loads(result),
+            status_code=upstream.status_code,
+            headers={"X-Agent-Firewall-Blocked": "false"},
+        )
+
+
 @router.post("/proxy")
 @router.post("/inspect")
 async def mcp_proxy(
     req: Dict[str, Any],
     request: Request,
     x_mcp_target: Optional[str] = Header(None, alias="X-MCP-Target"),
+    x_mcp_destination: Optional[str] = Header(None, alias="X-MCP-Destination"),
 ):
     """Inspect and proxy MCP JSON-RPC requests through the SentinelGate Agent Firewall."""
     evals = request.app.state.evals
@@ -197,17 +234,17 @@ async def mcp_proxy(
             },
         )
 
-    # If an upstream MCP target server was provided, validate and forward
-    if x_mcp_target and request.scope["route"].path == "/v1/mcp/proxy":
-        env_allowed = os.getenv("SENTINELGATE_ALLOWED_MCP_HOSTS", "")
-        allowed_hosts_set = (
-            {h.strip() for h in env_allowed.split(",") if h.strip()} if env_allowed else None
-        )
-
-        is_valid, safe_target, err_msg = validate_mcp_target(
-            x_mcp_target, allowed_hosts=allowed_hosts_set
-        )
-        if not is_valid or not safe_target:
+    if request.scope["route"].path == "/v1/mcp/proxy" and (x_mcp_destination or x_mcp_target):
+        destinations = request.app.state.config.mcp_destinations
+        destination = None
+        if x_mcp_destination and not x_mcp_target:
+            destination = destinations.get(x_mcp_destination)
+        elif x_mcp_target and not x_mcp_destination:
+            destination = next(
+                (entry for entry in destinations.values() if str(entry.url) == x_mcp_target),
+                None,
+            )
+        if destination is None:
             logger.warning("Agent firewall blocked an MCP target")
             evals.log_guardrail_event(
                 request_id=req_id,
@@ -223,7 +260,7 @@ async def mcp_proxy(
                     "id": req.get("id", 1),
                     "error": {
                         "code": -32602,
-                        "message": f"SentinelGate Agent Security Firewall rejected upstream target: {err_msg}",
+                        "message": "SentinelGate Agent Security Firewall rejected upstream target. Configure an approved MCP destination.",
                     },
                 },
                 headers={
@@ -233,13 +270,7 @@ async def mcp_proxy(
             )
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                upstream_res = await client.post(safe_target, json=req)
-                return JSONResponse(
-                    content=upstream_res.json(),
-                    status_code=upstream_res.status_code,
-                    headers={"X-Agent-Firewall-Blocked": "false"},
-                )
+            return await forward_mcp(destination, req)
         except Exception as e:
             logger.warning("Upstream MCP forward failed (%s)", type(e).__name__)
             return JSONResponse(

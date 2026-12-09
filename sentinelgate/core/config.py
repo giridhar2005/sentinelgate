@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import os
 import re
+from ipaddress import ip_address
 from typing import Any, Dict, List
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import AnyHttpUrl, BaseModel, Field, model_validator
 
 
 class ServerConfig(BaseModel):
@@ -15,7 +16,7 @@ class ServerConfig(BaseModel):
         default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", ""), repr=False
     )
     cors_origins: List[str] = Field(default_factory=list)
-    max_body_size_bytes: int = 10 * 1024 * 1024
+    max_body_size_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     log_format: str = "text"
 
 
@@ -49,6 +50,29 @@ class EvalsConfig(BaseModel):
     judge_model: str = "gemini/gemini-1.5-flash"
 
 
+class MCPDestination(BaseModel):
+    url: AnyHttpUrl
+    connect_ip: str
+
+    @model_validator(mode="after")
+    def validate_destination(self) -> MCPDestination:
+        address = ip_address(self.connect_ip)
+        if not address.is_global or address.is_multicast or "%" in self.connect_ip:
+            raise ValueError("MCP destinations require a public unicast connection address")
+        if (
+            self.url.scheme != "https"
+            or self.url.username is not None
+            or self.url.password is not None
+            or self.url.query is not None
+            or self.url.fragment is not None
+        ):
+            raise ValueError(
+                "MCP destinations require HTTPS without credentials, query or fragment"
+            )
+        self.connect_ip = str(address)
+        return self
+
+
 class ProviderModelConfig(BaseModel):
     input_cost_per_m: float = 0.0
     output_cost_per_m: float = 0.0
@@ -68,6 +92,7 @@ class AppConfig(BaseModel):
     guardrails: GuardrailsConfig = Field(default_factory=GuardrailsConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     evals: EvalsConfig = Field(default_factory=EvalsConfig)
+    mcp_destinations: Dict[str, MCPDestination] = Field(default_factory=dict)
     providers: Dict[str, ProviderConfig] = Field(default_factory=dict)
 
 
