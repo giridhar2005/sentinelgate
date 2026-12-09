@@ -3,8 +3,8 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
-- Phase 2B work began from the clean Phase 2A handoff at `57e1310`.
-- Phase 2A: complete and verified locally through `070bb11`. Phase 2B is the next implementation phase.
+- Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
+- Phase 2A implementation and verification are archived below. Phase 3 is the next roadmap phase.
 - Phase 1 implementation checkpoint: `c2e70ae`.
 - Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 - Hardening reference: `origin/hardening/production-readiness` at `631b1b3b1aea30091127e862a552817742ca14aa`.
@@ -101,6 +101,16 @@
 
 ## Phase 2B checkpoint 4 — provider limits and reconciliation metadata
 
+- Implementation commit `14a3a1b`.
 - Apply the same effective output-token limit to the adapter's upstream payload and to reservation estimates. Include provider-reported usage counters before protocol adaptation. Expose pending reservations and uncertain charges in the existing administrator budget report. Reject malformed MCP envelopes before calling the inspector or transport.
 - `python -m pytest -q tests/test_atomic_accounting.py tests/test_request_boundaries.py tests/test_tiers_analytics.py tests/test_agent_firewall.py tests/test_virtual_keys.py tests/test_phase2_pipeline.py` passed 78 tests on locked Python 3.12. Ruff and mypy passed. Log at `/tmp/sentinelgate-phase2b-final-targeted.log`.
 - Next action: repeat the full regression matrix against this checkpoint and record the final hashes and deployment limits.
+
+## Phase 2B checkpoint 5 — final regression and loopback benchmark
+
+- `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 334 tests with 2 deselected on each of Python 3.11.18, 3.12.16, and 3.13.18 against `14a3a1b`. Each interpreter reported 87.44% coverage. Logs at `/tmp/sentinelgate-phase2b-final-python311.log`, `/tmp/sentinelgate-phase2b-final-python312.log`, and `/tmp/sentinelgate-phase2b-final-python313.log`.
+- `python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH" --offline` verified the pinned snapshot. `python -m pytest -q --model-integration -m model_integration` passed 2 tests. Log at `/tmp/sentinelgate-phase2b-final-model.log`.
+- `python benchmarks/bench.py --quick --output <scratch>/report.json` initially stopped because the synthetic model had no configured rate. Set synthetic rates so the loopback benchmark exercises real reservation and settlement. The rerun passed all four stages. Log at `/tmp/sentinelgate-phase2b-final-bench.log`.
+- Ruff check, Ruff format check, mypy, and `git diff 57e1310..HEAD --check` passed. Existing Starlette TestClient and Python 3.13 SQLite connection warnings remain.
+- Deployment limits: all workers must share the same SQLite database and budgets. Aborted attempts with unknown usage use the reserved estimate and need invoice reconciliation if actual charges differ. Stream events wait for bounded validation. Provider retries are accounted individually. Streaming does not retry an interrupted upstream stream. MCP connection policy and provider billing tests used mock transports. No live provider credentials, remote MCP services, or Docker runs were used.
+- Next implementation action: Phase 3 under a new task. Commits remain local and the working tree is clean.

@@ -338,7 +338,7 @@ async def run_benchmark_suite(
                     "context_compaction": False,
                 },
                 "evals": {"enabled": False, "sample_rate": 0.0},
-                "budget": {"enabled": False, "daily_limit_usd": 1000.0},
+                "budget": {"enabled": True, "daily_limit_usd": 1000.0},
                 "providers": {
                     "openai": {
                         "type": "openai",
@@ -346,8 +346,9 @@ async def run_benchmark_suite(
                         "api_keys": ["mock-key-12345"],
                         "models": {
                             "mock-model": {
-                                "input_cost_per_m": 0.0,
-                                "output_cost_per_m": 0.0,
+                                # Synthetic rates exercise the same ledger as a live provider.
+                                "input_cost_per_m": 0.15,
+                                "output_cost_per_m": 0.60,
                                 "fallbacks": [],
                             }
                         },
