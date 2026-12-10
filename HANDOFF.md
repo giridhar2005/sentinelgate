@@ -403,3 +403,8 @@ done
 
 - Started at clean `8d44aa4`. The six historical research manifests verify. The hardening reference `631b1b3` contains no research tree. The R.4 frozen evaluation protocol and candidate are bound separately by exact SHA-256 in the R.6 plan.
 - Registered archived comparisons, independent feasibility checks, a small engineered-feature factorial, cohort and grouping diagnostics, and content-preserving formatting probes in [the R.6 protocol](docs/research/GENERALIZATION.md). Next action is the archive-backed replay and scientific invariant tests.
+
+## Phase 4B-R.6 checkpoint 2 — archive replay and invariant tests
+
+- Verified the registered paired replay and the independent scalar/bootstrap and linear-programming calculations. The full engineered ablation cell reproduced the archived E0 scores and decisions to the registered tolerance. Corrected the registered feature spelling from `choice_count` to the existing `choices` coordinate before the first fit. A first publish attempt exposed a NumPy integer in the formatting counter. Converting the count to a Python integer resolved serialization without changing the probe or estimand.
+- `python -m pytest -q tests/test_routing_generalization.py` passed 12 tests on the locked CPython 3.12 overlay. Ruff lint, mypy and the offline lock check passed. Next action is to compare two complete runs and publish the evidence ledger, report and acquisition specification.
