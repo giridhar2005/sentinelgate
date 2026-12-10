@@ -63,3 +63,26 @@ The two preparation runs produced identical split files and metadata.
 
 [Verified dataset manifest](manifests/mmlu-prox-en-v1/dataset_manifest.json) ·
 [Partition assignments](manifests/mmlu-prox-en-v1/partitions.jsonl.gz)
+
+## Development training
+
+Phase 4B fits separate L2 logistic models per candidate and feature view.
+Engineered features count request characters, words, choices, code and
+math signals, and the existing complexity score. The optional embedding
+view uses the Phase 3 verified BGE snapshot. The combined view concatenates
+both. The damped Newton solver fits the scaler and coefficients on
+training rows. It selects among the fixed regularization grid by the
+validation log loss. Calibration and holdout files are not required for
+this command.
+
+```bash
+export HF_HUB_OFFLINE=1
+export FASTEMBED_CACHE_PATH=/path/to/verified-bge-cache
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+uv run --locked --no-sync python -m research.routing.train \
+  --dataset "$scratch/prepared" --output "$scratch/development"
+```
+
+Pass `--features engineered` for the weight-free development variant. The
+JSON outputs contain numerical coefficients and validation results. They
+are research artifacts and the production router does not load them.
