@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 import math
+import sqlite3
 import time
 import uuid
+from dataclasses import replace
 from typing import Any, AsyncGenerator, Dict, List, Optional, cast
 
 from fastapi import Request
@@ -16,7 +18,7 @@ from sentinelgate.services.accounting import BillingScope, BudgetAdmissionError,
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
-from sentinelgate.services.cache import SemanticCache
+from sentinelgate.services.cache import RequestCacheKey, SemanticCache
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
     PIIGuardrail,
@@ -91,6 +93,105 @@ class GatewayPipeline:
 
         return extract_system_prompt(messages, system_param)
 
+    def _cache_key(
+        self,
+        principal: str,
+        provider: str,
+        resolved_model: str,
+        protocol: str,
+        messages: list[dict[str, Any]],
+        temperature: float,
+        max_tokens: int,
+        options: dict[str, Any],
+        guardrails: GuardrailsConfig,
+        secret_action: str,
+    ) -> RequestCacheKey:
+        deployment = self.router.providers.get(provider, {})
+        if hasattr(deployment, "model_dump"):
+            deployment = deployment.model_dump()
+        name = f"{provider}/{resolved_model}"
+        parameters = {"temperature": float(temperature), "max_tokens": max_tokens, **options}
+        # The order of JSON Schema properties can constrain a provider's output order.
+        if "response_format" in parameters:
+            import json
+
+            parameters["response_format"] = json.dumps(
+                parameters["response_format"], ensure_ascii=True, separators=(",", ":")
+            )
+        return RequestCacheKey.build(
+            principal,
+            name,
+            protocol,
+            messages,
+            parameters,
+            {
+                "version": 1,
+                "secret_action": secret_action,
+                **guardrails.model_dump(exclude={"secret_action"}),
+            },
+            deployment={
+                "type": deployment.get("type", "openai"),
+                "endpoint": deployment.get("base_url", "").rstrip("/"),
+                "revision": deployment.get("models", {}).get(resolved_model, {}).get("revision"),
+                "sandbox": self.router.is_sandbox_mode(),
+            },
+            semantic=bool(
+                self.config
+                and name in self.config.cache.semantic_models
+                and not options
+                and temperature == 0
+                and protocol == "openai"
+            ),
+        )
+
+    async def warm_cache(
+        self, request: Request, prompt: str, model: str, temperature: float, response: str
+    ) -> bool:
+        if not self.cache_enabled or model == "auto":
+            return False
+        auth = request.state.auth_context
+        guardrails = self.config.guardrails if self.config else GuardrailsConfig()
+        try:
+            if not math.isfinite(temperature) or not 0 <= temperature <= 2:
+                return False
+            action = effective_secret_action(guardrails, None)
+            messages = [{"role": "user", "content": prompt}]
+            error, masked, secrets, pii, _ = run_inbound_guardrails(
+                messages=messages,
+                secret_action=action,
+                req_id=uuid.uuid4().hex,
+                evals=None,
+                protocol="openai",
+                principal_id=auth.principal_id,
+                config=guardrails,
+                structured={},
+            )
+            if error is not None or secrets or pii or action == "off":
+                return False
+            provider, resolved_model, _, _ = self.router.plan_model(model, masked)
+            key = self._cache_key(
+                auth.principal_id,
+                provider,
+                resolved_model,
+                "openai",
+                masked,
+                temperature,
+                2048,
+                {},
+                guardrails,
+                action,
+            )
+            # A supplied response is eligible only for the exact request.
+            return bool(
+                await self._blocking(
+                    self.cache.store_request,
+                    replace(key, semantic_prompt=None),
+                    {"choices": [{"message": {"content": response}, "finish_reason": "stop"}]},
+                )
+            )
+        except (UnknownModel, ProviderUnavailable, ValueError, sqlite3.Error):
+            return False
+
     async def execute_chat(
         self,
         request: Request,
@@ -159,7 +260,6 @@ class GatewayPipeline:
         except (ValueError, TypeError, RecursionError):
             return make_error_response(protocol, "Invalid inference request or transport metadata.")
         user_prompt = self.extract_user_prompt(messages)
-        full_system_prompt = self.extract_system_prompt(messages, system_prompt)
         structured: Dict[str, Any] = {"tools": tools, "options": options}
 
         err_resp, masked_messages, secret_mapping, pii_mapping, scrubbed_count = (
@@ -178,7 +278,9 @@ class GatewayPipeline:
             return err_resp
         tools, options = structured["tools"], structured["options"]
         try:
-            _, internal_model, _, route_metadata = self.router.plan_model(model, masked_messages)
+            planned_provider, internal_model, _, route_metadata = self.router.plan_model(
+                model, masked_messages
+            )
         except UnknownModel:
             return make_error_response(
                 protocol,
@@ -194,43 +296,68 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 3: SEMANTIC CACHE LOOKUP (Multi-Tenant Isolated)
         # ---------------------------------------------------------------------
-        no_cache_hdr = request.headers.get("X-No-Cache") or ("true" if bypass_cache else None)
-        cache_ctrl = request.headers.get("Cache-Control")
-
-        cache_eligible = (
-            not (stream or tools or pii_mapping or secret_mapping or options or bypass_cache)
-            and secret_action != "off"
-            and all(set(m) == {"role", "content"} for m in messages)
-            and (no_cache_hdr or "").lower() not in {"true", "1"}
-            and not any(
-                directive.strip().split("=", 1)[0].lower() in {"no-cache", "no-store"}
-                for directive in (cache_ctrl or "").split(",")
+        hedge_header = request.headers.get("X-Speculative-Hedge", "").lower() in ("true", "1")
+        hedge_body = bool(extra_payload.get("hedge", False)) if extra_payload else False
+        enable_hedging = (
+            (hedge_header or hedging_requested or hedge_body) and not stream and not tools
+        )
+        cache_control = ",".join(request.headers.getlist("Cache-Control"))
+        cache_bypass = (
+            bypass_cache
+            or any(
+                v.strip().lower() in {"true", "1"} for v in request.headers.getlist("X-No-Cache")
+            )
+            or any(
+                directive.strip().partition("=")[0].strip().lower()
+                in {"no-cache", "no-store", "max-age"}
+                for directive in cache_control.split(",")
             )
         )
-        if cache_eligible and self.cache_enabled:
-            cached_result = await self._blocking(
-                self.cache.lookup,
-                messages=masked_messages,
-                model=model,
-                tenant_id=tenant_id,
-                system_prompt=full_system_prompt,
-                tools=tools,
-                temperature=temperature,
-                bypass_header=no_cache_hdr,
-                cache_control=cache_ctrl,
+        cache_key = None
+        if (
+            auth_ctx is not None
+            and self.cache_enabled
+            and not (
+                stream or tools or pii_mapping or secret_mapping or cache_bypass or enable_hedging
             )
+            and not system_prompt
+            and secret_action != "off"
+            and not (
+                {"tool_choice", "parallel_tool_calls", "stream_options", "user", "metadata"}
+                & options.keys()
+            )
+            and all(set(m) == {"role", "content"} and m["role"] != "tool" for m in messages)
+            and not self.router.chaos_enabled
+        ):
+            try:
+                cache_key = self._cache_key(
+                    tenant_id,
+                    planned_provider,
+                    internal_model,
+                    protocol,
+                    masked_messages,
+                    temperature,
+                    max_tokens,
+                    options,
+                    guard_cfg,
+                    secret_action,
+                )
+                cached_result = await self._blocking(self.cache.lookup_request, cache_key)
+            except (sqlite3.Error, UnicodeError):
+                logger.warning("Cache lookup unavailable")
+                cached_result = None
             if cached_result:
                 from sentinelgate.services.pipeline_helpers import build_cache_hit_response
 
-                cached_resp, sim_score = cached_result
-                await _audit("cache.hit", "success", f"similarity={sim_score}")
+                await _audit("cache.hit", "success", f"similarity={cached_result.similarity:.6f}")
                 return build_cache_hit_response(
-                    cached_resp=cached_resp,
+                    cached_resp=cached_result.response,
+                    cache_kind=cached_result.kind,
+                    similarity=cached_result.similarity,
                     t_perf_start=t_perf_start,
-                    pii_mapping=pii_mapping,
-                    secret_mapping=secret_mapping,
                     req_id=req_id,
-                    model=model,
+                    model=internal_model,
+                    provider=planned_provider,
                     metric_model="auto" if model == "auto" else internal_model,
                     principal_id=tenant_id,
                     trace_ctx=trace_ctx,
@@ -259,12 +386,6 @@ class GatewayPipeline:
         if tools:
             provider_request["tools"] = tools
         request_payload: Dict[str, Any] = {**provider_request, **options}
-
-        hedge_header = request.headers.get("X-Speculative-Hedge", "").lower() in ("true", "1")
-        hedge_body = bool(extra_payload.get("hedge", False)) if extra_payload else False
-        enable_hedging = (
-            (hedge_header or hedging_requested or hedge_body) and not stream and not tools
-        )
 
         tool_blocked = False
         tool_detail: Optional[str] = None
@@ -366,19 +487,15 @@ class GatewayPipeline:
         in_tok = usage.get("prompt_tokens", estimated_prompt_tokens)
         out_tok = usage.get("completion_tokens", 10)
 
-        if not tool_blocked and cache_eligible and self.cache_enabled:
-            await self._blocking(
-                self.cache.store,
-                messages=masked_messages,
-                model=model,
-                response=response_json,
-                tenant_id=tenant_id,
-                system_prompt=full_system_prompt,
-                tools=tools,
-                temperature=temperature,
-                prompt_tokens=in_tok,
-                completion_tokens=out_tok,
-            )
+        if (
+            not tool_blocked
+            and cache_key is not None
+            and (chosen_p, chosen_m) == (planned_provider, internal_model)
+        ):
+            try:
+                await self._blocking(self.cache.store_request, cache_key, response_json)
+            except sqlite3.Error:
+                logger.warning("Cache store unavailable")
 
         # ---------------------------------------------------------------------
         # STAGE 10: METRICS & HEADERS

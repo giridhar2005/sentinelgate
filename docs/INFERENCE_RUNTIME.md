@@ -21,3 +21,45 @@ The HTTP adapters use an OpenAI-shaped internal representation for text,
 function tools, usage and finish reasons. Provider translations are checked
 against the published contracts. Live provider verification is separate from
 fixture tests. [OpenAI chat API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create/) [Anthropic streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) [Gemini generation API](https://aistudio.google.com/api-reference/generate-content) [SSE framing standard](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)
+
+## Serving cache contract
+
+The serving cache uses a versioned SHA-256 key over the authenticated principal,
+the resolved provider and model, deployment endpoint/type/revision, delivery
+protocol, effective guardrail settings, ordered normalized messages, and effective
+generation parameters. Optional generation fields with null values are omitted
+from the upstream request. Explicit OpenAI null temperature and output limits
+select the same defaults as omission. Structured schemas preserve property order.
+Unsupported request options fail explicitly. Model aliases whose remote revision
+changes without notice are bounded by retention. Set the provider model revision
+and change it on every operator-controlled deployment update. Credentials on
+the same provider entry must address interchangeable deployments.
+
+Cacheable requests use text chat without tools or tool history. Requests with
+secret or PII mappings, disabled secret inspection, user metadata, streams,
+hedging, replay or explicit cache bypass skip reads and writes. Cache control
+honors X-No-Cache, no-cache, no-store and conservatively bypasses max-age
+directives. The actual successful provider and model must match the cache plan.
+Administrator warming is exact-only and uses the same principal, policy and
+effective request defaults. Cache hits have fresh gateway IDs and zero provider
+usage in operational metrics.
+
+Each worker retains up to 1,024 entries and 64 KiB of serialized response per
+entry. Expiry uses monotonic time. Lookups prune expired entries and writes
+evict the oldest insertion, atomically replacing a previous entry with the same
+key. Entries are process-local. Concurrent misses can each execute and incur
+their own billed attempts. A cancelled storage operation can leave a completed
+eligible entry if its worker had already begun. Shutdown drains those workers
+and then closes the cache. Serving responses and vectors stay in memory.
+
+Semantic reuse requires an explicit provider/model allowlist, zero temperature,
+no generation overrides, and a supported single-turn wording pair. The initial
+contract covers two exact English capital-city question forms with an identical
+case-sensitive entity. Every differing entity, qualification, number, negation,
+additional instruction or turn is ineligible for that semantic scope. Cosine
+similarity is an additional gate inside this scope. Each search considers up
+to 64 unexpired candidates with the same embedding contract. The fixed contract
+identifies the SHA-256-verified BGE ONNX revision, 384 dimensions, L2
+normalization, little-endian float32 and schema version. Invalid vectors or
+inference failure degrade cache reuse to exact matches. The embeddings endpoint
+returns an unavailable response when that contract cannot be satisfied.

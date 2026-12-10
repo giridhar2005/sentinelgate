@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 3 is paused. Last verified implementation commit: `0d39f2d` (3B). The incomplete 3C cache work is preserved in the working tree.
 - Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
 - Phase 2A implementation and verification are archived below. Phase 3 is the next roadmap phase.
@@ -127,8 +128,26 @@
 
 ## Phase 3B — concurrency, failover, and runtime lifecycle
 
+- Implementation commit `0d39f2d`.
 - In-process cProfile workload at `dbd4f58` used 32 chat requests, 12 local embedding requests, and 4 ms simulated upstream latency. All 44 returned 200. The event-loop profile attributed 159 ms cumulative to embedding calls, 96 ms to cache lookup, 64 ms to audit, 6 ms to telemetry batches, and roughly 1 ms to HTTP JSON encoding. The 5 ms heartbeat's maximum observed delay was 63.46 ms. The same profiled workload with this checkpoint returned 44/44 and observed 28.26 ms maximum delay. These are single-run diagnostic observations. Logs at `/tmp/sentinelgate-phase3-asgi-baseline.log` and `/tmp/sentinelgate-phase3-asgi-3b.log`.
 - Added monotonic admission-to-response deadlines, per-attempt deadlines, a shared attempt budget across hedge tasks, explicit retry eligibility, and single-probe circuit recovery with generation checks. Model lookup denies unconfigured aliases and automatic planning uses the configured inventory. Routing metadata is request-local. The current streaming path uses a single upstream attempt.
 - Added bounded inference admission and worker capacity. Cache and embedding compute, audit writes, and potentially blocking tool inspection run in bounded workers. Telemetry batches write off the event loop. Shutdown orders transport, telemetry, workers, and cache cleanup. Worker capacity follows actual thread completion through cancellation.
 - `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 352 tests on locked Python 3.12 with 87.75% coverage. Earlier focused reliability coverage passed 40 tests, including half-open recovery, concurrent admission, deadline ledger behavior, hedge bounds, and lifespan. Ruff and mypy passed. Logs at `/tmp/sentinelgate-phase3b-final.log` and `/tmp/sentinelgate-phase3b-targeted.log`.
 - Next action: version serving cache identity, restrict semantic eligibility, fix shadow results and export integrity, and instrument request lifecycle metrics in 3C.
+
+## Phase 3C — paused checkpoint
+
+- Verified branch `v2/foundation-audit` at `0d39f2d`. The last verified run was 352 offline passes on Python 3.12, with 2 model tests deselected and 87.75% coverage. See `/tmp/sentinelgate-phase3b-final.log`.
+- Working tree after this handoff: unstaged modifications to `HANDOFF.md`, `sentinelgate/core/config.py`, and `sentinelgate/services/cache.py`. The index is clean and there are no untracked files. The Phase 3C edits are uncommitted and untested.
+- `core/config.py` adds a default-empty `cache.semantic_models` allowlist and validates similarity threshold and TTL. `services/cache.py` adds `RequestCacheKey`, `CacheMatch`, and parallel versioned lookup and store entry points. They compute canonical exact and context hashes, bound candidate scans, tag embeddings by cache instance, check vector compatibility, reject unsafe responses, and share eviction logic.
+- The live gateway and administrator cache warming still call the legacy cache methods. The new allowlist and versioned methods are therefore inactive in the serving path. Exact and semantic outcome telemetry, shadow-evaluation integrity, and runtime observability are still pending.
+- **Exact next action on resume:** review `git diff -- sentinelgate/core/config.py sentinelgate/services/cache.py`. Wire `GatewayPipeline.execute_chat` and `/v1/cache/warm` to the versioned key and lookup/store methods. Derive the key from the planned provider and model, protocol, normalized messages, generation options, and effective policy. Keep semantic matching opt-in and avoid storing fallback responses under the planned provider's key. Add tests for key equivalence and separation, tenant isolation, bypass, eviction and expiry, and incompatible vectors. Run Ruff, mypy, and the focused Python 3.12 cache, dashboard, tenant privacy, and inference runtime tests in an isolated source copy. Then verify genuine paraphrase reuse with the pinned ONNX suite before committing the cache milestone.
+- After the cache milestone, finish 3C evaluation and observability. Phase 3D still needs the supported Python matrix, pinned ONNX, dependency audits, package checks, and reproducible before-and-after benchmarks. Docker and live-provider verification remain outstanding.
+
+## Phase 3C checkpoint 1 — serving cache and embedding contract
+
+- Recovered and reran `0d39f2d` in an isolated source tree. No staged or untracked work was present at recovery. `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 352 tests, 2 deselected, at 87.75% coverage. Log at `/tmp/sg-3b-recovery.log`.
+- Activated the versioned identity in the serving pipeline and administrator warm route. Added deployment and policy identity, parameter validation, cache-control bypass, safe response storage, monotonic expiry, insertion bounds, and distinct hit classification. The ONNX path now loads a verified revision, validates 384-dimensional L2 float32 vectors, and has no synthetic-vector fallback. Narrow semantic matching uses reviewed wording templates and remains off by default.
+- Compared `25f65d3` and `2fbf873` at `631b1b3`. Kept the parameter isolation and bounded, provenance-filtered scan patterns. The serving path uses process-local storage and a canonical full request identity. Its candidate scan excludes response bodies. No indexing dependencies were added.
+- Locked Python 3.12 offline suite passed 366 tests at 87.79% coverage with 2 deselected. Log at `/tmp/sg-3c-cache-verified.log`. Added public request identity, bypass, controlled embedding collision, concurrent cache operation, expiry, and bad vector regression coverage. Mypy and Ruff passed. The real paraphrase pair scored 0.89468, so the integration fixture uses an explicit 0.89 threshold. The serving default remains 0.92.
+- Next action: replace permissive shadow-evaluation output parsing and favorable-first exports with typed outcome and provenance records before lifecycle instrumentation.

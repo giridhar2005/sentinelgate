@@ -22,10 +22,11 @@ class ServerConfig(BaseModel):
 
 class CacheConfig(BaseModel):
     enabled: bool = True
-    similarity_threshold: float = 0.92
-    ttl_seconds: int = 3600
+    similarity_threshold: float = Field(default=0.92, ge=0, le=1)
+    ttl_seconds: int = Field(default=3600, ge=1, le=86400)
     db_path: str = "sentinelgate.db"
     exact_match_fallback: bool = True
+    semantic_models: list[str] = Field(default_factory=list)
 
 
 class RuntimeConfig(BaseModel):
@@ -89,6 +90,7 @@ class MCPDestination(BaseModel):
 
 
 class ProviderModelConfig(BaseModel):
+    revision: str | None = Field(default=None, min_length=1, max_length=256)
     input_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
     output_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
     fallbacks: List[str] = Field(default_factory=list)

@@ -5,6 +5,7 @@ import hashlib
 import pytest
 
 from scripts import prepare_embedding_model as provisioning
+from sentinelgate.services import embedding_contract
 
 
 def test_provisioning_validates_files_before_updating_the_cache_ref(tmp_path, monkeypatch):
@@ -26,9 +27,9 @@ def test_provisioning_validates_files_before_updating_the_cache_ref(tmp_path, mo
         return str(snapshot)
 
     expected = b"verified artifact"
-    monkeypatch.setattr(
-        provisioning, "MODEL_FILES", {model_file.name: hashlib.sha256(expected).hexdigest()}
-    )
+    files = {model_file.name: hashlib.sha256(expected).hexdigest()}
+    monkeypatch.setattr(provisioning, "MODEL_FILES", files)
+    monkeypatch.setattr(embedding_contract, "MODEL_FILES", files)
     monkeypatch.setattr(provisioning, "snapshot_download", fake_snapshot)
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         provisioning.prepare_model(tmp_path, offline=True)

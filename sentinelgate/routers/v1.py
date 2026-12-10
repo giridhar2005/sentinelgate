@@ -8,11 +8,12 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, StrictBool, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 
 from sentinelgate.core.runtime import RuntimeOverloaded, run_until_disconnect
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
+from sentinelgate.services.embeddings import EmbeddingUnavailable
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 from sentinelgate.services.pipeline_guardrails import (
     effective_secret_action,
@@ -62,10 +63,10 @@ class CreateKeyRequest(BaseModel):
 
 
 class CacheWarmItem(BaseModel):
-    prompt: str
-    response: str
-    model: Optional[str] = "gpt-4o-mini"
-    temperature: Optional[float] = 0.7
+    prompt: str = Field(min_length=1, max_length=65536)
+    response: str = Field(min_length=1, max_length=65536)
+    model: Optional[str] = Field(default="gpt-4o-mini", max_length=256)
+    temperature: Optional[float] = Field(default=0.7, ge=0, le=2)
 
 
 def _get_pipeline(request: Request) -> GatewayPipeline:
@@ -126,14 +127,14 @@ async def chat_completions(
 
 @router.post("/embeddings")
 async def create_embeddings(req: EmbeddingsRequest, request: Request):
-    start_time = time.time()
+    start_time = time.perf_counter()
     req_id = f"emb-{uuid.uuid4().hex[:12]}"
     app_router = request.app.state.router
 
     inputs = [req.input] if isinstance(req.input, str) else req.input
     if (
         not isinstance(inputs, list)
-        or not inputs
+        or not 1 <= len(inputs) <= 128
         or not all(isinstance(item, str) for item in inputs)
     ):
         return make_openai_error(
@@ -168,7 +169,7 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
         )
         if emb_response is None:
             return JSONResponse({}, status_code=499)
-        latency_ms = (time.time() - start_time) * 1000.0
+        latency_ms = (time.perf_counter() - start_time) * 1000.0
         headers = {
             "X-Request-ID": req_id,
             "X-Provider-Used": "sentinel-fastembed",
@@ -177,9 +178,8 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
         return JSONResponse(content=emb_response, headers=headers)
     except RuntimeOverloaded:
         raise
-    except Exception as e:
-        logger.error("Embedding generation failed (%s)", type(e).__name__)
-        return make_openai_error("Embedding generation failed.", status_code=500)
+    except EmbeddingUnavailable:
+        return make_openai_error("Embedding generation unavailable.", status_code=503)
 
 
 @router.post("/keys")
@@ -225,35 +225,18 @@ async def revoke_key(key_val: str, request: Request):
 
 @router.post("/cache/warm")
 async def warm_cache(items: List[CacheWarmItem], request: Request):
-    app_cache = request.app.state.cache
-    auth_ctx = getattr(request.state, "auth_context", None)
-    tenant_id = auth_ctx.principal_id if auth_ctx else "default"
+    if len(items) > 128:
+        return make_openai_error("Cache warming accepts at most 128 entries.", status_code=400)
+    count = 0
     for item in items:
-        app_cache.store(
-            messages=[{"role": "user", "content": item.prompt}],
-            model=item.model or "gpt-4o-mini",
-            response={
-                "id": f"chatcmpl-warm-{uuid.uuid4().hex[:8]}",
-                "object": "chat.completion",
-                "created": int(time.time()),
-                "model": item.model or "gpt-4o-mini",
-                "choices": [
-                    {
-                        "index": 0,
-                        "message": {"role": "assistant", "content": item.response},
-                        "finish_reason": "stop",
-                    }
-                ],
-                "usage": {
-                    "prompt_tokens": len(item.prompt) // 4,
-                    "completion_tokens": len(item.response) // 4,
-                    "total_tokens": (len(item.prompt) + len(item.response)) // 4,
-                },
-            },
-            tenant_id=tenant_id,
-            temperature=item.temperature if item.temperature is not None else 0.7,
+        count += await _get_pipeline(request).warm_cache(
+            request,
+            item.prompt,
+            item.model or "gpt-4o-mini",
+            item.temperature if item.temperature is not None else 0.7,
+            item.response,
         )
-    return JSONResponse(content={"status": "success", "prewarmed_count": len(items)})
+    return JSONResponse(content={"status": "success", "prewarmed_count": count})
 
 
 @router.get("/evals/export")

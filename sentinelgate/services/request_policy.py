@@ -7,6 +7,15 @@ from collections.abc import Iterator
 from typing import Any
 
 _IDENTIFIER = re.compile(r"[-_a-zA-Z0-9]{1,128}")
+_CHAT_FIELDS = {"model", "messages", "max_tokens", "temperature", "stream", "tools", "hedge"}
+_ANTHROPIC_FIELDS = (_CHAT_FIELDS - {"hedge"}) | {
+    "system",
+    "top_p",
+    "top_k",
+    "metadata",
+    "stop_sequences",
+    "tool_choice",
+}
 _ROLES = {"system", "developer", "user", "assistant", "tool"}
 _OPTIONS = frozenset(
     {
@@ -57,6 +66,7 @@ def text_content(value: Any) -> str:
         for block in value:
             if (
                 not isinstance(block, dict)
+                or set(block) != {"type", "text"}
                 or block.get("type") != "text"
                 or not isinstance(block.get("text"), str)
             ):
@@ -71,6 +81,8 @@ def normalize_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         raise ValueError("Request must contain at least one valid message.")
     normalized = []
     for message in messages:
+        if set(message) - {"role", "content", "tool_calls", "tool_call_id", "name"}:
+            raise ValueError("Unsupported message field.")
         role = message.get("role")
         if not isinstance(role, str) or role not in _ROLES:
             raise ValueError("Unsupported message role.")
@@ -144,8 +156,8 @@ def normalize_options(
     options: dict[str, Any] | None, tools: list[dict[str, Any]]
 ) -> dict[str, Any]:
     payload = options or {}
-    if any(key.startswith("_") for key in payload):
-        raise ValueError("Transport metadata cannot be supplied in the request body.")
+    if set(payload) - _OPTIONS - _CHAT_FIELDS:
+        raise ValueError("Unsupported request option.")
     clean = {name: payload[name] for name in _OPTIONS if payload.get(name) is not None}
     validate_json(clean)
     for name in ("parallel_tool_calls", "logprobs"):
@@ -215,8 +227,8 @@ def translate_anthropic(
     if not isinstance(body, dict):
         raise ValueError("Expected a JSON request object.")
     validate_json(body)
-    if any(key.startswith("_") for key in body):
-        raise ValueError("Invalid request metadata.")
+    if set(body) - _ANTHROPIC_FIELDS:
+        raise ValueError("Unsupported Anthropic request option.")
     raw_messages = body.get("messages")
     if not isinstance(raw_messages, list) or not raw_messages:
         raise ValueError("Request must contain at least one message.")
@@ -224,7 +236,11 @@ def translate_anthropic(
     if body.get("system"):
         messages.append({"role": "system", "content": text_content(body["system"])})
     for message in raw_messages:
-        if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):
+        if (
+            not isinstance(message, dict)
+            or set(message) != {"role", "content"}
+            or message.get("role") not in ("user", "assistant")
+        ):
             raise ValueError("Invalid Anthropic message role.")
         role = message["role"]
         content = message.get("content")
@@ -239,8 +255,8 @@ def translate_anthropic(
             if not isinstance(block, dict):
                 raise ValueError("Invalid Anthropic content block.")
             kind = block.get("type")
-            if kind == "text" and isinstance(block.get("text"), str):
-                text_parts.append(block["text"])
+            if kind == "text":
+                text_parts.append(text_content([block]))
             elif (
                 kind == "tool_use" and role == "assistant" and isinstance(block.get("input"), dict)
             ):

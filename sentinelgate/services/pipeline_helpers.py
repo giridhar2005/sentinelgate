@@ -85,11 +85,12 @@ def build_upstream_headers(
 
 def build_cache_hit_response(
     cached_resp: Dict[str, Any],
+    cache_kind: str,
+    similarity: float,
     t_perf_start: float,
-    pii_mapping: Dict[str, str],
-    secret_mapping: Dict[str, str],
     req_id: str,
     model: str,
+    provider: str,
     metric_model: str,
     principal_id: str,
     trace_ctx: TraceContext,
@@ -104,20 +105,23 @@ def build_cache_hit_response(
 
     from fastapi.responses import JSONResponse
 
-    from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
-
     lat_ms = (time.perf_counter() - t_perf_start) * 1000.0
     resp_payload = dict(cached_resp)
 
-    if pii_mapping:
-        resp_payload = PIIGuardrail.restore_in_response(resp_payload, pii_mapping)
-    if secret_mapping:
-        resp_payload = SecretRedactor.restore_in_response(resp_payload, secret_mapping)
+    resp_payload.update(
+        id=req_id,
+        model=model,
+        created=int(time.time()),
+        sentinel_cache_hit=True,
+        sentinel_similarity=round(similarity, 4),
+    )
 
     hdrs = {
         "X-Request-ID": req_id,
         "X-Cache": "HIT",
-        "X-Provider-Used": f"{resp_payload.get('model', model)}(cached)",
+        "X-Cache-Match": cache_kind,
+        "X-Provider-Used": f"{provider}(cached)",
+        "X-Model-Used": model,
         "X-Latency-Ms": f"{lat_ms:.2f}",
         "X-Agent-Firewall-Blocked": "false",
         "traceparent": trace_ctx.to_header(),
@@ -127,19 +131,16 @@ def build_cache_hit_response(
     hdrs.update(rate_limit_headers)
 
     if evals:
-        usage = resp_payload.get("usage", {})
-        in_tok = usage.get("prompt_tokens", len(user_prompt) // 4)
-        out_tok = usage.get("completion_tokens", 10)
         evals.log_request(
             request_id=req_id,
             model=metric_model,
             provider="cache",
             latency_ms=lat_ms,
             cache_hit=True,
-            prompt_tokens=in_tok,
-            completion_tokens=out_tok,
+            prompt_tokens=0,
+            completion_tokens=0,
             cost_usd=0.0,
-            cost_saved_usd=0.001,
+            cost_saved_usd=0.0,
             status="CACHE",
             principal_id=principal_id,
         )
@@ -148,4 +149,6 @@ def build_cache_hit_response(
         anthropic_json = to_anthropic_fn(resp_payload, req_id, model, user_prompt)
         return JSONResponse(status_code=200, content=anthropic_json, headers=hdrs)
 
+    for choice in resp_payload["choices"]:
+        choice["message"].pop("_block_order", None)
     return JSONResponse(status_code=200, content=resp_payload, headers=hdrs)

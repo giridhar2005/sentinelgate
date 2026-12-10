@@ -1,9 +1,21 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 
-def test_embeddings_single_input(test_app):
+@pytest.fixture
+def fake_embedding(monkeypatch):
+    from sentinelgate.services import embeddings
+
+    class Embedder:
+        def embed(self, texts, **kwargs):
+            return (np.ones(384, dtype=np.float32) for _ in texts)
+
+    monkeypatch.setattr(embeddings, "get_shared_text_embedding", Embedder)
+
+
+def test_embeddings_single_input(test_app, fake_embedding):
     client, _ = test_app
     resp = client.post(
         "/v1/embeddings",
@@ -20,7 +32,7 @@ def test_embeddings_single_input(test_app):
     assert "X-Request-ID" in resp.headers
 
 
-def test_embeddings_batch_input(test_app):
+def test_embeddings_batch_input(test_app, fake_embedding):
     client, _ = test_app
     resp = client.post(
         "/v1/embeddings",
@@ -37,27 +49,28 @@ def test_embeddings_batch_input(test_app):
 
 
 def test_shared_text_embedding_reuses_instance(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
     import fastembed
 
-    from sentinelgate.services.embeddings import get_shared_text_embedding
+    from sentinelgate.services import embeddings
 
     constructions = []
 
     class TestEmbedding:
-        def __init__(self, model_name):
+        def __init__(self, model_name, **kwargs):
             constructions.append(model_name)
 
     monkeypatch.setattr(fastembed, "TextEmbedding", TestEmbedding)
-    first = get_shared_text_embedding("BAAI/bge-small-en-v1.5")
-    second = get_shared_text_embedding("BAAI/bge-small-en-v1.5")
-    assert first is second
+    monkeypatch.setattr(embeddings, "verify_model_files", lambda path: None)
+    with ThreadPoolExecutor(4) as workers:
+        instances = list(workers.map(lambda _: embeddings.get_shared_text_embedding(), range(8)))
+    assert all(instance is instances[0] for instance in instances)
     assert constructions == ["BAAI/bge-small-en-v1.5"]
 
 
 @pytest.mark.model_integration
 def test_real_embeddings_match_shared_model(test_app):
-    import numpy as np
-
     client, app = test_app
     assert app.state.cache.model_status == "ready"
     texts = ["What is the capital of France?", "Name the capital city of France."]
@@ -74,16 +87,39 @@ def test_real_embeddings_match_shared_model(test_app):
 
 @pytest.mark.model_integration
 def test_real_semantic_cache_matches_paraphrase(test_app):
-    _, app = test_app
-    cache = app.state.cache
-    assert cache.is_semantic_enabled
-    original = [{"role": "user", "content": "What is the capital of France?"}]
-    paraphrase = [{"role": "user", "content": "Name the capital city of France."}]
-    unrelated = [{"role": "user", "content": "How do I change a bicycle tire?"}]
-    assert cache.store(original, "example-model", {"id": "france"})
-    match = cache.lookup(paraphrase, "example-model")
-    assert match is not None
-    response, similarity = match
-    assert response["id"] == "france"
-    assert cache.similarity_threshold <= similarity < 1.0
-    assert cache.lookup(unrelated, "example-model") is None
+    import httpx
+
+    client, app = test_app
+    app.state.config.cache.semantic_models = ["openai/gpt-4o-mini"]
+    app.state.cache.similarity_threshold = 0.89
+    calls = []
+
+    def upstream(request):
+        calls.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "model": "gpt-4o-mini",
+                "choices": [{"message": {"role": "assistant", "content": "Paris."}}],
+            },
+        )
+
+    async def get_client():
+        return httpx.AsyncClient(transport=httpx.MockTransport(upstream))
+
+    app.state.router.get_client = get_client
+
+    def query(prompt):
+        return client.post(
+            "/v1/chat/completions",
+            json={"temperature": 0, "messages": [{"role": "user", "content": prompt}]},
+        )
+
+    miss = query("What is the capital of France?")
+    match = query("Name the capital city of France.")
+    assert miss.headers["x-cache"] == "MISS"
+    assert match.headers["x-cache-match"] == "semantic"
+    assert match.json()["choices"][0]["message"]["content"] == "Paris."
+    assert app.state.cache.similarity_threshold <= match.json()["sentinel_similarity"] < 1.0
+    assert len(calls) == 1
+    assert query("Name the capital city of Spain.").headers["x-cache"] == "MISS"

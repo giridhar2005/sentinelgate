@@ -357,46 +357,34 @@ class ProviderRouter:
     @staticmethod
     def _execute_embeddings_sync(model: str, inputs: Union[str, List[str]]) -> Dict[str, Any]:
         text_list = [inputs] if isinstance(inputs, str) else inputs
-        embeddings_list = []
+        from sentinelgate.services.embeddings import (
+            BGE_CONTRACT,
+            EmbeddingUnavailable,
+            get_shared_text_embedding,
+            normalized_vector,
+        )
 
         try:
-            from sentinelgate.services.embeddings import get_shared_text_embedding
-
-            embedder = get_shared_text_embedding(model_name="BAAI/bge-small-en-v1.5")
-            raw_embeddings = list(embedder.embed(text_list))
-            for i, vec in enumerate(raw_embeddings):
-                embeddings_list.append(
-                    {
-                        "object": "embedding",
-                        "index": i,
-                        "embedding": [round(float(x), 6) for x in vec],
-                    }
-                )
-        except Exception:
-            import hashlib
-
-            import numpy as np
-
-            for i, txt in enumerate(text_list):
-                vec = np.zeros(384, dtype=float)
-                for w in txt.lower().split():
-                    h = int(hashlib.md5(w.encode("utf-8")).hexdigest(), 16)
-                    vec[h % 384] += 1.0
-                norm = np.linalg.norm(vec)
-                normalized = (vec / norm if norm > 0 else vec).tolist()
-                embeddings_list.append(
-                    {
-                        "object": "embedding",
-                        "index": i,
-                        "embedding": [round(float(x), 6) for x in normalized],
-                    }
-                )
+            embedder = get_shared_text_embedding()
+            vectors = [
+                normalized_vector(raw)
+                for raw in embedder.embed(text_list, batch_size=16, parallel=None)
+            ]
+            if len(vectors) != len(text_list):
+                raise EmbeddingUnavailable("Incomplete embedding batch.")
+        except Exception as exc:
+            raise EmbeddingUnavailable("Embedding generation unavailable.") from exc
+        embeddings_list = [
+            {"object": "embedding", "index": i, "embedding": vector.tolist()}
+            for i, vector in enumerate(vectors)
+        ]
 
         total_tokens = sum(max(1, len(t) // 4) for t in text_list)
         return {
             "object": "list",
             "data": embeddings_list,
             "model": model,
+            "embedding_space": BGE_CONTRACT.identity,
             "usage": {
                 "prompt_tokens": total_tokens,
                 "total_tokens": total_tokens,
