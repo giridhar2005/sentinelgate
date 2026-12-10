@@ -1,0 +1,1657 @@
+{
+  "calibration_method": "platt_l2_1e-6",
+  "calibration_rows": 1170,
+  "calibrators": {
+    "Qwen/Qwen3.5-27B": {
+      "intercept": 0.21849808162132744,
+      "slope": 0.8262316851648905
+    },
+    "Qwen/Qwen3.5-9B": {
+      "intercept": -0.21878487355516563,
+      "slope": 1.4770679583988244
+    }
+  },
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "expected_cost_order": [
+    "Qwen/Qwen3.5-9B",
+    "Qwen/Qwen3.5-27B"
+  ],
+  "feature_schema": "routing-mcq-en-v1",
+  "learning_curve": [
+    {
+      "group_fraction": 0.25,
+      "train_rows": 1665,
+      "validation_log_loss": {
+        "Qwen/Qwen3.5-27B": 0.6009308829312677,
+        "Qwen/Qwen3.5-9B": 0.6432868954726515
+      }
+    },
+    {
+      "group_fraction": 0.5,
+      "train_rows": 3338,
+      "validation_log_loss": {
+        "Qwen/Qwen3.5-27B": 0.5974366810949637,
+        "Qwen/Qwen3.5-9B": 0.6442287310900935
+      }
+    },
+    {
+      "group_fraction": 1.0,
+      "train_rows": 6678,
+      "validation_log_loss": {
+        "Qwen/Qwen3.5-27B": 0.5960941813936911,
+        "Qwen/Qwen3.5-9B": 0.6446592635637971
+      }
+    }
+  ],
+  "matched_cost_mixture_cheap_share": 0.1977519054751615,
+  "operating_points": {
+    "calibrated": {
+      "abstention_rate": 0.0,
+      "accepted": 1228,
+      "escalation_rate": 0.5226636821488528,
+      "estimated_cost_usd_per_accepted": 0.0010459311156351791,
+      "estimated_cost_usd_per_request": 0.0007187484107442641,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.719082260772244,
+        "Qwen/Qwen3.5-9B": 0.28091773922775604
+      },
+      "quality": 0.6871852266368215,
+      "requests": 1787,
+      "threshold": 0.74,
+      "unmet_probability_floor_rate": 0.5226636821488528
+    },
+    "raw": {
+      "abstention_rate": 0.0,
+      "accepted": 1220,
+      "escalation_rate": 0.38500279798545045,
+      "estimated_cost_usd_per_accepted": 0.0010375963196721312,
+      "estimated_cost_usd_per_request": 0.0007083757750419699,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.7022943480693901,
+        "Qwen/Qwen3.5-9B": 0.29770565193060994
+      },
+      "quality": 0.6827084499160604,
+      "requests": 1787,
+      "threshold": 0.7,
+      "unmet_probability_floor_rate": 0.38500279798545045
+    }
+  },
+  "roles": {
+    "cheap": "Qwen/Qwen3.5-9B",
+    "strong": "Qwen/Qwen3.5-27B"
+  },
+  "schema_version": 1,
+  "seed": 8624170,
+  "threshold_grid": [
+    0.0,
+    0.02,
+    0.04,
+    0.06,
+    0.08,
+    0.1,
+    0.12,
+    0.14,
+    0.16,
+    0.18,
+    0.2,
+    0.22,
+    0.24,
+    0.26,
+    0.28,
+    0.3,
+    0.32,
+    0.34,
+    0.36,
+    0.38,
+    0.4,
+    0.42,
+    0.44,
+    0.46,
+    0.48,
+    0.5,
+    0.52,
+    0.54,
+    0.56,
+    0.58,
+    0.6,
+    0.62,
+    0.64,
+    0.66,
+    0.68,
+    0.7,
+    0.72,
+    0.74,
+    0.76,
+    0.78,
+    0.8,
+    0.82,
+    0.84,
+    0.86,
+    0.88,
+    0.9,
+    0.92,
+    0.94,
+    0.96,
+    0.98,
+    1.0
+  ],
+  "training_expected_cost_usd": {
+    "Qwen/Qwen3.5-27B": 0.0008540455315962863,
+    "Qwen/Qwen3.5-9B": 0.0001345251138065289
+  },
+  "validation_frontiers": {
+    "calibrated": [
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.0,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.02,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.000207553772845953,
+        "estimated_cost_usd_per_request": 0.00013345231393396755,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0005595970900951316,
+          "Qwen/Qwen3.5-9B": 0.9994404029099049
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.04,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020787063913043477,
+        "estimated_cost_usd_per_request": 0.00013377237548964745,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.001119194180190263,
+          "Qwen/Qwen3.5-9B": 0.9988808058198098
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.06,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020827007391304347,
+        "estimated_cost_usd_per_request": 0.00013402942641298264,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0016787912702853946,
+          "Qwen/Qwen3.5-9B": 0.9983212087297146
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.08,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.1,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.12,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.14,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.0002100742260869565,
+        "estimated_cost_usd_per_request": 0.00013519046446558477,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.00391717963066592,
+          "Qwen/Qwen3.5-9B": 0.996082820369334
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.16,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00021148774782608695,
+        "estimated_cost_usd_per_request": 0.00013610011751538891,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.004476776720761052,
+          "Qwen/Qwen3.5-9B": 0.9955232232792389
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.18,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.0002119125956521739,
+        "estimated_cost_usd_per_request": 0.00013637352266368215,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.005036373810856184,
+          "Qwen/Qwen3.5-9B": 0.9949636261891438
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.2,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.0002139922260869565,
+        "estimated_cost_usd_per_request": 0.0001377118410744264,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.007274762171236709,
+          "Qwen/Qwen3.5-9B": 0.9927252378287633
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.22,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.0002143932043478261,
+        "estimated_cost_usd_per_request": 0.00013796988528259654,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.00783435926133184,
+          "Qwen/Qwen3.5-9B": 0.9921656407386682
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.24,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1151,
+        "escalation_rate": 0.002238388360380526,
+        "estimated_cost_usd_per_accepted": 0.00021858404430929627,
+        "estimated_cost_usd_per_request": 0.0001407891634023503,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.010072747621712367,
+          "Qwen/Qwen3.5-9B": 0.9899272523782876
+        },
+        "quality": 0.6440962506994964,
+        "requests": 1787,
+        "threshold": 0.26,
+        "unmet_probability_floor_rate": 0.002238388360380526
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1151,
+        "escalation_rate": 0.003357582540570789,
+        "estimated_cost_usd_per_accepted": 0.00021947431364031277,
+        "estimated_cost_usd_per_request": 0.0001413625825405708,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.01119194180190263,
+          "Qwen/Qwen3.5-9B": 0.9888080581980974
+        },
+        "quality": 0.6440962506994964,
+        "requests": 1787,
+        "threshold": 0.28,
+        "unmet_probability_floor_rate": 0.003357582540570789
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.003357582540570789,
+        "estimated_cost_usd_per_accepted": 0.00022437054830287207,
+        "estimated_cost_usd_per_request": 0.00014426511471740347,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.01566871852266368,
+          "Qwen/Qwen3.5-9B": 0.9843312814773363
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.3,
+        "unmet_probability_floor_rate": 0.003357582540570789
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.00391717963066592,
+        "estimated_cost_usd_per_accepted": 0.0002254531608695652,
+        "estimated_cost_usd_per_request": 0.000145087372691662,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.017347509792949075,
+          "Qwen/Qwen3.5-9B": 0.9826524902070509
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.32,
+        "unmet_probability_floor_rate": 0.00391717963066592
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1152,
+        "escalation_rate": 0.00391717963066592,
+        "estimated_cost_usd_per_accepted": 0.0002299161328125,
+        "estimated_cost_usd_per_request": 0.00014821677951874651,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.02182428651371013,
+          "Qwen/Qwen3.5-9B": 0.9781757134862898
+        },
+        "quality": 0.6446558477895915,
+        "requests": 1787,
+        "threshold": 0.34,
+        "unmet_probability_floor_rate": 0.00391717963066592
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1153,
+        "escalation_rate": 0.005036373810856184,
+        "estimated_cost_usd_per_accepted": 0.0002319825108412836,
+        "estimated_cost_usd_per_request": 0.00014967869893676552,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.024622271964185788,
+          "Qwen/Qwen3.5-9B": 0.9753777280358142
+        },
+        "quality": 0.6452154448796866,
+        "requests": 1787,
+        "threshold": 0.36,
+        "unmet_probability_floor_rate": 0.005036373810856184
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1154,
+        "escalation_rate": 0.005595970900951315,
+        "estimated_cost_usd_per_accepted": 0.00023348776863084923,
+        "estimated_cost_usd_per_request": 0.00015078057358701736,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.026860660324566313,
+          "Qwen/Qwen3.5-9B": 0.9731393396754336
+        },
+        "quality": 0.6457750419697817,
+        "requests": 1787,
+        "threshold": 0.38,
+        "unmet_probability_floor_rate": 0.005595970900951315
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1157,
+        "escalation_rate": 0.007274762171236709,
+        "estimated_cost_usd_per_accepted": 0.00023896128781331029,
+        "estimated_cost_usd_per_request": 0.0001547164017907107,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.032456631225517625,
+          "Qwen/Qwen3.5-9B": 0.9675433687744823
+        },
+        "quality": 0.6474538332400671,
+        "requests": 1787,
+        "threshold": 0.4,
+        "unmet_probability_floor_rate": 0.007274762171236709
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1157,
+        "escalation_rate": 0.008953553441522105,
+        "estimated_cost_usd_per_accepted": 0.00024740696629213483,
+        "estimated_cost_usd_per_request": 0.0001601845886961388,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.03917179630665921,
+          "Qwen/Qwen3.5-9B": 0.9608282036933408
+        },
+        "quality": 0.6474538332400671,
+        "requests": 1787,
+        "threshold": 0.42,
+        "unmet_probability_floor_rate": 0.008953553441522105
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1158,
+        "escalation_rate": 0.010632344711807499,
+        "estimated_cost_usd_per_accepted": 0.0002549341407599309,
+        "estimated_cost_usd_per_request": 0.00016520074706211527,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.04588696138780078,
+          "Qwen/Qwen3.5-9B": 0.9541130386121992
+        },
+        "quality": 0.6480134303301622,
+        "requests": 1787,
+        "threshold": 0.44,
+        "unmet_probability_floor_rate": 0.010632344711807499
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1156,
+        "escalation_rate": 0.01566871852266368,
+        "estimated_cost_usd_per_accepted": 0.00027094685121107265,
+        "estimated_cost_usd_per_request": 0.00017527395635142697,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.05595970900951315,
+          "Qwen/Qwen3.5-9B": 0.9440402909904868
+        },
+        "quality": 0.646894236149972,
+        "requests": 1787,
+        "threshold": 0.46,
+        "unmet_probability_floor_rate": 0.01566871852266368
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1153,
+        "escalation_rate": 0.01790710688304421,
+        "estimated_cost_usd_per_accepted": 0.0002944666392020815,
+        "estimated_cost_usd_per_request": 0.0001899944236149972,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.06827084499160604,
+          "Qwen/Qwen3.5-9B": 0.9317291550083939
+        },
+        "quality": 0.6452154448796866,
+        "requests": 1787,
+        "threshold": 0.48,
+        "unmet_probability_floor_rate": 0.01790710688304421
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1152,
+        "escalation_rate": 0.02182428651371013,
+        "estimated_cost_usd_per_accepted": 0.0003229294140625,
+        "estimated_cost_usd_per_request": 0.00020817833519865697,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.08673754896474538,
+          "Qwen/Qwen3.5-9B": 0.9132624510352546
+        },
+        "quality": 0.6446558477895915,
+        "requests": 1787,
+        "threshold": 0.5,
+        "unmet_probability_floor_rate": 0.02182428651371013
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.028539451594851706,
+        "estimated_cost_usd_per_accepted": 0.0003503929590948651,
+        "estimated_cost_usd_per_request": 0.000225294633463906,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.1029658645775042,
+          "Qwen/Qwen3.5-9B": 0.8970341354224958
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.52,
+        "unmet_probability_floor_rate": 0.028539451594851706
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1147,
+        "escalation_rate": 0.0408505875769446,
+        "estimated_cost_usd_per_accepted": 0.00037526777244986924,
+        "estimated_cost_usd_per_request": 0.0002408685702294348,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.12031337437045328,
+          "Qwen/Qwen3.5-9B": 0.8796866256295467
+        },
+        "quality": 0.6418578623391158,
+        "requests": 1787,
+        "threshold": 0.54,
+        "unmet_probability_floor_rate": 0.0408505875769446
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1148,
+        "escalation_rate": 0.05484051482932289,
+        "estimated_cost_usd_per_accepted": 0.00040414502177700345,
+        "estimated_cost_usd_per_request": 0.0002596298181309457,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.1387800783435926,
+          "Qwen/Qwen3.5-9B": 0.8612199216564074
+        },
+        "quality": 0.6424174594292109,
+        "requests": 1787,
+        "threshold": 0.56,
+        "unmet_probability_floor_rate": 0.05484051482932289
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1152,
+        "escalation_rate": 0.0693900391717963,
+        "estimated_cost_usd_per_accepted": 0.0004444675651041667,
+        "estimated_cost_usd_per_request": 0.000286528614997202,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.16396194739787354,
+          "Qwen/Qwen3.5-9B": 0.8360380526021265
+        },
+        "quality": 0.6446558477895915,
+        "requests": 1787,
+        "threshold": 0.58,
+        "unmet_probability_floor_rate": 0.0693900391717963
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1156,
+        "escalation_rate": 0.08841634023503078,
+        "estimated_cost_usd_per_accepted": 0.0004846915527681661,
+        "estimated_cost_usd_per_request": 0.0003135441717963067,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.19418019026301064,
+          "Qwen/Qwen3.5-9B": 0.8058198097369894
+        },
+        "quality": 0.646894236149972,
+        "requests": 1787,
+        "threshold": 0.6,
+        "unmet_probability_floor_rate": 0.08841634023503078
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1162,
+        "escalation_rate": 0.11080022383883603,
+        "estimated_cost_usd_per_accepted": 0.0005290448235800344,
+        "estimated_cost_usd_per_request": 0.0003440123587017347,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.22495803021824287,
+          "Qwen/Qwen3.5-9B": 0.7750419697817571
+        },
+        "quality": 0.6502518186905428,
+        "requests": 1787,
+        "threshold": 0.62,
+        "unmet_probability_floor_rate": 0.11080022383883603
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1165,
+        "escalation_rate": 0.1505316172355904,
+        "estimated_cost_usd_per_accepted": 0.0005825329055793992,
+        "estimated_cost_usd_per_request": 0.00037977103245663123,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.2607722439843313,
+          "Qwen/Qwen3.5-9B": 0.7392277560156687
+        },
+        "quality": 0.6519306099608282,
+        "requests": 1787,
+        "threshold": 0.64,
+        "unmet_probability_floor_rate": 0.1505316172355904
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1158,
+        "escalation_rate": 0.19529938444320089,
+        "estimated_cost_usd_per_accepted": 0.0006688340759930916,
+        "estimated_cost_usd_per_request": 0.0004334134639059877,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.3178511471740347,
+          "Qwen/Qwen3.5-9B": 0.6821488528259653
+        },
+        "quality": 0.6480134303301622,
+        "requests": 1787,
+        "threshold": 0.66,
+        "unmet_probability_floor_rate": 0.19529938444320089
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1168,
+        "escalation_rate": 0.246782316731953,
+        "estimated_cost_usd_per_accepted": 0.0007563482962328767,
+        "estimated_cost_usd_per_request": 0.0004943563570229435,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.387241186345831,
+          "Qwen/Qwen3.5-9B": 0.612758813654169
+        },
+        "quality": 0.6536094012311136,
+        "requests": 1787,
+        "threshold": 0.68,
+        "unmet_probability_floor_rate": 0.246782316731953
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1177,
+        "escalation_rate": 0.31729155008393956,
+        "estimated_cost_usd_per_accepted": 0.0008527158326253185,
+        "estimated_cost_usd_per_request": 0.0005616376804700615,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.47229994404029096,
+          "Qwen/Qwen3.5-9B": 0.527700055959709
+        },
+        "quality": 0.6586457750419697,
+        "requests": 1787,
+        "threshold": 0.7,
+        "unmet_probability_floor_rate": 0.31729155008393956
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1195,
+        "escalation_rate": 0.39899272523782875,
+        "estimated_cost_usd_per_accepted": 0.0009614194225941422,
+        "estimated_cost_usd_per_request": 0.0006429189759373251,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.5982092893116956,
+          "Qwen/Qwen3.5-9B": 0.4017907106883044
+        },
+        "quality": 0.6687185226636821,
+        "requests": 1787,
+        "threshold": 0.72,
+        "unmet_probability_floor_rate": 0.39899272523782875
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1228,
+        "escalation_rate": 0.5226636821488528,
+        "estimated_cost_usd_per_accepted": 0.0010459311156351791,
+        "estimated_cost_usd_per_request": 0.0007187484107442641,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.719082260772244,
+          "Qwen/Qwen3.5-9B": 0.28091773922775604
+        },
+        "quality": 0.6871852266368215,
+        "requests": 1787,
+        "threshold": 0.74,
+        "unmet_probability_floor_rate": 0.5226636821488528
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1229,
+        "escalation_rate": 0.6194739787353106,
+        "estimated_cost_usd_per_accepted": 0.001126241281529699,
+        "estimated_cost_usd_per_request": 0.0007745666116396196,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.82988248461108,
+          "Qwen/Qwen3.5-9B": 0.17011751538891998
+        },
+        "quality": 0.6877448237269166,
+        "requests": 1787,
+        "threshold": 0.76,
+        "unmet_probability_floor_rate": 0.6194739787353106
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1239,
+        "escalation_rate": 0.7520984890878567,
+        "estimated_cost_usd_per_accepted": 0.0011798944592413235,
+        "estimated_cost_usd_per_request": 0.0008180689619473979,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9182988248461108,
+          "Qwen/Qwen3.5-9B": 0.0817011751538892
+        },
+        "quality": 0.6933407946278679,
+        "requests": 1787,
+        "threshold": 0.78,
+        "unmet_probability_floor_rate": 0.7520984890878567
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1240,
+        "escalation_rate": 0.906547285954113,
+        "estimated_cost_usd_per_accepted": 0.0012097532741935483,
+        "estimated_cost_usd_per_request": 0.0008394482708449915,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9585898153329603,
+          "Qwen/Qwen3.5-9B": 0.04141018466703973
+        },
+        "quality": 0.693900391717963,
+        "requests": 1787,
+        "threshold": 0.8,
+        "unmet_probability_floor_rate": 0.906547285954113
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1242,
+        "escalation_rate": 0.9692221600447678,
+        "estimated_cost_usd_per_accepted": 0.0012287960628019324,
+        "estimated_cost_usd_per_request": 0.0008540373307218802,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.983212087297146,
+          "Qwen/Qwen3.5-9B": 0.016787912702853944
+        },
+        "quality": 0.6950195858981534,
+        "requests": 1787,
+        "threshold": 0.82,
+        "unmet_probability_floor_rate": 0.9692221600447678
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9854504756575265,
+        "estimated_cost_usd_per_accepted": 0.0012342976165594854,
+        "estimated_cost_usd_per_request": 0.0008592424370453273,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9927252378287633,
+          "Qwen/Qwen3.5-9B": 0.007274762171236709
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.84,
+        "unmet_probability_floor_rate": 0.9854504756575265
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.996082820369334,
+        "estimated_cost_usd_per_accepted": 0.001237699103697749,
+        "estimated_cost_usd_per_request": 0.0008616103441522104,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9983212087297146,
+          "Qwen/Qwen3.5-9B": 0.0016787912702853946
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.86,
+        "unmet_probability_floor_rate": 0.996082820369334
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9994404029099049,
+        "estimated_cost_usd_per_accepted": 0.001238619441318328,
+        "estimated_cost_usd_per_request": 0.0008622510268606604,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9994404029099049,
+          "Qwen/Qwen3.5-9B": 0.0005595970900951316
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.88,
+        "unmet_probability_floor_rate": 0.9994404029099049
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.9,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.92,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.94,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.96,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.98,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 1.0,
+        "unmet_probability_floor_rate": 1.0
+      }
+    ],
+    "raw": [
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.0,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.02,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.04,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.06,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.08,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0,
+        "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+        "estimated_cost_usd_per_request": 0.0001331585814213766,
+        "model_shares": {
+          "Qwen/Qwen3.5-9B": 1.0
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.1,
+        "unmet_probability_floor_rate": 0.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.000207553772845953,
+        "estimated_cost_usd_per_request": 0.00013345231393396755,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0005595970900951316,
+          "Qwen/Qwen3.5-9B": 0.9994404029099049
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.12,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.000207553772845953,
+        "estimated_cost_usd_per_request": 0.00013345231393396755,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0005595970900951316,
+          "Qwen/Qwen3.5-9B": 0.9994404029099049
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.14,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0005595970900951316,
+        "estimated_cost_usd_per_accepted": 0.00020827007391304347,
+        "estimated_cost_usd_per_request": 0.00013402942641298264,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0016787912702853946,
+          "Qwen/Qwen3.5-9B": 0.9983212087297146
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.16,
+        "unmet_probability_floor_rate": 0.0005595970900951316
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0016787912702853946,
+        "estimated_cost_usd_per_accepted": 0.00020827007391304347,
+        "estimated_cost_usd_per_request": 0.00013402942641298264,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0016787912702853946,
+          "Qwen/Qwen3.5-9B": 0.9983212087297146
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.18,
+        "unmet_probability_floor_rate": 0.0016787912702853946
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.002238388360380526,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.2,
+        "unmet_probability_floor_rate": 0.002238388360380526
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.002238388360380526,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.22,
+        "unmet_probability_floor_rate": 0.002238388360380526
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0027979854504756574,
+        "estimated_cost_usd_per_accepted": 0.00020906305217391306,
+        "estimated_cost_usd_per_request": 0.00013453973698936765,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.0027979854504756574,
+          "Qwen/Qwen3.5-9B": 0.9972020145495244
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.24,
+        "unmet_probability_floor_rate": 0.0027979854504756574
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.0027979854504756574,
+        "estimated_cost_usd_per_accepted": 0.00020960492173913042,
+        "estimated_cost_usd_per_request": 0.00013488844991606044,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.003357582540570789,
+          "Qwen/Qwen3.5-9B": 0.9966424174594292
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.26,
+        "unmet_probability_floor_rate": 0.0027979854504756574
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.00391717963066592,
+        "estimated_cost_usd_per_accepted": 0.00021148774782608695,
+        "estimated_cost_usd_per_request": 0.00013610011751538891,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.004476776720761052,
+          "Qwen/Qwen3.5-9B": 0.9955232232792389
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.28,
+        "unmet_probability_floor_rate": 0.00391717963066592
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.00391717963066592,
+        "estimated_cost_usd_per_accepted": 0.00021148774782608695,
+        "estimated_cost_usd_per_request": 0.00013610011751538891,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.004476776720761052,
+          "Qwen/Qwen3.5-9B": 0.9955232232792389
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.3,
+        "unmet_probability_floor_rate": 0.00391717963066592
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.005036373810856184,
+        "estimated_cost_usd_per_accepted": 0.00021335821148825066,
+        "estimated_cost_usd_per_request": 0.000137184434806939,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.006155567991046447,
+          "Qwen/Qwen3.5-9B": 0.9938444320089536
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.32,
+        "unmet_probability_floor_rate": 0.005036373810856184
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1150,
+        "escalation_rate": 0.005036373810856184,
+        "estimated_cost_usd_per_accepted": 0.0002143932043478261,
+        "estimated_cost_usd_per_request": 0.00013796988528259654,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.00783435926133184,
+          "Qwen/Qwen3.5-9B": 0.9921656407386682
+        },
+        "quality": 0.6435366536094013,
+        "requests": 1787,
+        "threshold": 0.34,
+        "unmet_probability_floor_rate": 0.005036373810856184
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1151,
+        "escalation_rate": 0.005595970900951315,
+        "estimated_cost_usd_per_accepted": 0.00021858404430929627,
+        "estimated_cost_usd_per_request": 0.0001407891634023503,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.010072747621712367,
+          "Qwen/Qwen3.5-9B": 0.9899272523782876
+        },
+        "quality": 0.6440962506994964,
+        "requests": 1787,
+        "threshold": 0.36,
+        "unmet_probability_floor_rate": 0.005595970900951315
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1151,
+        "escalation_rate": 0.006715165081141578,
+        "estimated_cost_usd_per_accepted": 0.00021947431364031277,
+        "estimated_cost_usd_per_request": 0.0001413625825405708,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.01119194180190263,
+          "Qwen/Qwen3.5-9B": 0.9888080581980974
+        },
+        "quality": 0.6440962506994964,
+        "requests": 1787,
+        "threshold": 0.38,
+        "unmet_probability_floor_rate": 0.006715165081141578
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.00783435926133184,
+        "estimated_cost_usd_per_accepted": 0.00022477620539599653,
+        "estimated_cost_usd_per_request": 0.0001445259429210968,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.016228315612758813,
+          "Qwen/Qwen3.5-9B": 0.9837716843872412
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.4,
+        "unmet_probability_floor_rate": 0.00783435926133184
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1151,
+        "escalation_rate": 0.01119194180190263,
+        "estimated_cost_usd_per_accepted": 0.0002292169287576021,
+        "estimated_cost_usd_per_request": 0.00014763776440962509,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.020705092333519866,
+          "Qwen/Qwen3.5-9B": 0.9792949076664801
+        },
+        "quality": 0.6440962506994964,
+        "requests": 1787,
+        "threshold": 0.42,
+        "unmet_probability_floor_rate": 0.01119194180190263
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1153,
+        "escalation_rate": 0.013430330162283156,
+        "estimated_cost_usd_per_accepted": 0.0002319825108412836,
+        "estimated_cost_usd_per_request": 0.00014967869893676552,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.024622271964185788,
+          "Qwen/Qwen3.5-9B": 0.9753777280358142
+        },
+        "quality": 0.6452154448796866,
+        "requests": 1787,
+        "threshold": 0.44,
+        "unmet_probability_floor_rate": 0.013430330162283156
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1155,
+        "escalation_rate": 0.01510912143256855,
+        "estimated_cost_usd_per_accepted": 0.00023449338528138528,
+        "estimated_cost_usd_per_request": 0.0001515611975377728,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.028539451594851706,
+          "Qwen/Qwen3.5-9B": 0.9714605484051483
+        },
+        "quality": 0.6463346390598769,
+        "requests": 1787,
+        "threshold": 0.46,
+        "unmet_probability_floor_rate": 0.01510912143256855
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1157,
+        "escalation_rate": 0.020145495243424735,
+        "estimated_cost_usd_per_accepted": 0.0002462689585133967,
+        "estimated_cost_usd_per_request": 0.00015944778119753776,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.038052602126468944,
+          "Qwen/Qwen3.5-9B": 0.961947397873531
+        },
+        "quality": 0.6474538332400671,
+        "requests": 1787,
+        "threshold": 0.48,
+        "unmet_probability_floor_rate": 0.020145495243424735
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1158,
+        "escalation_rate": 0.03133743704532736,
+        "estimated_cost_usd_per_accepted": 0.00026082004317789294,
+        "estimated_cost_usd_per_request": 0.00016901489087856744,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.04868494683827644,
+          "Qwen/Qwen3.5-9B": 0.9513150531617236
+        },
+        "quality": 0.6480134303301622,
+        "requests": 1787,
+        "threshold": 0.5,
+        "unmet_probability_floor_rate": 0.03133743704532736
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1155,
+        "escalation_rate": 0.04141018466703973,
+        "estimated_cost_usd_per_accepted": 0.00028577933766233765,
+        "estimated_cost_usd_per_request": 0.0001847090850587577,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.06491326245103525,
+          "Qwen/Qwen3.5-9B": 0.9350867375489648
+        },
+        "quality": 0.6463346390598769,
+        "requests": 1787,
+        "threshold": 0.52,
+        "unmet_probability_floor_rate": 0.04141018466703973
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1152,
+        "escalation_rate": 0.058198097369893675,
+        "estimated_cost_usd_per_accepted": 0.00033075541232638887,
+        "estimated_cost_usd_per_request": 0.00021322341074426414,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.09177392277560156,
+          "Qwen/Qwen3.5-9B": 0.9082260772243984
+        },
+        "quality": 0.6446558477895915,
+        "requests": 1787,
+        "threshold": 0.54,
+        "unmet_probability_floor_rate": 0.058198097369893675
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1148,
+        "escalation_rate": 0.0800223838836038,
+        "estimated_cost_usd_per_accepted": 0.0003673652743902439,
+        "estimated_cost_usd_per_request": 0.00023600186625629546,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.11471740346950196,
+          "Qwen/Qwen3.5-9B": 0.885282596530498
+        },
+        "quality": 0.6424174594292109,
+        "requests": 1787,
+        "threshold": 0.56,
+        "unmet_probability_floor_rate": 0.0800223838836038
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1149,
+        "escalation_rate": 0.09569110240626749,
+        "estimated_cost_usd_per_accepted": 0.0004168417406440383,
+        "estimated_cost_usd_per_request": 0.00026801967543368775,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.1454952434247342,
+          "Qwen/Qwen3.5-9B": 0.8545047565752658
+        },
+        "quality": 0.6429770565193061,
+        "requests": 1787,
+        "threshold": 0.58,
+        "unmet_probability_floor_rate": 0.09569110240626749
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1156,
+        "escalation_rate": 0.1259093452714046,
+        "estimated_cost_usd_per_accepted": 0.0004644615787197232,
+        "estimated_cost_usd_per_request": 0.0003004575181869054,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.18074986010072747,
+          "Qwen/Qwen3.5-9B": 0.8192501398992725
+        },
+        "quality": 0.646894236149972,
+        "requests": 1787,
+        "threshold": 0.6,
+        "unmet_probability_floor_rate": 0.1259093452714046
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1163,
+        "escalation_rate": 0.15836597649692222,
+        "estimated_cost_usd_per_accepted": 0.0005356510619088565,
+        "estimated_cost_usd_per_request": 0.00034860782596530496,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.2305540011191942,
+          "Qwen/Qwen3.5-9B": 0.7694459988808058
+        },
+        "quality": 0.650811415780638,
+        "requests": 1787,
+        "threshold": 0.62,
+        "unmet_probability_floor_rate": 0.15836597649692222
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1159,
+        "escalation_rate": 0.2081701175153889,
+        "estimated_cost_usd_per_accepted": 0.0006346366566005177,
+        "estimated_cost_usd_per_request": 0.00041160821768326805,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.29378847229994404,
+          "Qwen/Qwen3.5-9B": 0.7062115277000559
+        },
+        "quality": 0.6485730274202575,
+        "requests": 1787,
+        "threshold": 0.64,
+        "unmet_probability_floor_rate": 0.2081701175153889
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1169,
+        "escalation_rate": 0.2523782876329043,
+        "estimated_cost_usd_per_accepted": 0.0007633753293413174,
+        "estimated_cost_usd_per_request": 0.0004993764745383324,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.39171796306659207,
+          "Qwen/Qwen3.5-9B": 0.608282036933408
+        },
+        "quality": 0.6541689983212088,
+        "requests": 1787,
+        "threshold": 0.66,
+        "unmet_probability_floor_rate": 0.2523782876329043
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1187,
+        "escalation_rate": 0.3156127588136542,
+        "estimated_cost_usd_per_accepted": 0.0009124750294860994,
+        "estimated_cost_usd_per_request": 0.000606104006715165,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.5349748181309457,
+          "Qwen/Qwen3.5-9B": 0.4650251818690543
+        },
+        "quality": 0.6642417459429211,
+        "requests": 1787,
+        "threshold": 0.68,
+        "unmet_probability_floor_rate": 0.3156127588136542
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1220,
+        "escalation_rate": 0.38500279798545045,
+        "estimated_cost_usd_per_accepted": 0.0010375963196721312,
+        "estimated_cost_usd_per_request": 0.0007083757750419699,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.7022943480693901,
+          "Qwen/Qwen3.5-9B": 0.29770565193060994
+        },
+        "quality": 0.6827084499160604,
+        "requests": 1787,
+        "threshold": 0.7,
+        "unmet_probability_floor_rate": 0.38500279798545045
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1235,
+        "escalation_rate": 0.46278679350867374,
+        "estimated_cost_usd_per_accepted": 0.0011390201295546558,
+        "estimated_cost_usd_per_request": 0.0007871795523223279,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.8561835478455512,
+          "Qwen/Qwen3.5-9B": 0.1438164521544488
+        },
+        "quality": 0.6911024062674874,
+        "requests": 1787,
+        "threshold": 0.72,
+        "unmet_probability_floor_rate": 0.46278679350867374
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1240,
+        "escalation_rate": 0.5601566871852266,
+        "estimated_cost_usd_per_accepted": 0.0011975906733870968,
+        "estimated_cost_usd_per_request": 0.0008310086373810857,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9418019026301063,
+          "Qwen/Qwen3.5-9B": 0.058198097369893675
+        },
+        "quality": 0.693900391717963,
+        "requests": 1787,
+        "threshold": 0.74,
+        "unmet_probability_floor_rate": 0.5601566871852266
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1243,
+        "escalation_rate": 0.6401790710688304,
+        "estimated_cost_usd_per_accepted": 0.0012233294127111827,
+        "estimated_cost_usd_per_request": 0.0008509224734191383,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9764969222160045,
+          "Qwen/Qwen3.5-9B": 0.023503077783995522
+        },
+        "quality": 0.6955791829882485,
+        "requests": 1787,
+        "threshold": 0.76,
+        "unmet_probability_floor_rate": 0.6401790710688304
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.7504196978175713,
+        "estimated_cost_usd_per_accepted": 0.0012342976165594854,
+        "estimated_cost_usd_per_request": 0.0008592424370453273,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9927252378287633,
+          "Qwen/Qwen3.5-9B": 0.007274762171236709
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.78,
+        "unmet_probability_floor_rate": 0.7504196978175713
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.8897593732512591,
+        "estimated_cost_usd_per_accepted": 0.001237699103697749,
+        "estimated_cost_usd_per_request": 0.0008616103441522104,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 0.9983212087297146,
+          "Qwen/Qwen3.5-9B": 0.0016787912702853946
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.8,
+        "unmet_probability_floor_rate": 0.8897593732512591
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9569110240626749,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.82,
+        "unmet_probability_floor_rate": 0.9569110240626749
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9804141018466704,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.84,
+        "unmet_probability_floor_rate": 0.9804141018466704
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9893676552881925,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.86,
+        "unmet_probability_floor_rate": 0.9893676552881925
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9977616116396195,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.88,
+        "unmet_probability_floor_rate": 0.9977616116396195
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 0.9994404029099049,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.9,
+        "unmet_probability_floor_rate": 0.9994404029099049
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.92,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.94,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.96,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 0.98,
+        "unmet_probability_floor_rate": 1.0
+      },
+      {
+        "abstention_rate": 0.0,
+        "accepted": 1244,
+        "escalation_rate": 1.0,
+        "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+        "estimated_cost_usd_per_request": 0.0008630946614437605,
+        "model_shares": {
+          "Qwen/Qwen3.5-27B": 1.0
+        },
+        "quality": 0.6961387800783436,
+        "requests": 1787,
+        "threshold": 1.0,
+        "unmet_probability_floor_rate": 1.0
+      }
+    ]
+  },
+  "validation_quality_floor": 0.6761387800783436,
+  "validation_rows": 1787,
+  "weights_sha256": "0bc33117884be9e87212c50f50d581028226c5133e4a8f2e86f418c1e920748f"
+}

@@ -232,3 +232,9 @@
 - Executed `python -m research.routing.profile_embeddings --dataset <prepared> --cache-root <new directory> --output <report>` twice internally on 64 matched validation prompts. Sequential probes took 18.84–18.85 s, cold bucketed probes 11.56–11.72 s, and warm reads 3.19–3.57 ms with exact cold/warm parity.
 - Independently reproduced the fixed 25% mixture with a scalar tally of the hashed validation split. It accepted 1,236/1,787 versus always-strong's 1,244/1,787, at 21.73% lower estimated list-price cost. [Verification JSON](research/routing/artifacts/mmlu-prox-en-v1/verification/) records inputs and results.
 - Focused dataset and training suites passed 12 tests. Ruff, mypy and diff integrity passed. Next action is to verify the calibration plan generated before the interruption, commit the freeze and evaluate it against untouched test and history splits.
+
+## Phase 4C — immutable evaluation plan
+
+- Cache and Phase 4B verification commit `20f5b0c`. Recovered the existing calibration plan and reproduced it byte-for-byte with `python -m research.routing.evaluate freeze` from a directory containing train, validation and calibration only. Calibration fits 1,170 paired observations. The selected threshold is 0.74 with calibration and 0.70 without. Baseline weights, expected-cost ordering, matched-cost mixture, grid and quality floor are frozen in [the plan](research/routing/artifacts/mmlu-prox-en-v1/evaluation/frozen-plan.json).
+- The focused dataset, training and evaluation tests passed 15 cases, including whole-group bootstrap, reliability endpoints and escalation. Ruff, mypy and diff check passed. Neither test nor history outcomes informed the freeze.
+- Next action: run `python -m research.routing.evaluate heldout` against the committed plan exactly as frozen. Report estimated costs, assumption limits, and every gate including failures.

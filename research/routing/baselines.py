@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
+from collections.abc import Sequence
 from typing import Any
 
 from research.routing.dataset import Example, Roles
@@ -52,7 +53,7 @@ def policies(
     return picks
 
 
-def replay(rows: list[Example], picks: list[str | None]) -> dict[str, Any]:
+def replay(rows: list[Example], picks: Sequence[str | None]) -> dict[str, Any]:
     scores = cost_ns = abstained = 0
     shares: Counter[str] = Counter()
     if not rows or len(rows) != len(picks):
