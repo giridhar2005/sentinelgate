@@ -182,3 +182,19 @@ def test_stream_observation_waits_for_admitted_stream_and_respects_privacy(test_
             ).fetchone()[0]
             == 2
         )
+
+
+def test_gateway_lifespan_owns_the_observer(test_app, monkeypatch) -> None:
+    client, app = test_app
+    from sentinelgate.services.discovery import ProviderDiscovery
+
+    async def no_discovery():
+        return {}
+
+    monkeypatch.setattr(ProviderDiscovery, "discover", no_discovery)
+    app.state.config.routing_observation = SETTINGS
+    assert app.state.pipeline.routing_observer is None
+    with client:
+        assert app.state.pipeline.routing_observer is not None
+        assert metric(app.state.runtime_metrics, "observation_available_ridge_v1", 1)
+    assert app.state.pipeline.routing_observer is None

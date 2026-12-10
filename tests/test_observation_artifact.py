@@ -32,3 +32,25 @@ def test_cutoff_preserves_frozen_tie_probability() -> None:
     assert cutoff.decide(cutoff.score) == pytest.approx(0.7473432755849259)
     assert cutoff.decide(cutoff.score + 1e-12) == 1
     assert cutoff.decide(cutoff.score - 1e-12) == 0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("feature_schema", "other"),
+        ("schema_version", 2),
+        ("scale", [0] * 12),
+        ("mean", [float("nan")] * 12),
+        ("coefficients", [0] * 12),
+    ],
+)
+def test_artifact_schema_rejects_invalid_parameters(field, value) -> None:
+    import json
+
+    from sentinelgate.services.observation_artifact import Artifact
+
+    body = json.loads(CANDIDATE.read_bytes())["artifact"]
+    target = body if field in body else body["model"]
+    target[field] = value
+    with pytest.raises(ValueError):
+        Artifact.model_validate_json(json.dumps(body))
