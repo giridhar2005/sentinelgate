@@ -1,0 +1,51 @@
+{
+  "bootstrap_replicates": 4000,
+  "bootstrap_seed": 429001,
+  "cheap_shares": [
+    0.0,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9,
+    1.0
+  ],
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "feature_schema": "routing-mcq-en-v1",
+  "grid": {
+    "intercept": [
+      1.0
+    ],
+    "marginals": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "multinomial": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "ridge": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "ridge_subject": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "subject": [
+      20.0,
+      100.0,
+      300.0
+    ]
+  },
+  "inference_measurement_rows": 256,
+  "inference_repetitions": 3,
+  "nested_manifest_sha256": "7b3b4e530b9b96a7d62669b4945dd1a4865a2af7806a009a230de8b2e1c60bb6",
+  "primary_cheap_share": 0.25,
+  "quarantine_sha256": "c91d7f040443e341a0e58bdebf3dbafad9ed52a793db6eac6516149473b9ee8e",
+  "schema_version": 1
+}

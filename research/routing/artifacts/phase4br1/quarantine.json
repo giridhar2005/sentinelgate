@@ -1,0 +1,112 @@
+{
+  "checked_components": 11382,
+  "checked_requests": 11759,
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "development_folds_sha256": "7b3b4e530b9b96a7d62669b4945dd1a4865a2af7806a009a230de8b2e1c60bb6",
+  "dropped_development_requests": 32,
+  "excluded_groups": {
+    "2018cdf52fe74909e4d9d92f87e6f4f598c2604196918c84934f47ad6479a903": [
+      "test"
+    ],
+    "28302975a328db2fc8efb361456a2b7ee930f1eaead469c41151391a14f863d8": [
+      "calibration"
+    ],
+    "2a7c8a2b3fc7a538019a6c47f486e4cd4c79a9108563b7ef9090406ba6cd45e1": [
+      "calibration"
+    ],
+    "2a988ed42227183d70611a53e685f5113b6aac59c1300b9c56a15c3a29491963": [
+      "calibration"
+    ],
+    "316d33c7092bf8cdda952adcd63ed136ee992720921368c556892e0c2c22b5d0": [
+      "calibration"
+    ],
+    "35f2392772b866ddc4dcf9470aa18114daa1b8124c84ff6e742f82879876d222": [
+      "calibration",
+      "test"
+    ],
+    "372eafc7a1ad04094778cb23be986ed691ad0510048ae9855e7e82b37d1100dc": [
+      "test"
+    ],
+    "3af7e80a309324723c95954955bdc4cc819e59a42ef90180a5ce80f8ffa9499a": [
+      "calibration",
+      "test"
+    ],
+    "4c1f963d8d42b33f77a3ec9f48e1dc42a1318bc0ee357616866ec7220e52b6ee": [
+      "calibration"
+    ],
+    "4e2ed4d799122f403fbd749dc5d83d6282e7d7fdc289935461035c1c34f72772": [
+      "calibration",
+      "test"
+    ],
+    "4f5b72f69d0e68d45021ff5f554c59adfda093917973b3c943bc8d84a2cfbc02": [
+      "calibration",
+      "test"
+    ],
+    "706b8c40b8c095566c7f77538edc422a8d8ac83bd5ac571fabb6e8101a3e84ee": [
+      "test"
+    ],
+    "73ed2cd20893639fcff76b98f4101c89b0805ee2bbe89185199f2efab8f57dc0": [
+      "test"
+    ],
+    "74acfc8cd7359bc4fe9c73c4964deb484812843beff749328a264bee96a1be9d": [
+      "test"
+    ],
+    "797d9f46b03f4943c371935e1b0e767bd71ef41dcff329b43dc0caaf2366dd1e": [
+      "calibration"
+    ],
+    "9509017ace736d320fc3d5fb17ddae23ed4c9e28e37fdbceab5252b1ecb7937f": [
+      "calibration"
+    ],
+    "978548f5617f9b38cae9b519d2f60cafad5777f5f026201adb79047eb7aa5b0c": [
+      "calibration",
+      "test"
+    ],
+    "9e1f452bb87d2d5e5c72d4031b96de0b9e7977b5f1880a17fee69415b1c353f8": [
+      "calibration",
+      "test"
+    ],
+    "b6ef644e3a7e642f55fb1d473eab0a3c93d0adc3f76727c87db9b625e569d60c": [
+      "calibration"
+    ],
+    "c418a5305e95ce1adbc67fa7cca53e032738bfa34967f57cf0de55d0cd271d6f": [
+      "test"
+    ],
+    "ce586dabc8bacbc7ee1410804e0b61179f7e5b87c821a0912ce8f35bcefaa2c4": [
+      "calibration"
+    ],
+    "cfcb0be0519929002fbdffac8007cb98d0f1c3ccf7723a5e204e87488b70c28a": [
+      "calibration",
+      "test"
+    ],
+    "d6b35bc51b8a95f656ea4b01db131d28a5b3836bcc8517623b934a8ba5732621": [
+      "calibration"
+    ],
+    "dd129f85349d93726d6d07e32ff5087c77d750071284049f232734ace056a0dd": [
+      "test"
+    ],
+    "dd3481898358b1a953ca019d5c3ac9c1781f32bdd90228a2b57fa199354f9257": [
+      "calibration",
+      "test"
+    ],
+    "e035cc324d2eca65496b173f3d7401cd4ba1940655f3659eec60effdda628ff0": [
+      "test"
+    ],
+    "e57539ca700dd57470c97c9dcf549c30033d5ddaa49271d1f28ddeb7478bb968": [
+      "calibration"
+    ],
+    "e90f99ba997696474ec8587d64a55dd35854ef72d2948b3e689d4cdbae11e828": [
+      "calibration",
+      "test"
+    ],
+    "eab763175af0e72949d88711a67dfdc432f698257673e6f2dc91320e4dcd2835": [
+      "calibration"
+    ],
+    "eedbd3c2b89a81d6e65222c9adfb169f5ec35cfa25905e732ab98de61108804e": [
+      "calibration"
+    ]
+  },
+  "historical_partitions_sha256": "a8eb9d8a2179f1fb3cd9150a966b69053f8c0c28d36103e21d7211436e346aa6",
+  "near_duplicate_jaccard": 0.7,
+  "schema_version": 1,
+  "source_manifest_sha256": "90d96b5dc0b584b638bda070ce0336ca3ec5523a9f9fef1d3383958464cc683c"
+}
