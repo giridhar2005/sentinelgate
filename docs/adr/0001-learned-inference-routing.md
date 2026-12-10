@@ -5,6 +5,9 @@ the [promotion gates](../research/LEARNED_ROUTING_RESULTS.md). The
 [integration design](../research/LEARNED_ROUTER_INTEGRATION.md) preserves
 deterministic routing.
 
+Phase 4D-R implements the separate signed-ridge candidate as an
+operator-opted-in observation only. [Serving contract and measurements](../research/OBSERVATION_SERVING.md)
+
 ## Decision
 
 Begin with a single representative workload and a fixed cheap/strong model

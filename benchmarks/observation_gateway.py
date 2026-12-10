@@ -22,6 +22,7 @@ import httpx
 import yaml
 
 from benchmarks.runtime_lab import config, percentiles, serve, trial, upstream_fixture
+from research.routing.research_io import publish_bytes
 from sentinelgate.main import create_app
 from sentinelgate.services.discovery import ProviderDiscovery
 from sentinelgate.services.observation_artifact import CANDIDATE_SHA256, load_artifact
@@ -126,7 +127,8 @@ async def measure(args) -> dict[str, Any]:
                 }
             path = lab / "config.yaml"
             path.write_text(yaml.safe_dump(settings))
-            app = create_app(str(path), str(lab / "bench.db"))
+            with patch.dict(os.environ, {"SENTINELGATE_CONFIG": str(path)}):
+                app = create_app(str(path), str(lab / "bench.db"))
             with patch.object(ProviderDiscovery, "discover", no_discovery):
                 async with (
                     serve(app) as gateway,
@@ -213,8 +215,7 @@ def main() -> None:
     data = gzip.compress(
         json.dumps(result, separators=(",", ":"), allow_nan=False).encode(), mtime=0
     )
-    with args.output.open("xb") as output:
-        output.write(data)
+    publish_bytes(args.output, data)
 
 
 if __name__ == "__main__":
