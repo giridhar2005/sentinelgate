@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from importlib.metadata import version
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Literal
 from urllib.parse import urlsplit
 from urllib.request import urlopen
@@ -19,6 +20,7 @@ from tokenizers import Tokenizer
 
 from research.routing.dataset import Example, Outcome, SourceManifest, file_sha256, stable_id
 from research.routing.partition import RANGES, Item, assign
+from research.routing.research_io import publish_bytes
 
 SOURCE = Path(__file__).with_name("source_manifest.json")
 SPLITS = (*(name for _, name in RANGES), "shift")
@@ -44,8 +46,7 @@ def fetch_sources(source: SourceManifest, raw: Path) -> None:
         if len(body) != asset.size or hashlib.sha256(body).hexdigest() != asset.sha256:
             raise ValueError(f"Download checksum or size mismatch for {asset.path}.")
         destination.parent.mkdir(parents=True, exist_ok=True)
-        with destination.open("xb") as stream:
-            stream.write(body)
+        publish_bytes(destination, body)
 
 
 def verify_sources(source: SourceManifest, raw: Path) -> None:
@@ -133,6 +134,19 @@ def read_outcome(
 
 
 def prepare(source_path: Path, raw: Path, output: Path) -> dict[str, Any]:
+    if output.exists():
+        raise FileExistsError("Use a new prepared dataset directory.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent, prefix=".routing-prepare-") as scratch:
+        staged = Path(scratch) / "dataset"
+        manifest = _prepare(source_path, raw, staged)
+        if output.exists():
+            raise FileExistsError("Prepared dataset destination appeared during the run.")
+        staged.rename(output)
+    return manifest
+
+
+def _prepare(source_path: Path, raw: Path, output: Path) -> dict[str, Any]:
     source = SourceManifest.model_validate_json(source_path.read_bytes())
     verify_sources(source, raw)
     questions: dict[str, Question] = {}

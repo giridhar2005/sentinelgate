@@ -1,0 +1,37 @@
+{
+  "calibrated_minus_always_strong_95pct": [
+    -0.024489921673432655,
+    -0.005733698791637566
+  ],
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "frozen_report_sha256": "54bf54b799f6f01cf921e8a1e90634b6bf74b735299c625c5a2502fe178a9e1c",
+  "historical_replay": {
+    "always_strong": {
+      "accepted": 1218,
+      "cost_ns_total": 1490419320,
+      "estimated_usd_per_1000": 0.8550885370051635,
+      "quality": 0.6987951807228916
+    },
+    "calibrated": {
+      "accepted": 1192,
+      "cost_ns_total": 1254807945,
+      "estimated_usd_per_1000": 0.7199127624784853,
+      "quality": 0.6838783706253586
+    },
+    "fixed_25": {
+      "accepted": 1213,
+      "cost_ns_total": 1191135845,
+      "estimated_usd_per_1000": 0.6833825846242112,
+      "quality": 0.6959265633964429
+    }
+  },
+  "original_artifacts_git_tree": "c7f623f83a62e6d103f38f5711872c3f109f9537",
+  "original_commit": "b2f8114df2a44481f3b1d3da19344f5964162ed7",
+  "original_manifests_git_tree": "64f1d532e7541f86eb8537e7273c0f60ac0c232a",
+  "plan_sha256": "fd2aa360d4a5403d1f9350ed22180b6187f264e3d9eaf77b0d4440980e960d71",
+  "policy_sha256": "114879dfde585a335e59bd0016d9b0e27f6024e1eb2d60e2fc8f95534a55f5ea",
+  "schema_version": 1,
+  "scope": "historical_immutable_replay_only",
+  "test_groups": 1706,
+  "test_rows": 1743
+}
