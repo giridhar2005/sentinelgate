@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 4B-R.2 is complete. The [representation study](docs/research/REPRESENTATION_LEARNING.md) retains engineered signed ridge as the research reference. The lexical-plus-structural gain missed the local latency gate. Dense features showed no reliable incremental benefit in the bounded matched subset. Learned routing remains offline. No R.3 work was started.
 - Phase 4B-R.1 is complete. The [signed-benefit replay](docs/research/SIGNED_BENEFIT.md) beat the fixed mixture at matched estimated cost in nested development evaluation and trailed the privileged subject prior. Learned routing remains offline pending fresh paired evidence. No R.2 work or serving changes were made.
 - Phase 4A-R is complete. The original failure remains immutable, and the [learnability report](docs/research/LEARNED_ROUTING_LEARNABILITY.md) supports a future controlled experiment on signed benefit. Promotion remains no-go. No new router was trained or activated in this checkpoint.
 - Phase 4A through 4D offline research is verified. The [frozen study](docs/research/LEARNED_ROUTING_RESULTS.md) missed its quality gates, so learned routing is a no-go for deployment. The [model card](docs/research/LEARNED_ROUTER_MODEL_CARD.md) and [research workflow](research/routing/README.md) link the artifacts and verification.
@@ -304,5 +305,30 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 
 - Started clean at `85194ad`. Reproduced the R.1 registration, OOF forecasts, parameters and results byte-for-byte with `python -m research.routing.benefit_experiment --dataset /tmp/sg-4ar-dev.SWhpNT --output /tmp/sg-4br2-baseline.3UfTmy`. The locked pre-change offline suite passed 438 tests, 2 model cases deselected, 88.87% coverage. The frozen ridge reference and representation registration are commit `49ec64d`. The hardening reference at `631b1b3` contains no routing research tree.
 - Implemented bounded shared text extraction, train-only TF-IDF, structural scaling, PCA, group-aware cosine features, dense/CSR signed ridge and matched-cost evaluation on exactly aligned nested folds. Ten focused scientific cases cover TF-IDF arithmetic, word/character normalization, feature dimensionality, sparse and dense ridge agreement, fold-local parity and neighborhood isolation, conditional information and cold/missing cache behavior.
-- Verified the pinned BGE weights and ran `python -m research.routing.representation_dense` on the predetermined 480-group subset. 489 inputs made 62 fresh immutable batches in 27.28 s. Warm replay was bitwise equal at 13.67 ms for the batch, and cold-path single-request p95 was 251.41 ms with the loaded encoder. Scratch feature cache is `/tmp/sg-4br2-dense.qUeT06/cache`. Prepared inputs remain at `/tmp/sg-4ar-dev.SWhpNT`. This step accessed no protected outcome files.
+- Verified the pinned BGE weights and ran `python -m research.routing.representation_dense` on the predetermined 480-group subset. 489 inputs made 62 fresh immutable batches in 27.28 s. Warm replay was bitwise equal at 13.67 ms for the batch, and uncached single-request p95 was 251.41 ms with the loaded encoder. Scratch feature cache is `/tmp/sg-4br2-dense.qUeT06/cache`. Prepared inputs remain at `/tmp/sg-4ar-dev.SWhpNT`. This step accessed no protected outcome files.
 - Next action: execute the locked full sparse study first, then the same-cohort dense ablations with the cached vectors. Preserve the earlier baseline and stop after 4B-R.2.
+
+## Phase 4B-R.2 checkpoint 2 — verified comparison and stop decision
+
+- Reference freeze `49ec64d`, feature implementation `93868fa`, and experiment evidence `423ff66`. [Results and teaching summary](docs/research/REPRESENTATION_LEARNING.md) and [checksummed artifacts](research/routing/artifacts/phase4br2/) include both cohorts, all registered operating points, exact scalar replay, measured compute and the provider-only nondominated points. E0 refits reproduce all 8,433 R.1 scores and probabilities exactly. Original Phase 4 artifacts, data manifests, runtime code and dependency locks compare unchanged against `85194ad`.
+- On 8,433 nested requests, lexical plus structural improved quality by +0.58 pp at matched estimated cost (paired descriptive CI +0.26 to +0.91). The symmetric feasible-envelope check found +0.56 pp (CI +0.23 to +0.88). Local p95 was 3.002 ms, above the registered 2 ms criterion. Word, character and extended structure did not establish gains. On the separate 489-request matched subset of the same development data, the hybrid did not establish incremental semantic signal or a symmetric quality advantage. The online encoder alone took 251–259 ms p95 across two 16-request profiles. Retain E0 for research. These are reused-cohort results and list-price estimates.
+- Executed the commands below with the locked SciPy overlay. Independently repeated each full experiment and resumed dense from two fold checkpoints. Registration, forecasts and result aggregates were byte-identical. Scalar replay verified 413,217 full and 30,807 dense budget-action probabilities. A warm BGE resume wrote zero batches and retained the exact raw vector SHA-256. Figures reproduced byte-for-byte.
+- `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 450 tests on locked 3.12.16, with 2 cases deselected, 88.87% coverage, and the existing Starlette warning. Ruff lint and formatting, mypy, lock and artifact checksums passed. No added dependency or serving integration.
+
+```bash
+p=/tmp/sg-3d-verified312/bin/python
+bundle=/tmp/sg-4br2-verified.bwrZdU
+export PYTHONPATH=/tmp/sg-4br1-scipy HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+export FASTEMBED_CACHE_PATH=/tmp/sentinelgate-audit.mRIX6M/model-online-cache
+cache=/tmp/sg-4br2-dense.qUeT06/cache
+for scope in full dense; do
+  "$p" -m research.routing.representation_experiment --dataset /tmp/sg-4ar-dev.SWhpNT --scope "$scope" --cache "$cache" --output "$bundle/$scope"
+  "$p" -m research.routing.representation_review --dataset /tmp/sg-4ar-dev.SWhpNT --evidence "$bundle/$scope" --output "$bundle/$scope/review.json"
+done
+"$p" -m research.routing.representation_dense --dataset /tmp/sg-4ar-dev.SWhpNT --cache "$cache" --profile "$bundle/embedding-resume-profile.json"
+"$p" -m research.routing.representation_tradeoffs --dataset /tmp/sg-4ar-dev.SWhpNT --evidence "$bundle/full" --output "$bundle/full/tradeoffs-final.json"
+"$p" -m research.routing.representation_tradeoffs --dataset /tmp/sg-4ar-dev.SWhpNT --evidence "$bundle/dense" --embedding-profile "$bundle/embedding-resume-profile.json" --output "$bundle/dense/tradeoffs-final.json"
+```
+
+- **Stop after Phase 4B-R.2.** No new independent paired holdout was acquired and no provider calls were made. The next authorized study should freeze E0 and an analytic mixture before obtaining fresh paired outcomes and check the preregistered quality and cost gates. A lexical challenger belongs in that comparison only after its local feature cost meets the same budget. See the [fresh evaluation specification](docs/research/REPRESENTATION_LEARNING.md#independent-evaluation-remains-blocked).
