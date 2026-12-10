@@ -6,7 +6,7 @@ import uuid
 from re import fullmatch
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt
 
@@ -240,9 +240,15 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
 
 
 @router.get("/evals/export")
-async def export_evals(request: Request, limit: Optional[int] = 100):
-    app_evals = request.app.state.evals
-    return JSONResponse(content={"dataset": app_evals.export_golden_dataset(limit=limit or 100)})
+def export_evals(
+    request: Request,
+    limit: int = Query(100, ge=1, le=1000),
+    after_id: int = Query(0, ge=0, le=2**63 - 1),
+    through_id: int | None = Query(None, ge=0, le=2**63 - 1),
+):
+    return JSONResponse(
+        content=request.app.state.evals.export_evaluations(limit, after_id, through_id)
+    )
 
 
 @router.post("/messages")

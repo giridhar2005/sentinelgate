@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-import logging
-import random
-import re
+import json
 import sqlite3
 import time
-from typing import Any, Dict, List, Optional
+from contextlib import closing
+from typing import Any, Dict, Optional
 
 import numpy as np
 
+from sentinelgate.services.evaluation import EvaluationProvenance, EvaluationResult
 from sentinelgate.services.telemetry_queue import AsyncTelemetryPipeline
 
-logger = logging.getLogger("sentinelgate.evals")
+_EVAL_CAPACITY = 100_000
 
 
 class EvalsManager:
@@ -78,71 +78,47 @@ class EvalsManager:
             principal_id=principal_id,
         )
 
-    def should_sample_shadow(self, cache_hit: bool) -> bool:
-        return False if cache_hit else random.random() < self.sample_rate
-
-    async def run_shadow_eval(
-        self,
-        router,
-        request_id: str,
-        original_model: str,
-        messages: List[Dict[str, Any]],
-        original_response_text: str,
-        fallback_model: str = "groq/llama-3.1-8b-instant",
-        judge_model: str = "gemini/gemini-1.5-flash",
-    ):
-        try:
-            prompt_str = "\n".join([f"{m.get('role')}: {m.get('content')}" for m in messages])
-            shadow_req = {"model": fallback_model, "messages": messages, "temperature": 0.0}
-            shadow_resp, _, _ = await router.execute_request(shadow_req, stream=False)
-            shadow_text = shadow_resp.get("choices", [{}])[0].get("message", {}).get("content", "")
-
-            judge_prompt = (
-                "You are an impartial judge evaluating LLM quality parity.\n"
-                f"User Request:\n{prompt_str}\n\nReference Response ({original_model}):\n{original_response_text}\n\n"
-                f"Candidate Response ({fallback_model}):\n{shadow_text}\n\n"
-                "Rate quality parity from 1 to 10 (10 = identical/superior, >=7 = acceptable parity, <7 = degradation).\n"
-                "Output strictly:\nScore: <1-10>\nReason: <1 concise sentence>"
-            )
-            judge_req = {
-                "model": judge_model,
-                "messages": [{"role": "user", "content": judge_prompt}],
-                "temperature": 0.0,
-            }
-            judge_resp, _, _ = await router.execute_request(judge_req, stream=False)
-            judge_output = judge_resp.get("choices", [{}])[0].get("message", {}).get("content", "")
-
-            score_match = re.search(r"Score:\s*(\d+)", judge_output)
-            score = max(1, min(10, int(score_match.group(1)))) if score_match else 7
-            is_win = 1 if score >= 7 else 0
-
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
-                conn.execute(
-                    """
-                    INSERT INTO shadow_evals (
-                        request_id, original_model, shadow_model, prompt, original_response,
-                        shadow_response, judge_score, judge_reasoning, is_win, timestamp
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        request_id,
-                        original_model,
-                        fallback_model,
-                        "",
-                        "",
-                        "",
-                        score,
-                        "",
-                        is_win,
-                        time.time(),
-                    ),
-                )
-        except Exception as e:
-            logger.error("Shadow evaluation failed (%s)", type(e).__name__)
+    def record_evaluation(self, provenance: EvaluationProvenance, result: EvaluationResult) -> int:
+        """Record one outcome for each sample and run. Replays must be idempotent."""
+        payload = provenance.model_dump_json()
+        values = (
+            provenance.run_id,
+            provenance.dataset,
+            provenance.dataset_version,
+            provenance.sample_id,
+            provenance.method,
+            result.outcome.value,
+            result.score,
+            result.reason,
+            payload,
+        )
+        with closing(sqlite3.connect(self.db_path, timeout=5.0)) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            seen = conn.execute(
+                """SELECT id, method, outcome, score, reason, provenance FROM evaluation_results
+                   WHERE run_id = ? AND dataset = ? AND dataset_version = ? AND sample_id = ?""",
+                values[:4],
+            ).fetchone()
+            if seen is not None:
+                if tuple(seen[1:]) != values[4:]:
+                    raise ValueError("Conflicting outcome for the same evaluation sample and run.")
+                return int(seen[0])
+            if (
+                conn.execute("SELECT COUNT(*) FROM evaluation_results").fetchone()[0]
+                >= _EVAL_CAPACITY
+            ):
+                raise OverflowError("Evaluation store is full.")
+            row = conn.execute(
+                """INSERT INTO evaluation_results
+                   (run_id, dataset, dataset_version, sample_id, method, outcome, score, reason,
+                    provenance, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+                (*values, time.time()),
+            ).fetchone()
+            return int(row[0])
 
     def get_metrics_summary(self) -> Dict[str, Any]:
         self.pipeline._flush_sync_drain()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn:
             conn.row_factory = sqlite3.Row
             agg = dict(
                 conn.execute("""
@@ -170,11 +146,21 @@ class EvalsManager:
             )
 
             shadow_agg = dict(
-                conn.execute(
-                    "SELECT COUNT(*) as total_evals, SUM(is_win) as total_wins, AVG(judge_score) as avg_score FROM shadow_evals"
-                ).fetchone()
-                or {}
+                conn.execute("""
+                SELECT COUNT(*) AS total_evals, COUNT(score) AS valid_evals,
+                       SUM(CASE WHEN method = 'judge_preference_v1' AND score >= 7 THEN 1 ELSE 0 END)
+                           AS total_wins,
+                       COUNT(CASE WHEN method = 'judge_preference_v1' THEN score END) AS valid_judgments,
+                       AVG(CASE WHEN method = 'judge_preference_v1' THEN score END) AS avg_score
+                FROM evaluation_results
+            """).fetchone()
             )
+            outcomes = [
+                dict(row)
+                for row in conn.execute("""
+                SELECT method, outcome, COUNT(*) AS count FROM evaluation_results GROUP BY method, outcome
+            """)
+            ]
 
             recent_requests = [
                 dict(r)
@@ -193,10 +179,10 @@ class EvalsManager:
             ]
 
             recent_shadows = [
-                dict(r)
-                for r in conn.execute(
-                    "SELECT request_id, original_model, shadow_model, judge_score, '' AS judge_reasoning, is_win, timestamp, '' AS prompt, '' AS original_response, '' AS shadow_response FROM shadow_evals ORDER BY id DESC LIMIT 10"
-                ).fetchall()
+                self._export_result(row)
+                for row in conn.execute(
+                    "SELECT * FROM evaluation_results ORDER BY id DESC LIMIT 10"
+                )
             ]
 
             guardrail_count = (
@@ -218,7 +204,8 @@ class EvalsManager:
 
         total_evals = shadow_agg.get("total_evals") or 0
         wins = shadow_agg.get("total_wins") or 0
-        win_rate = round((wins / total_evals * 100), 1) if total_evals > 0 else 0.0
+        valid_judgments = shadow_agg.get("valid_judgments") or 0
+        win_rate = round(wins / valid_judgments * 100, 1) if valid_judgments else None
 
         return {
             "total_requests": total_req,
@@ -237,35 +224,52 @@ class EvalsManager:
                 "total_evals": total_evals,
                 "total_wins": wins,
                 "win_rate": win_rate,
-                "avg_score": round(shadow_agg.get("avg_score") or 0.0, 2),
+                "avg_score": shadow_agg.get("avg_score"),
+                "valid_evals": shadow_agg.get("valid_evals", 0),
+                "valid_judgments": valid_judgments,
+                "outcomes": outcomes,
             },
             "recent_requests": recent_requests,
             "recent_shadow_evals": recent_shadows,
         }
 
-    def export_golden_dataset(self, limit: int = 100) -> List[Dict[str, Any]]:
-        self.pipeline._flush_sync_drain()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+    @staticmethod
+    def _export_result(row: sqlite3.Row) -> dict[str, Any]:
+        provenance = json.loads(row["provenance"])
+        return {
+            "id": row["id"],
+            "outcome": row["outcome"],
+            "reason_code": row["reason"],
+            "score": row["score"],
+            "parity_win": (
+                row["score"] >= 7
+                if row["method"] == "judge_preference_v1" and row["score"] is not None
+                else None
+            ),
+            "provenance": provenance,
+            "timestamp": row["timestamp"],
+        }
+
+    def export_evaluations(
+        self, limit: int = 100, after_id: int = 0, through_id: int | None = None
+    ) -> dict[str, Any]:
+        bound = max(1, min(1000, limit))
+        with closing(sqlite3.connect(self.db_path, timeout=5.0)) as conn, conn:
             conn.row_factory = sqlite3.Row
+            conn.execute("BEGIN")
+            latest = conn.execute("SELECT COALESCE(MAX(id), 0) FROM evaluation_results").fetchone()[
+                0
+            ]
+            watermark = latest if through_id is None else min(latest, through_id)
             rows = conn.execute(
-                """
-                SELECT original_model, shadow_model, '' AS prompt, '' AS original_response,
-                       '' AS shadow_response, judge_score, '' AS judge_reasoning, is_win, timestamp
-                FROM shadow_evals
-                ORDER BY judge_score DESC, id DESC LIMIT ?
-                """,
-                (limit,),
+                "SELECT * FROM evaluation_results WHERE id > ? AND id <= ? ORDER BY id LIMIT ?",
+                (after_id, watermark, bound + 1),
             ).fetchall()
-        return [
-            {
-                "input": r["prompt"],
-                "reference": r["original_response"],
-                "candidate": r["shadow_response"],
-                "score": r["judge_score"],
-                "reasoning": r["judge_reasoning"],
-                "parity_win": bool(r["is_win"]),
-                "models": {"primary": r["original_model"], "shadow": r["shadow_model"]},
-                "timestamp": r["timestamp"],
-            }
-            for r in rows
-        ]
+            legacy = conn.execute("SELECT COUNT(*) FROM shadow_evals").fetchone()[0]
+        return {
+            "schema_version": 1,
+            "dataset": [self._export_result(row) for row in rows[:bound]],
+            "through_id": watermark,
+            "next_after_id": rows[bound - 1]["id"] if len(rows) > bound else None,
+            "unverified_legacy_count": legacy,
+        }

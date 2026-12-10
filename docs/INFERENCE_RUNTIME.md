@@ -63,3 +63,28 @@ identifies the SHA-256-verified BGE ONNX revision, 384 dimensions, L2
 normalization, little-endian float32 and schema version. Invalid vectors or
 inference failure degrade cache reuse to exact matches. The embeddings endpoint
 returns an unavailable response when that contract cannot be satisfied.
+
+## Evaluation records
+
+Evaluation is an offline interface. An evaluation run supplies an opaque sample
+ID, versioned dataset and configuration, scorer and rubric versions, and
+resolved model names and revisions. Judge-based runs also identify the judge.
+Input and response text come from an authorized dataset and are held by the
+scorer. The result store accepts only versioned metadata and outcome codes.
+
+Exact match gives 1 for identical nonempty strings and 0 for a verified
+mismatch. Judge scores are ordinal preferences from 1 to 10, with 7 as a
+legacy reporting threshold. Judge output must be one normally terminated text
+completion containing either a JSON object with an integer score or an explicit
+abstention. Malformed or interrupted output is invalid. Execution faults,
+cancellation and deadline expiration are separate outcomes. Only a valid
+result has a score. Judge summaries use valid judgments as their denominator
+and report coverage separately. They measure judge preference. Statistical
+uncertainty and calibration require held-out data.
+
+The export lists every outcome by insertion ID, with a high-water mark and
+cursor for stable pagination. Repeating the same sample and run is idempotent
+and conflicting results are rejected. The store caps capacity at 100,000
+records and rejects further new records explicitly. Historical shadow rows
+remain available for migration review and are reported as unverified counts.
+They lack reliable provenance and do not supply training labels.

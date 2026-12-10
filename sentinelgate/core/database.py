@@ -120,6 +120,28 @@ def init_db(db_path: str = "sentinelgate.db"):
             );
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS evaluation_results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                dataset TEXT NOT NULL,
+                dataset_version TEXT NOT NULL,
+                sample_id TEXT NOT NULL,
+                method TEXT NOT NULL CHECK (method IN ('exact_match_v1', 'judge_preference_v1')),
+                outcome TEXT NOT NULL CHECK (outcome IN ('valid', 'invalid', 'failed', 'abstained', 'timed_out')),
+                score INTEGER,
+                reason TEXT NOT NULL,
+                provenance TEXT NOT NULL,
+                timestamp REAL NOT NULL,
+                UNIQUE (run_id, dataset, dataset_version, sample_id),
+                CHECK ((outcome = 'valid') = (score IS NOT NULL)),
+                CHECK (score IS NULL OR typeof(score) = 'integer' AND (
+                    method = 'exact_match_v1' AND score BETWEEN 0 AND 1
+                    OR method = 'judge_preference_v1' AND score BETWEEN 1 AND 10
+                ))
+            )
+        """)
+
         # 4. Daily Spend Circuit Breaker Table
         conn.execute("""
             CREATE TABLE IF NOT EXISTS daily_spend (

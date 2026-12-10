@@ -151,3 +151,11 @@
 - Compared `25f65d3` and `2fbf873` at `631b1b3`. Kept the parameter isolation and bounded, provenance-filtered scan patterns. The serving path uses process-local storage and a canonical full request identity. Its candidate scan excludes response bodies. No indexing dependencies were added.
 - Locked Python 3.12 offline suite passed 366 tests at 87.79% coverage with 2 deselected. Log at `/tmp/sg-3c-cache-verified.log`. Added public request identity, bypass, controlled embedding collision, concurrent cache operation, expiry, and bad vector regression coverage. Mypy and Ruff passed. The real paraphrase pair scored 0.89468, so the integration fixture uses an explicit 0.89 threshold. The serving default remains 0.92.
 - Next action: replace permissive shadow-evaluation output parsing and favorable-first exports with typed outcome and provenance records before lifecycle instrumentation.
+
+## Phase 3C checkpoint 2 — evaluation outcomes and provenance
+
+- Prior cache commit `9a9d409`. `FASTEMBED_CACHE_PATH=<verified cache> python -m pytest -q --model-integration -m model_integration` passed both pinned ONNX integration cases. The paraphrase now hits through the live gateway, while a changed entity misses.
+- Replaced the dormant raw provider shadow path with an offline scoring interface and typed evaluation results. Strict judge output validation rejects malformed, partial, ambiguous and out-of-range scores. Deterministic exact matching, timeout, cancellation, abstention and execution fault behavior have separate coverage.
+- SQLite records bounded metadata-only outcomes, requires dataset/model/config/rubric provenance, and detects conflicting reruns. `/v1/evals/export` pages every outcome chronologically. Legacy labels lack sound provenance and are counted separately.
+- `python -m pytest -q tests/test_evaluation_integrity.py tests/test_dashboard_evals.py tests/test_tenant_privacy.py` passed 26 tests in the locked Python 3.12 environment. Log at `/tmp/sg-3c-evals.log`. Ruff, mypy and diff check passed.
+- Next action: instrument bounded request, worker, stream, accounting and telemetry stages and review shutdown.

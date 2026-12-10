@@ -34,13 +34,9 @@ def test_golden_dataset_export(test_app):
 
     resp = client.get("/v1/evals/export?limit=10")
     assert resp.status_code == 200
-    dataset = resp.json()["dataset"]
-    assert len(dataset) >= 1
-    assert dataset[0]["score"] == 9
-    assert dataset[0]["parity_win"] is True
-    assert all(
-        dataset[0][field] == "" for field in ("input", "reference", "candidate", "reasoning")
-    )
+    assert resp.json()["dataset"] == []
+    assert resp.json()["unverified_legacy_count"] == 1
+    assert "Explain Python GIL" not in resp.text
 
 
 def test_cache_warming_endpoint(test_app):
