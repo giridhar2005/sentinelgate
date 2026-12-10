@@ -95,6 +95,10 @@ def pipeline_app():
 
     yield client, app_instance
 
+    client.close()
+    asyncio.run(app_instance.state.router.close())
+    asyncio.run(app_instance.state.workers.close())
+    app_instance.state.cache.close()
     if os.path.exists(db_path):
         try:
             os.remove(db_path)

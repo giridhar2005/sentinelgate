@@ -121,6 +121,11 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
 
     # Services
     gateway_router = ProviderRouter(config_path=cfg_file, config=config)
+    evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
+    budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
+    gateway_router.ledger = AttemptLedger(budget, config.budget.tenant_limits)
+    virtual_keys = VirtualKeyManager(db_path=active_db)
+    tiers = TierManager(db_path=active_db)
     workers = BoundedWorkers(config.runtime.worker_threads, config.runtime.worker_capacity)
     gateway_router.workers = workers
     cache = SemanticCache(
@@ -130,11 +135,6 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         exact_match_fallback=config.cache.exact_match_fallback,
         memory_only=True,
     )
-    evals = EvalsManager(db_path=active_db, sample_rate=config.evals.sample_rate)
-    budget = BudgetManager(db_path=active_db, daily_limit_usd=config.budget.daily_limit_usd)
-    gateway_router.ledger = AttemptLedger(budget, config.budget.tenant_limits)
-    virtual_keys = VirtualKeyManager(db_path=active_db)
-    tiers = TierManager(db_path=active_db)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):

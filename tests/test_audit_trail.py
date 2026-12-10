@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 
 from starlette.testclient import TestClient
 
@@ -65,7 +66,7 @@ def test_auth_failure_persists_audit_event(test_app):
     resp = unauth_client.get("/v1/models")
     assert resp.status_code == 401
 
-    with sqlite3.connect(evals.db_path) as conn:
+    with closing(sqlite3.connect(evals.db_path)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT * FROM audit_events WHERE event_type = 'auth.failure'"
@@ -83,7 +84,7 @@ def test_admin_success_persists_audit_event(test_app):
     )
     assert resp.status_code == 200
 
-    with sqlite3.connect(evals.db_path) as conn:
+    with closing(sqlite3.connect(evals.db_path)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT * FROM audit_events WHERE event_type = 'auth.success' AND subject = 'admin'"

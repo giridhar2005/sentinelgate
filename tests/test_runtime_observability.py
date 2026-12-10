@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+from contextlib import closing
 
 import httpx
 import pytest
@@ -88,5 +89,28 @@ async def test_startup_cancellation_closes_owned_resources(test_app, monkeypatch
     with pytest.raises(RuntimeError, match="closed"):
         with app.state.cache._connect():
             pass
-    with sqlite3.connect(app.state.db_path) as conn:
+    with closing(sqlite3.connect(app.state.db_path)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM provider_attempts").fetchone() == (0,)
+
+
+def test_cache_closes_connection_when_schema_creation_fails(monkeypatch):
+    from sentinelgate.services import cache
+
+    class CapturedConnection(sqlite3.Connection):
+        pass
+
+    connection = sqlite3.connect(":memory:", factory=CapturedConnection)
+
+    def reject_schema(conn):
+        assert conn is connection
+        raise sqlite3.OperationalError("fixture schema failure")
+
+    monkeypatch.setattr(cache, "init_cache_schema", reject_schema)
+    monkeypatch.setattr(cache.sqlite3, "connect", lambda *args, **kwargs: connection)
+    try:
+        with pytest.raises(sqlite3.OperationalError, match="fixture schema failure"):
+            cache.SemanticCache()
+        with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+            connection.execute("SELECT 1")
+    finally:
+        connection.close()

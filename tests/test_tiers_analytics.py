@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from contextlib import closing
 
 import httpx
 import pytest
@@ -119,7 +120,7 @@ def test_enforce_plan_rpm_blocked(tier_db):
     tm = TierManager(tier_db)
     tm.assign_tier("busykey", "FREE")  # FREE = 10 RPM
     minute = int(time.time() // 60)
-    with sqlite3.connect(tier_db) as conn:
+    with closing(sqlite3.connect(tier_db)) as conn, conn:
         conn.execute(
             "INSERT INTO key_rate_limits (key_hash, window_minute, request_count, token_count) VALUES (?,?,?,?)",
             ("busykey", minute, 10, 500),  # request_count == FREE rpm limit
@@ -135,7 +136,7 @@ def test_enforce_plan_tpm_blocked(tier_db):
     tm = TierManager(tier_db)
     tm.assign_tier("tokenkey", "FREE")  # FREE = 10,000 TPM
     minute = int(time.time() // 60)
-    with sqlite3.connect(tier_db) as conn:
+    with closing(sqlite3.connect(tier_db)) as conn, conn:
         conn.execute(
             "INSERT INTO key_rate_limits (key_hash, window_minute, request_count, token_count) VALUES (?,?,?,?)",
             ("tokenkey", minute, 1, 9_900),
@@ -173,7 +174,7 @@ def analytics_client(tier_db):
     minute = int(now // 60)
     today_key = time.strftime("%Y-%m-%d", time.gmtime(now))
 
-    with sqlite3.connect(tier_db) as conn:
+    with closing(sqlite3.connect(tier_db)) as conn, conn:
         conn.execute(
             """
             INSERT INTO virtual_keys (
@@ -421,7 +422,7 @@ def test_live_tier_enforcement_and_upgrade(test_app):
     # Token reconciliation check: 10 requests * 30 actual tokens == 300 tokens recorded
     db_path = app.state.virtual_keys.db_path
     minute = int(time.time() // 60)
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn, conn:
         tok_row = conn.execute(
             "SELECT request_count, token_count FROM key_rate_limits WHERE key_hash = ? AND window_minute = ?",
             (key_hash, minute),
@@ -442,7 +443,7 @@ def test_live_tier_enforcement_and_upgrade(test_app):
     assert r_after.headers.get("x-ratelimit-limit-requests") == str(TIERS["PRO"].rpm)
 
     # Verify tier.assigned audit event was recorded
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn, conn:
         audit_row = conn.execute(
             "SELECT event_type, outcome, detail FROM audit_events WHERE event_type = 'tier.assigned' ORDER BY id DESC LIMIT 1"
         ).fetchone()

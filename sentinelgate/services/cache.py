@@ -115,9 +115,14 @@ class SemanticCache:
         self._lock = threading.Lock()
         self._closed = False
         self._vector_space = BGE_CONTRACT.identity
-        self._memory = sqlite3.connect(":memory:", check_same_thread=False)
-        self._memory.execute("PRAGMA temp_store=MEMORY")
-        init_cache_schema(self._memory)
+        connection = sqlite3.connect(":memory:", check_same_thread=False)
+        try:
+            connection.execute("PRAGMA temp_store=MEMORY")
+            init_cache_schema(connection)
+        except BaseException:
+            connection.close()
+            raise
+        self._memory = connection
 
     @contextlib.contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:

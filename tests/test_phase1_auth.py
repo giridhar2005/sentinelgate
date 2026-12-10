@@ -4,6 +4,7 @@ import io
 import logging
 import os
 import sqlite3
+from contextlib import closing
 
 import httpx
 import pytest
@@ -190,7 +191,7 @@ def test_virtual_keys_hashed_at_rest(clean_client):
     _, app, valid_key = clean_client
     db_path = app.state.virtual_keys.db_path
 
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn, conn:
         cursor = conn.execute("SELECT * FROM virtual_keys")
         rows = cursor.fetchall()
         assert len(rows) > 0

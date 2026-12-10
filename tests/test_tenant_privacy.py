@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
+from contextlib import closing
 
 import httpx
 import pytest
@@ -95,7 +96,7 @@ def test_own_cache_reports_and_audit_exports(test_app, monkeypatch):
         == 2
     )
 
-    with sqlite3.connect(app.state.db_path) as conn:
+    with closing(sqlite3.connect(app.state.db_path)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM semantic_cache").fetchone() == (0,)
         assert set(conn.execute("SELECT DISTINCT principal_id FROM request_metrics")) == {
             (a["principal_id"],),
@@ -119,7 +120,7 @@ def test_audit_writer_discards_free_form_subject_and_detail(tmp_path):
     marker = "plain private audit input"
     payload = record_audit_event(path, "custom.event", subject=marker, detail=marker)
     assert payload["subject"] == payload["detail"] == ""
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT subject, detail FROM audit_events").fetchone() == ("", "")
 
 
@@ -127,7 +128,7 @@ def test_legacy_hashed_key_gets_stable_opaque_id(tmp_path):
     path = str(tmp_path / "legacy-key.db")
     bearer = "sg-live-synthetic-migration-key-only"
     digest = hash_virtual_key(bearer)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("""
             CREATE TABLE virtual_keys (
                 key_hash TEXT PRIMARY KEY, key_prefix TEXT, name TEXT, daily_budget_usd REAL,
@@ -154,14 +155,14 @@ def test_legacy_hashed_key_gets_stable_opaque_id(tmp_path):
 @pytest.mark.parametrize("table", ["virtual_keys", "key_rate_limits"])
 def test_unsupported_plaintext_schema_is_left_intact(tmp_path, table):
     path = str(tmp_path / "plaintext.db")
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute(f"CREATE TABLE {table} (key TEXT PRIMARY KEY)")
         conn.execute(f"INSERT INTO {table} VALUES (?)", ("synthetic-legacy-key",))
 
     with pytest.raises(ValueError, match="Unsupported plaintext"):
         init_db(path)
 
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute(f"SELECT key FROM {table}").fetchall() == [("synthetic-legacy-key",)]
         assert conn.execute("SELECT name FROM sqlite_schema WHERE type = 'table'").fetchall() == [
             (table,)
@@ -172,7 +173,7 @@ def test_privacy_migration_scrubs_legacy_content_and_preserves_counters(tmp_path
     path = str(tmp_path / "legacy.db")
     init_db(path)
     marker = "legacy sensitive input"
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("DELETE FROM schema_migrations WHERE name = 'phase2a_content_privacy'")
         conn.execute(
             """
@@ -215,7 +216,7 @@ def test_privacy_migration_scrubs_legacy_content_and_preserves_counters(tmp_path
     principal = "key_" + "a" * 32
     record_audit_event(path, "auth.success", detail="virtual_key", principal_id=principal)
     init_db(path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM semantic_cache").fetchone() == (0,)
         assert conn.execute(
             "SELECT principal_id, prompt_tokens, completion_tokens FROM request_metrics"

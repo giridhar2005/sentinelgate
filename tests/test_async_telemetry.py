@@ -3,6 +3,7 @@
 import asyncio
 import sqlite3
 import time
+from contextlib import closing
 
 import pytest
 
@@ -55,7 +56,7 @@ async def test_async_telemetry_batch_flusher(tmp_path):
     await pipeline.stop()
 
     # Verify SQLite WAL contains all records
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
         guard_count = conn.execute("SELECT COUNT(*) FROM guardrail_events").fetchone()[0]
 
@@ -88,7 +89,7 @@ async def test_async_telemetry_shutdown_drain(tmp_path):
     # Stop pipeline immediately: should drain everything cleanly
     await pipeline.stop()
 
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
 
     assert req_count == 50
@@ -119,7 +120,7 @@ def test_async_telemetry_sync_fallback(tmp_path):
         blocked=False,
     )
 
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
         guard_count = conn.execute("SELECT COUNT(*) FROM guardrail_events").fetchone()[0]
 
