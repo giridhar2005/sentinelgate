@@ -75,6 +75,27 @@ Phase 4C-R can begin with owner ratification and a label-blind intake
 manifest. Clean development results are insufficient to unseal
 a future cohort or substitute either frozen candidate.
 
+## Verified intake tooling
+
+The [reproduction commands](../../research/routing/README.md#phase-4c-r-label-blind-intake)
+rebuild the historical reference from its pinned release and screen an
+authorized custodian projection. The screen checks all five historical
+partitions and the separate few-shot pool, uses the original normalized
+question and 0.70 trigram linkage, and quarantines entire connected
+components. Counts are reported for lexical components. A component may
+enter multiple slice counts but contributes once to the overall count.
+Account separately for higher-level source or template dependence before
+treating these components as independent sampling units.
+
+The archived slice grid uses the normal approximation
+$\Phi(0.04\sqrt{n/v}-z_{1-0.05/6})$, with $v$ the development estimate of
+group influence variance for request-weighted quality. The health slice
+had $v=0$ over 507 development groups. The resulting 100% entry is a
+degenerate plug-in result. Independent health power remains undetermined
+until a variance assumption can be justified from admissible evidence.
+Retain the archival grid and its provisional minima. Apply the frozen
+90% planning target to the actual sampling design before unsealing.
+
 ## Check the sealed cohort manifest
 
 After the custodian completes the lineage and overlap screen, export a

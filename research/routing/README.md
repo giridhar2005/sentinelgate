@@ -526,3 +526,55 @@ atomic, idempotent for identical bytes and reject changed output in an
 existing directory. Both historical benchmark repetitions are preserved,
 since independently repeated timing distributions vary across hosts and
 schedulers.
+
+## Phase 4C-R label-blind intake
+
+The custodian can rebuild the historical reference from the two pinned
+Parquet files and the hash-locked DuckDB overlay described under Phase
+4A-R. The projection reads question stems, subject and source identity
+columns. It covers all 11,759 partition requests and 70 few-shot prompts.
+The reproducible SHA-256 is
+`350c475e7dccf1b648f9f1bd48147e9c614d64b743c1f4cc86dfca465f5f3519`.
+
+```bash
+PYTHONPATH="$scratch/audit-deps" uv run --locked --no-sync \
+  python -m research.routing.confirmation_history \
+  --upstream "$scratch/upstream" --output "$authorized_store/history-core.jsonl"
+```
+
+After ratification and authorization, the custodian prepares two UTF-8
+JSONL projections and registers their SHA-256 digests in a JSON manifest.
+Both projections use `request_id` (an opaque SHA-256 ID), `origin`
+(canonical lineage ID), `origin_row_id` (stable within that lineage),
+`subject` (frozen taxonomy), and `question` (stem). Preserve historical
+`origin_row_id` values as `category:parent_id` where that upstream
+convention applies. Use the same lineage ID and source row identity for
+aliases and derivatives. Cohort rows add `source_id`. Historical rows
+add `pool`, using the generator's values for the pinned corpus and
+`other-history` for any additional previously inspected prompt families.
+The custodian reconciles completeness against the historical inventory.
+
+The manifest fields are `schema_version` (1), `cohort_id`, `language`
+(`en`), `cohort_sha256`, `history_sha256`, `history_inventory_sha256`,
+`eligibility_and_taxonomy_sha256`, and `sources`. Each source declares
+`source_id`, `owner`, `revision`, `release_date` (ISO calendar date),
+`lineages`, `provenance_sha256`, and `rights_sha256`. Retain the records
+behind those digests in the authorized store. The custodian supplies the
+registered manifest checksum through a separate trusted channel.
+
+```bash
+uv run --locked --no-sync python -m research.routing.confirmation_intake \
+  --manifest "$authorized_store/manifest.json" \
+  --manifest-sha256 "$registered_intake_sha256" \
+  --cohort "$authorized_store/cohort-questions.jsonl" \
+  --history "$authorized_store/history-questions.jsonl" \
+  --output "$authorized_store/intake-report.json"
+```
+
+The screen rejects unknown columns, verifies the core historical
+projection and registered digests, and quarantines complete components
+that touch historical lineages or linkage. The private report includes
+opaque assignments, exclusions, group sizes and per-slice count checks.
+Publish only authorized aggregates. Source provenance, higher-level
+dependence, compatible model and scorer revisions, and cohort-specific
+power still require the checks in the [acquisition checklist](../../docs/research/PAIRED_DATA_ACQUISITION.md).
