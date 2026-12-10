@@ -553,6 +553,10 @@ aliases and derivatives. Cohort rows add `source_id`. Historical rows
 add `pool`, using the generator's values for the pinned corpus and
 `other-history` for any additional previously inspected prompt families.
 The custodian reconciles completeness against the historical inventory.
+Generate fresh request IDs with
+`confirmation_intake.cohort_request_id(origin, origin_row_id)`.
+Use the same opaque ID for the prompt projection, sealed intake
+manifest and paired outcome rows. Commit no private projections.
 
 The manifest fields are `schema_version` (1), `cohort_id`, `language`
 (`en`), `cohort_sha256`, `history_sha256`, `history_inventory_sha256`,

@@ -203,3 +203,21 @@ def test_sealed_runner_replays_synthetic_pairs(
     assert report["operational_counts"]["strong"]["scored"] == 5000
     with pytest.raises(ValueError, match="approved SHA-256"):
         run(receipt, "0" * 64, manifest_file, overlap, prompt, contract, outcomes)
+
+
+def test_overlap_components_cannot_be_split_or_partly_quarantined() -> None:
+    from test_routing_independent_intake import manifest
+
+    from research.routing.confirmation_eval import verify_overlap
+    from research.routing.independent_intake import Intake
+
+    data = manifest()
+    data["requests"].append({**data["requests"][0], "request_id": "row-b", "duplicate_group": "g2"})
+    intake = Intake.model_validate(data)
+    assignments = {key: {"group_id": "a" * 64, "exclusions": []} for key in ("row-a", "row-b")}
+    report = {"status": "label_blind_screen_only", "assignments": assignments}
+    with pytest.raises(ValueError, match="split across"):
+        verify_overlap(intake, json.dumps(report).encode())
+    assignments["row-b"]["exclusions"] = ["historical_lineage"]
+    with pytest.raises(ValueError, match="retains a quarantined component"):
+        verify_overlap(intake, json.dumps(report).encode())

@@ -328,9 +328,12 @@ def run(
     contract_path: Path,
     outcomes_path: Path,
 ) -> dict[str, object]:
-    release = Release.model_validate(
-        json.loads(confirmed_bytes(release_path, release_digest), object_pairs_hook=unique_object)
+    receipt = json.loads(
+        confirmed_bytes(release_path, release_digest), object_pairs_hook=unique_object
     )
+    if not isinstance(receipt, dict) or receipt.get("authorized_to_score") is not True:
+        raise ValueError("The trusted release must expressly authorize scoring.")
+    release = Release.model_validate(receipt)
     meta = evaluate(manifest_path)
     if meta["status"] != "metadata_checks_passed":
         raise ValueError("The frozen intake checks block this cohort.")

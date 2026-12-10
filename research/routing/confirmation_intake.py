@@ -76,6 +76,13 @@ class CohortRow(PromptIdentity):
     source_id: Key
 
 
+def cohort_request_id(origin: str, origin_row_id: str) -> str:
+    identity = json.dumps(
+        ["sentinelgate/phase4cr/v1", "en", origin, origin_row_id], separators=(",", ":")
+    )
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
 class HistoricalRow(PromptIdentity):
     pool: Literal["mmlu-prox-partitions", "mmlu-prox-few-shot", "other-history"]
 
@@ -236,6 +243,8 @@ def preflight(
     )
     verify_core_history_bytes(history)
     cohort = read_projection(cohort_path, CohortRow, manifest.cohort_sha256)
+    if any(row.request_id != cohort_request_id(row.origin, row.origin_row_id) for row in cohort):
+        raise ValueError("Cohort projection contains a noncanonical request identity.")
     return {
         "schema_version": 1,
         "cohort_id": manifest.cohort_id,

@@ -11,6 +11,7 @@ from research.routing.confirmation_intake import (
     HistoricalRow,
     Manifest,
     Source,
+    cohort_request_id,
     preflight,
     read_projection,
     screen,
@@ -132,6 +133,12 @@ def test_requires_source_membership_and_distinct_ids() -> None:
         screen(manifest("independent"), [mismatch], baseline, {})
     with pytest.raises(ValueError, match="Duplicate request ID"):
         screen(manifest("independent"), [existing, existing], baseline, {})
+
+
+def test_request_identity_is_stable_and_uses_unambiguous_lineage_components() -> None:
+    digest = sha256(b'["sentinelgate/phase4cr/v1","en","fixture","row1"]').hexdigest()
+    assert cohort_request_id("fixture", "row1") == digest
+    assert cohort_request_id("a", "b.c") != cohort_request_id("a.b", "c")
 
 
 def test_history_requires_every_frozen_partition_identity_and_few_shot_count() -> None:

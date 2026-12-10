@@ -89,6 +89,9 @@ separate Gaussian simulation reports Wilson intervals for Monte Carlo
 error. Simulation uncertainty does not cover uncertain modeling or
 transport assumptions.
 
+The checked-in scenario report contains planning assumptions and
+simulations only. [Planning artifact and checksum](../../research/routing/artifacts/phase4cr/)
+
 ```bash
 uv run --locked --no-sync python -m research.routing.confirmation_power --output planning-example.json
 uv run --locked --no-sync python -m research.routing.confirmation_power \
