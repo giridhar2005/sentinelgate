@@ -1,0 +1,233 @@
+{
+  "feature_batch_seconds": 53.06075145897921,
+  "feature_latency": {
+    "combined": {
+      "p50_ms": 71.864188,
+      "p95_ms": 200.8101643,
+      "samples": 24
+    },
+    "embedding": {
+      "p50_ms": 71.878458,
+      "p95_ms": 206.746367,
+      "samples": 24
+    },
+    "engineered": {
+      "p50_ms": 0.063167,
+      "p95_ms": 0.18706239999999996,
+      "samples": 24
+    }
+  },
+  "fitting_seconds": 0.14660941599868238,
+  "host": "macOS-27.2-arm64-arm-64bit",
+  "mixture_cheap_share": 0.25,
+  "paired_validation_rows": 163,
+  "predictors": {
+    "combined": {
+      "Qwen/Qwen3.5-27B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 2.3990757228442883
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 1.1699219102264102
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.67432478374716
+          }
+        ],
+        "training_positive_rate": 0.6970873786407767,
+        "training_rows": 515,
+        "validation_brier": 0.22372305124670627,
+        "validation_log_loss": 0.67432478374716,
+        "validation_rows": 163
+      },
+      "Qwen/Qwen3.5-9B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 3.0719767848115365
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 1.4502004314330552
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.7322079240409678
+          }
+        ],
+        "training_positive_rate": 0.6873786407766991,
+        "training_rows": 515,
+        "validation_brier": 0.25100791466219546,
+        "validation_log_loss": 0.7322079240409678,
+        "validation_rows": 163
+      }
+    },
+    "embedding": {
+      "Qwen/Qwen3.5-27B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 2.359526155301413
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 1.1469353174577825
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.6650207582644587
+          }
+        ],
+        "training_positive_rate": 0.6970873786407767,
+        "training_rows": 515,
+        "validation_brier": 0.22557408643301444,
+        "validation_log_loss": 0.6650207582644587,
+        "validation_rows": 163
+      },
+      "Qwen/Qwen3.5-9B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 3.041669624581251
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 1.4137473642899407
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.7163500976773746
+          }
+        ],
+        "training_positive_rate": 0.6873786407766991,
+        "training_rows": 515,
+        "validation_brier": 0.24849140107882725,
+        "validation_log_loss": 0.7163500976773746,
+        "validation_rows": 163
+      }
+    },
+    "engineered": {
+      "Qwen/Qwen3.5-27B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 0.5987523839813188
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 0.5913372221458527
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.5896176697514967
+          }
+        ],
+        "training_positive_rate": 0.6970873786407767,
+        "training_rows": 515,
+        "validation_brier": 0.19833265729002086,
+        "validation_log_loss": 0.5896176697514967,
+        "validation_rows": 163
+      },
+      "Qwen/Qwen3.5-9B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 0.6461162255117724
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 0.6299645211312926
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.6143692073132491
+          }
+        ],
+        "training_positive_rate": 0.6873786407766991,
+        "training_rows": 515,
+        "validation_brier": 0.21105198714942627,
+        "validation_log_loss": 0.6143692073132491,
+        "validation_rows": 163
+      }
+    }
+  },
+  "process_peak_rss_bytes": 1999454208,
+  "scope": "development_only",
+  "seed": 8624170,
+  "validation_baselines": {
+    "always_cheap": {
+      "abstention_rate": 0.0,
+      "accepted": 112,
+      "estimated_cost_usd_per_accepted": 0.00019430138392857144,
+      "estimated_cost_usd_per_request": 0.00013350769938650308,
+      "model_shares": {
+        "Qwen/Qwen3.5-9B": 1.0
+      },
+      "quality": 0.6871165644171779,
+      "requests": 163
+    },
+    "always_strong": {
+      "abstention_rate": 0.0,
+      "accepted": 115,
+      "estimated_cost_usd_per_accepted": 0.0012054798260869564,
+      "estimated_cost_usd_per_request": 0.0008504919018404907,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 1.0
+      },
+      "quality": 0.7055214723926381,
+      "requests": 163
+    },
+    "heuristic": {
+      "abstention_rate": 0.0,
+      "accepted": 112,
+      "estimated_cost_usd_per_accepted": 0.00019430138392857144,
+      "estimated_cost_usd_per_request": 0.00013350769938650308,
+      "model_shares": {
+        "Qwen/Qwen3.5-9B": 1.0
+      },
+      "quality": 0.6871165644171779,
+      "requests": 163
+    },
+    "mixture": {
+      "abstention_rate": 0.0,
+      "accepted": 116,
+      "estimated_cost_usd_per_accepted": 0.0008639537068965517,
+      "estimated_cost_usd_per_request": 0.0006148382208588958,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.6687116564417178,
+        "Qwen/Qwen3.5-9B": 0.3312883435582822
+      },
+      "quality": 0.7116564417177914,
+      "requests": 163
+    },
+    "oracle": {
+      "abstention_rate": 0.0,
+      "accepted": 130,
+      "estimated_cost_usd_per_accepted": 0.00023955253846153846,
+      "estimated_cost_usd_per_request": 0.0001910541717791411,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.11042944785276074,
+        "Qwen/Qwen3.5-9B": 0.8895705521472392
+      },
+      "quality": 0.7975460122699386,
+      "requests": 163
+    },
+    "random": {
+      "abstention_rate": 0.0,
+      "accepted": 117,
+      "estimated_cost_usd_per_accepted": 0.0005491778205128205,
+      "estimated_cost_usd_per_request": 0.0003941951226993865,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.3987730061349693,
+        "Qwen/Qwen3.5-9B": 0.6012269938650306
+      },
+      "quality": 0.7177914110429447,
+      "requests": 163
+    }
+  },
+  "validation_rows": 163
+}

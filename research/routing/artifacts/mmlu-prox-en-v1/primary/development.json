@@ -1,0 +1,136 @@
+{
+  "feature_batch_seconds": 1.1613527500012424,
+  "feature_latency": {
+    "engineered": {
+      "p50_ms": 0.0891245,
+      "p95_ms": 0.3996561999999995,
+      "samples": 24
+    }
+  },
+  "fitting_seconds": 0.04745158299920149,
+  "host": "macOS-27.2-arm64-arm-64bit",
+  "mixture_cheap_share": 0.25,
+  "paired_validation_rows": 1787,
+  "predictors": {
+    "engineered": {
+      "Qwen/Qwen3.5-27B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 0.5960941813936911
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 0.5963546853396744
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.596977660800262
+          }
+        ],
+        "training_positive_rate": 0.7014076070679844,
+        "training_rows": 6678,
+        "validation_brier": 0.20366740177768136,
+        "validation_log_loss": 0.5960941813936911,
+        "validation_rows": 1787
+      },
+      "Qwen/Qwen3.5-9B": {
+        "grid": [
+          {
+            "l2": 0.001,
+            "validation_log_loss": 0.6491772262412989
+          },
+          {
+            "l2": 0.01,
+            "validation_log_loss": 0.6482717892004325
+          },
+          {
+            "l2": 0.1,
+            "validation_log_loss": 0.6446592635637971
+          }
+        ],
+        "training_positive_rate": 0.654387541179994,
+        "training_rows": 6678,
+        "validation_brier": 0.22627583683969063,
+        "validation_log_loss": 0.6446592635637971,
+        "validation_rows": 1787
+      }
+    }
+  },
+  "process_peak_rss_bytes": 122421248,
+  "scope": "development_only",
+  "seed": 8624170,
+  "validation_baselines": {
+    "always_cheap": {
+      "abstention_rate": 0.0,
+      "accepted": 1149,
+      "estimated_cost_usd_per_accepted": 0.0002070969408181027,
+      "estimated_cost_usd_per_request": 0.0001331585814213766,
+      "model_shares": {
+        "Qwen/Qwen3.5-9B": 1.0
+      },
+      "quality": 0.6429770565193061,
+      "requests": 1787
+    },
+    "always_strong": {
+      "abstention_rate": 0.0,
+      "accepted": 1244,
+      "estimated_cost_usd_per_accepted": 0.0012398313183279743,
+      "estimated_cost_usd_per_request": 0.0008630946614437605,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 1.0
+      },
+      "quality": 0.6961387800783436,
+      "requests": 1787
+    },
+    "heuristic": {
+      "abstention_rate": 0.0,
+      "accepted": 1153,
+      "estimated_cost_usd_per_accepted": 0.0002104046704249783,
+      "estimated_cost_usd_per_request": 0.00013575634303301622,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.005595970900951315,
+        "Qwen/Qwen3.5-9B": 0.9944040290990487
+      },
+      "quality": 0.6452154448796866,
+      "requests": 1787
+    },
+    "mixture": {
+      "abstention_rate": 0.0,
+      "accepted": 1236,
+      "estimated_cost_usd_per_accepted": 0.0009767395105177994,
+      "estimated_cost_usd_per_request": 0.0006755736066032457,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.7459429210968103,
+        "Qwen/Qwen3.5-9B": 0.2540570789031897
+      },
+      "quality": 0.6916620033575825,
+      "requests": 1787
+    },
+    "oracle": {
+      "abstention_rate": 0.0,
+      "accepted": 1393,
+      "estimated_cost_usd_per_accepted": 0.00029481029073941134,
+      "estimated_cost_usd_per_request": 0.00022981014829322888,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.1365416899832121,
+        "Qwen/Qwen3.5-9B": 0.863458310016788
+      },
+      "quality": 0.7795187465025182,
+      "requests": 1787
+    },
+    "random": {
+      "abstention_rate": 0.0,
+      "accepted": 1197,
+      "estimated_cost_usd_per_accepted": 0.0007247521386800334,
+      "estimated_cost_usd_per_request": 0.00048546631785114714,
+      "model_shares": {
+        "Qwen/Qwen3.5-27B": 0.4868494683827644,
+        "Qwen/Qwen3.5-9B": 0.5131505316172356
+      },
+      "quality": 0.6698377168438724,
+      "requests": 1787
+    }
+  },
+  "validation_rows": 1787
+}

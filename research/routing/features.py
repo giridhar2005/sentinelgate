@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Literal
 
@@ -89,20 +90,42 @@ def feature_width(mode: Mode) -> int:
     )
 
 
-def embedding_matrix(prompts: list[RoutingPrompt], *, batch_size: int = 32) -> np.ndarray:
+def embedding_matrix(
+    prompts: list[RoutingPrompt], *, batch_size: int = 32, workers: int = 1
+) -> np.ndarray:
+    if batch_size < 1 or not 1 <= workers <= 4:
+        raise ValueError("Embedding needs a positive batch size and one to four offline workers.")
     embedder = get_shared_text_embedding()
-    vectors = [
-        normalized_vector(raw)
-        for raw in embedder.embed(
-            [prompt.text for prompt in prompts], parallel=None, batch_size=batch_size
-        )
-    ]
-    if len(vectors) != len(prompts):
-        raise ValueError("Embedding inference did not return one vector per request.")
-    return np.asarray(vectors, dtype=np.float64)
+    texts = [prompt.text for prompt in prompts]
+    # Similar lengths share a batch to limit ONNX padding. Restore original row order.
+    indices = sorted(range(len(texts)), key=lambda index: len(texts[index]))
+    chunks = [indices[i : i + batch_size] for i in range(0, len(indices), batch_size)]
+    output = np.empty((len(prompts), BGE_CONTRACT.dimensions), dtype=np.float64)
+
+    def encode(chunk: list[int]) -> tuple[list[int], list[np.ndarray]]:
+        vectors = [
+            normalized_vector(raw)
+            for raw in embedder.embed(
+                [texts[index] for index in chunk], parallel=None, batch_size=batch_size
+            )
+        ]
+        if len(vectors) != len(chunk):
+            raise ValueError("Embedding inference did not return one vector per request.")
+        return chunk, vectors
+
+    if workers == 1:
+        for chunk, vectors in map(encode, chunks):
+            output[chunk] = vectors
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for chunk, vectors in pool.map(encode, chunks):
+                output[chunk] = vectors
+    return output
 
 
-def matrices(prompts: list[RoutingPrompt], modes: tuple[Mode, ...]) -> dict[Mode, np.ndarray]:
+def matrices(
+    prompts: list[RoutingPrompt], modes: tuple[Mode, ...], *, embedding_workers: int = 1
+) -> dict[Mode, np.ndarray]:
     if not prompts:
         raise ValueError("No prompts to featurize.")
     basic = (
@@ -110,7 +133,11 @@ def matrices(prompts: list[RoutingPrompt], modes: tuple[Mode, ...]) -> dict[Mode
         if any(m != "embedding" for m in modes)
         else None
     )
-    embeddings = embedding_matrix(prompts) if any(m != "engineered" for m in modes) else None
+    embeddings = (
+        embedding_matrix(prompts, workers=embedding_workers)
+        if any(m != "engineered" for m in modes)
+        else None
+    )
     result: dict[Mode, np.ndarray] = {}
     for mode in modes:
         if mode == "engineered":

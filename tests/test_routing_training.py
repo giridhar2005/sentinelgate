@@ -79,3 +79,34 @@ def test_baselines_respect_replay_costs_and_missing_outcomes():
     assert replay(rows, ["cheap", None])["quality"] == 0
     with pytest.raises(ValueError, match="Unobserved"):
         replay(items, ["cheap"] * 3)
+
+
+def test_pilot_selects_whole_groups_before_reading_labels():
+    from research.routing.train import choose_groups
+
+    first = fixture_example("a")
+    related = fixture_example("b").model_copy(update={"group_id": first.group_id})
+    rows = [first, related, fixture_example("c"), fixture_example("d")]
+    selected = choose_groups(rows, 2, 7)
+    assert len({row.group_id for row in selected}) == 2
+    assert (first in selected) == (related in selected)
+    assert {row.request_id for row in selected} == {
+        row.request_id for row in choose_groups(rows[::-1], 2, 7)
+    }
+
+
+def test_parallel_embedding_preserves_request_order(monkeypatch):
+    from research.routing import features
+
+    class Embedder:
+        def embed(self, prompts, **kwargs):
+            for prompt in prompts:
+                vector = np.zeros(384, dtype=np.float32)
+                vector[len(prompt) % 384] = 1
+                yield vector
+
+    monkeypatch.setattr(features, "get_shared_text_embedding", Embedder)
+    prompts = [RoutingPrompt("Q" * size, ("A", "B")) for size in (19, 3, 12, 10, 8)]
+    vectors = features.embedding_matrix(prompts, workers=2, batch_size=2)
+    assert list(vectors.argmax(axis=1)) == [len(prompt.text) for prompt in prompts]
+    np.testing.assert_array_equal(vectors, features.embedding_matrix(prompts, batch_size=1))

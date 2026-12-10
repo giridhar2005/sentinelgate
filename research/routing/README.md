@@ -80,9 +80,40 @@ export HF_HUB_OFFLINE=1
 export FASTEMBED_CACHE_PATH=/path/to/verified-bge-cache
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
 uv run --locked --no-sync python -m research.routing.train \
-  --dataset "$scratch/prepared" --output "$scratch/development"
+  --features engineered --dataset "$scratch/prepared" --output "$scratch/development"
+uv run --locked --no-sync python -m research.routing.train \
+  --dataset "$scratch/prepared" --output "$scratch/feature-pilot" \
+  --train-groups 512 --validation-groups 160 --embedding-workers 4
 ```
 
-Pass `--features engineered` for the weight-free development variant. The
-JSON outputs contain numerical coefficients and validation results. They
-are research artifacts and the production router does not load them.
+The primary model uses the full development partitions and needs no
+embedding weights. The feature pilot uses the same label-blind set of
+groups for all three views. It sorts prompts by length within each split
+to reduce embedding padding, restores request order, and uses four
+offline workers. Use pilot-to-pilot metrics for feature comparisons.
+The JSON outputs contain coefficients and validation results. The
+production router does not load them.
+
+### Development outcomes
+
+The full engineered fit used 6,678 train and 1,787 validation requests per
+candidate. On the matched feature pilot, every view used the same 515
+training and 163 validation requests. Values below are validation log
+loss, with lower values indicating better probability predictions.
+
+| Study and feature view | Qwen3.5-9B | Qwen3.5-27B |
+| --- | ---: | ---: |
+| Full engineered | 0.6447 | 0.5961 |
+| Pilot engineered | 0.6144 | 0.5896 |
+| Pilot embedding | 0.7164 | 0.6650 |
+| Pilot combined | 0.7322 | 0.6743 |
+
+The controlled pilot favored engineered features for both candidates.
+In the 24-request pilot feature timing probes, embedding and combined
+features had p95 above 200 ms, compared with 0.19 ms for engineered
+features. The full engineered model proceeds to calibration and
+held-out evaluation. These numbers are local development diagnostics.
+The full-data embedding extraction was stopped to bound compute.
+
+[Full development artifacts](artifacts/mmlu-prox-en-v1/primary/) ·
+[Feature pilot artifacts](artifacts/mmlu-prox-en-v1/feature-pilot/)

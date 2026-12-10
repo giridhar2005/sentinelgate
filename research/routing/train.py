@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import platform
 import resource
@@ -80,7 +81,30 @@ def measure_features(
     return result
 
 
-def train(dataset: Path, output: Path, modes: tuple[Mode, ...]) -> dict[str, Any]:
+def choose_groups(rows: list[Example], limit: int | None, seed: int) -> list[Example]:
+    if limit is None:
+        return rows
+    if limit < 1:
+        raise ValueError("Development group limit must be positive.")
+    groups = sorted(
+        {row.group_id for row in rows},
+        key=lambda group: hashlib.sha256(
+            f"development-feature-pilot-v1:{seed}:{group}".encode()
+        ).digest(),
+    )
+    selected = set(groups[:limit])
+    return [row for row in rows if row.group_id in selected]
+
+
+def train(
+    dataset: Path,
+    output: Path,
+    modes: tuple[Mode, ...],
+    *,
+    train_groups: int | None = None,
+    validation_groups: int | None = None,
+    embedding_workers: int = 1,
+) -> dict[str, Any]:
     if output.exists():
         raise FileExistsError("Use a new training output directory.")
     manifest = validate_prepared(dataset)
@@ -89,10 +113,12 @@ def train(dataset: Path, output: Path, modes: tuple[Mode, ...]) -> dict[str, Any
     if {row.group_id for row in train_rows} & {row.group_id for row in validation_rows}:
         raise ValueError("Training and validation groups overlap.")
 
+    train_rows = choose_groups(train_rows, train_groups, source.partition.seed)
+    validation_rows = choose_groups(validation_rows, validation_groups, source.partition.seed)
     train_prompts, validation_prompts = map(read_prompts, (train_rows, validation_rows))
     started = time.perf_counter()
-    x_train = matrices(train_prompts, modes)
-    x_valid = matrices(validation_prompts, modes)
+    x_train = matrices(train_prompts, modes, embedding_workers=embedding_workers)
+    x_valid = matrices(validation_prompts, modes, embedding_workers=embedding_workers)
     feature_wall = time.perf_counter() - started
 
     models: dict[str, Any] = {}
@@ -159,6 +185,9 @@ def train(dataset: Path, output: Path, modes: tuple[Mode, ...]) -> dict[str, Any
             "regularization_grid": REGULARIZATION,
             "selection": "validation_log_loss",
             "solver": "damped_newton_l2_v1",
+            "train_group_limit": train_groups,
+            "validation_group_limit": validation_groups,
+            "embedding_workers": embedding_workers,
         },
         "models": models,
     }
@@ -189,8 +218,18 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--features", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--train-groups", type=int)
+    parser.add_argument("--validation-groups", type=int)
+    parser.add_argument("--embedding-workers", type=int, choices=range(1, 5), default=1)
     args = parser.parse_args()
-    report = train(args.dataset, args.output, tuple(dict.fromkeys(args.features)))
+    report = train(
+        args.dataset,
+        args.output,
+        tuple(dict.fromkeys(args.features)),
+        train_groups=args.train_groups,
+        validation_groups=args.validation_groups,
+        embedding_workers=args.embedding_workers,
+    )
     print(
         json.dumps(
             {"training_scope": report["scope"], "validation_rows": report["validation_rows"]}
