@@ -3,7 +3,8 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
-- Phase 4B-R.2 is complete. The [representation study](docs/research/REPRESENTATION_LEARNING.md) retains engineered signed ridge as the research reference. The lexical-plus-structural gain missed the local latency gate. Dense features showed no reliable incremental benefit in the bounded matched subset. Learned routing remains offline. No R.3 work was started.
+- Phase 4B-R.3 is registered. The [nonlinear protocol](docs/research/NONLINEAR_BENEFIT.md) freezes candidate and evaluation budgets before fitting. Next action is offline implementation and verification.
+- Phase 4B-R.2 is complete. The [representation study](docs/research/REPRESENTATION_LEARNING.md) retains engineered signed ridge as the research reference. The lexical-plus-structural gain missed the local latency gate. Dense features showed no reliable incremental benefit in the bounded matched subset. Learned routing remains offline.
 - Phase 4B-R.1 is complete. The [signed-benefit replay](docs/research/SIGNED_BENEFIT.md) beat the fixed mixture at matched estimated cost in nested development evaluation and trailed the privileged subject prior. Learned routing remains offline pending fresh paired evidence. No R.2 work or serving changes were made.
 - Phase 4A-R is complete. The original failure remains immutable, and the [learnability report](docs/research/LEARNED_ROUTING_LEARNABILITY.md) supports a future controlled experiment on signed benefit. Promotion remains no-go. No new router was trained or activated in this checkpoint.
 - Phase 4A through 4D offline research is verified. The [frozen study](docs/research/LEARNED_ROUTING_RESULTS.md) missed its quality gates, so learned routing is a no-go for deployment. The [model card](docs/research/LEARNED_ROUTER_MODEL_CARD.md) and [research workflow](research/routing/README.md) link the artifacts and verification.
@@ -332,3 +333,10 @@ done
 ```
 
 - **Stop after Phase 4B-R.2.** No new independent paired holdout was acquired and no provider calls were made. The next authorized study should freeze E0 and an analytic mixture before obtaining fresh paired outcomes and check the preregistered quality and cost gates. A lexical challenger belongs in that comparison only after its local feature cost meets the same budget. See the [fresh evaluation specification](docs/research/REPRESENTATION_LEARNING.md#independent-evaluation-remains-blocked).
+
+
+## Phase 4B-R.3 checkpoint 1 — registration
+
+- Recovered clean `630dc59` on `v2/foundation-audit`. No surviving R.3 changes, experiment process or scratch artifacts were found. Verified SHA-256 manifests for Phase 4A-R and 4B-R.1/R.2 and the main lock with `uv lock --check --offline`. R.2 evidence reconciles the 11,759 source pairs, 8,433 analysis requests, 70.31% E0 quality, $0.6769 per 1,000, +1.39 pp versus matched mixture, +0.58 pp lexical/structural gain with 3.002 ms p95, and 251–259 ms BGE p95. The 2 ms gate remains in force.
+- `git ls-tree -r --name-only 631b1b3 research` found no research source to reuse from the hardening reference. Preserve verified runtime, accounting and security work on this branch. The only new dependencies are in the pinned research overlay.
+- Registered seven candidate families, bounds, objective derivations, fold and selection rules, and computational screen before training. Next action is to implement the experiment and run scientific checks against the registered plan.
