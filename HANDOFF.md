@@ -362,3 +362,9 @@ done
 - Started at clean `8b4aeaf` on `v2/foundation-audit`. Verified the historical R.1 through R.3 artifact manifests. The hardening reference `631b1b3` has no routing research source. Preserve its already incorporated runtime work.
 - Registered constrained policy estimation, paired feasibility, price and online replay, hard-cap counterfactual and local profiling in [the protocol](docs/research/CONSTRAINED_ROUTING.md). Froze the [fresh paired evaluation specification](docs/research/FRESH_PAIRED_EVALUATION.md) before R.4 fitting. No qualifying independent paired cohort is available.
 - Next action: implement and freeze the full-development candidate and independently check fractional, dual and strict-budget invariants before exploratory replay.
+
+## Phase 4B-R.4 checkpoint 2 — candidate freeze and implementation
+
+- Froze the single full-development candidate and 75%-strong analytic mixture at `930b79a`, before the R.4 outer comparisons. Added bounded fractional and integer allocation, an independent constrained LP, group-nested cost forecasts, causal replay and a strict integer quote ledger.
+- Reproduced the 477-test, 88.87% R.3 baseline. The first exploratory replay exposed inconsistent cheap-share and strong-share column order. Corrected the alignment by complementary share and added endpoint and primary-column checks. Corrected replay reproduces the R.3 E0 and exact-boosting operating points.
+- The focused suite `python -m pytest -q tests/test_routing_allocation.py` passed 14 checks with the locked research overlay, including independent exhaustive fractional and integer checks, LP slackness, eligibility, joint group power variance and a future-cost perturbation test. Next action is independent replay verification, final profiling and documentation.
