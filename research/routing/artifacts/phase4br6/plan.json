@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "checkpoint": "8d44aa4",
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "fresh_protocol_sha256": "ea36f3b6d48cfdd3a3bc073954af6445696ffe04b43f4d794f886cbf96d0422c",
+  "fresh_candidate_sha256": "525f35c459993d72c3607007cf79be1675b07abcb054c2f0750e79a9dde4c621",
+  "seed": 20261230,
+  "bootstrap_draws": 2000,
+  "signed_ridge_penalty": 0.1,
+  "primary_cheap_share": 0.25,
+  "scale_feature_fields": ["question_chars", "choice_chars", "words", "choice_count", "choice_length_spread"],
+  "domain_exclusions": ["law", "physics"],
+  "length_cutoffs": [128, 512],
+  "unseen_signature_quantile": 0.9,
+  "min_failure_group_rows": 2,
+  "latency_budget_ms": 2
+}
