@@ -19,9 +19,8 @@ server:
 
 cache:
   enabled: true
-  similarity_threshold: 0.85
-  ttl_seconds: 86400
-  embedding_model: "BAAI/bge-small-en-v1.5"
+  similarity_threshold: 0.92
+  ttl_seconds: 3600
 
 budget:
   daily_limit_usd: 50.0
@@ -80,10 +79,10 @@ disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 ### `cache`
 - `enabled` (boolean): Enables or disables the in-process response cache.
 - `semantic_models` (list): Defaults to empty. Only specified `provider/model` entries may use the documented semantic request contract with pinned BGE.
-- `similarity_threshold` (float): Minimum cosine similarity ($0.0$ to $1.0$) between incoming prompt embedding and cached prompt embedding to trigger a cache hit (default: `0.85`).
-- `ttl_seconds` (integer): Time-to-live for cached responses in seconds (default: `86400` / 24 hours).
+- `similarity_threshold` (float): Minimum cosine similarity ($0.0$ to $1.0$) within the restricted semantic request contract (default: `0.92`). Similarity is only a retrieval gate and does not establish response correctness.
+- `ttl_seconds` (integer): Time-to-live for cached responses in seconds (default: `3600` / 1 hour; maximum `86400`).
 - `db_path` (string): SQLite metadata path. `SENTINELGATE_DB` overrides this setting. The gateway's response cache stays in worker memory.
-- `embedding_model` (string): FastEmbed ONNX embedding model loaded locally on CPU (default: `BAAI/bge-small-en-v1.5`).
+- `embedding_model` is not a configurable setting. The gateway uses the pinned and verified `BAAI/bge-small-en-v1.5` ONNX contract; semantic reuse is off unless a provider/model is explicitly allowlisted.
 
 ### `budget`
 - `daily_limit_usd` (float): Global ceiling on daily upstream provider expenditures across all tenants. When exceeded, the gateway responds with HTTP 429 budget exhaustion errors.
