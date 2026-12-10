@@ -14,11 +14,12 @@ from pydantic import Field
 
 from sentinelgate.core.runtime_metrics import Event, RuntimeMetrics, Stage
 from sentinelgate.services.observation_artifact import Record, load_artifact
-from sentinelgate.services.observation_features import MAX_PROMPT_CHARS, engineered, parse_prompt
+from sentinelgate.services.observation_features import engineered, parse_prompt
 from sentinelgate.services.observation_score import SignedRidge
 
 logger = logging.getLogger("sentinelgate.routing_observation")
 DEADLINE_SECONDS = 0.002
+MAX_OBSERVATION_CHARS = 4096
 
 
 class Settings(Record):
@@ -79,7 +80,7 @@ class RoutingObserver:
             set(message) != {"role", "content"}
             or message["role"] != "user"
             or not isinstance(text, str)
-            or len(text) > MAX_PROMPT_CHARS
+            or len(text) > MAX_OBSERVATION_CHARS
             or classification not in ("simple", "complex")
         ):
             self.metrics.event(Event.OBSERVATION_UNSUPPORTED)

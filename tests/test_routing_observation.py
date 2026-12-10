@@ -8,7 +8,7 @@ import pytest
 from sentinelgate.core.database import get_db
 from sentinelgate.core.runtime_metrics import RuntimeMetrics
 from sentinelgate.services.observation_artifact import CANDIDATE_SHA256
-from sentinelgate.services.routing_observation import RoutingObserver
+from sentinelgate.services.routing_observation import MAX_OBSERVATION_CHARS, RoutingObserver
 
 SETTINGS = {
     "mode": "observation_only",
@@ -124,7 +124,10 @@ def test_invalid_input_and_scoring_exception_are_counted(monkeypatch) -> None:
     metrics = RuntimeMetrics()
     observer = RoutingObserver.start(SETTINGS, metrics)
     assert observer is not None
-    observer.offer([{"role": "user", "content": "x" * 16_385}], {"classification": "simple"})
+    observer.offer(
+        [{"role": "user", "content": "x" * (MAX_OBSERVATION_CHARS + 1)}],
+        {"classification": "simple"},
+    )
     assert metric(metrics, "observation_unsupported", 1)
 
     def invalid_score(*_args):
