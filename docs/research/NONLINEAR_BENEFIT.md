@@ -14,9 +14,9 @@ identity, labels and realized prices cannot enter prediction. The training
 policy may use inner-only costs to set cutoffs. Keep E0's predictions and
 cutoffs frozen and check its artifact and request identities.
 
-For paired binary correctness, (D=Y_s-Y_c\in\{-1,0,1\}). At fixed (X),
-(E[(D-f)^2\mid X]=\operatorname{Var}(D\mid X)+(f-\tau)^2), where
-(\tau=E[D\mid X]). For repeated training sets, the second term decomposes
+For paired binary correctness, $D=Y_s-Y_c\in\{-1,0,1\}$. At fixed $X$,
+$E[(D-f)^2\mid X]=\operatorname{Var}(D\mid X)+(f-\tau)^2$, where
+$\tau=E[D\mid X]$. For repeated training sets, the second term decomposes
 into squared bias and variance of the fitted prediction. Interactions may
 reduce approximation bias but add variance, particularly with correlated
 coordinates and relatively few disagreement events. Group counts give a
@@ -25,12 +25,13 @@ Estimate learning curves on nested 25%, 50%, and 100% prefixes of a
 label-blind training-group ordering, with locked outer models and no further
 tuning. Compare fit and held-out MSE, inspecting the law and physics
 subject-disjoint refits as shift diagnostics without using them to select a
-configuration.
+configuration. Their refits use the simplest registered configuration and
+exclude every training group that contains a request in the stress subject.
 
 Use exactly two configurations per family. Choose the smallest mean pooled
 inner OOF benefit MSE within each family, breaking exact ties toward fewer
 parameters, shallower trees or larger ridge penalty. Refit on the three
-inner cells. Train standardization on the current fitting rows only; clip
+inner cells. Fit standardization on the current fitting rows only and clip
 standardized coordinates to ±8 for polynomial and neural fits. Tree fits use
 raw coordinates. E0 retains its frozen preprocessing. Train costs never
 supervise a benefit score. Derive the seven inherited rank cutoffs from the
@@ -44,24 +45,24 @@ from creating an apparent ranking.
 | Degree-two ridge | Half mean squared error plus L2 on slopes. Include linear terms, squares and distinct pairwise products. Use penalties 0.1 and 1.0. |
 | Exact-split gradient boosting | Squared loss. Fit residuals with 64 additive regression trees of depth 1 or 2, shrinkage 0.05, and at least 40 fit samples per leaf. |
 | Histogram gradient boosting | Squared loss, 64 stages, 32 bins, leaf L2 of 1, and the same depths, shrinkage and minimum leaf size. |
-| MLP regression | A 12→8→1 or 12→16→1 tanh network. Fit half mean squared error to (D); clip its inference score to [−1,1]. |
-| MLP signed classes | Same hidden widths, three linear logits for −1, 0, +1. Fit multiclass cross-entropy. Benefit is (p_{+1}-p_{-1}). |
-| MLP joint pair | Same hidden widths, four logits for (00, 01, 10, 11) in cheap/strong order. Use joint cross-entropy. Benefit is (p_{01}-p_{10}). |
+| MLP regression | A 12→8→1 or 12→16→1 tanh network. Fit half mean squared error to $D$; clip its inference score to [−1,1]. |
+| MLP signed classes | Same hidden widths, three linear logits for −1, 0, +1. Fit multiclass cross-entropy. Benefit is $p_{+1}-p_{-1}$. |
+| MLP joint pair | Same hidden widths, four logits for (00, 01, 10, 11) in cheap/strong order. Use joint cross-entropy. Benefit is $p_{01}-p_{10}$. |
 | MLP joint with auxiliary tasks | Fit the four-way likelihood with two additional binary correctness heads and auxiliary weight 0.25 on mean binary cross-entropy. Auxiliary heads share the representation. Use the joint head alone to score benefit so all reported outcome probabilities have consistent marginals. |
 
-For a categorical head with logits (z), use log-sum-exp cross-entropy
-(-z_y+\log\sum_j\exp z_j), with derivative (p_j-1[j=y]). Binary
-auxiliary losses use softplus minus (yz) with derivative (\sigma(z)-y).
+For a categorical head with logits $z$, use log-sum-exp cross-entropy
+$-z_y+\log\sum_j\exp z_j$, with derivative $p_j-1[j=y]$. Binary
+auxiliary losses use softplus minus $yz$ with derivative (\sigma$z$-y).
 The joint likelihood retains information that the signed head pools
-((00) and (11)). It estimates more quantities than needed for the
+(`00` and `11`). It estimates more quantities than needed for the
 conditional benefit and can trade sample efficiency for shared structure.
-For (h=\tanh(XW+b)), backpropagate head derivatives through (W_2^\top)
-and multiply by (1-h^2); add L2 gradients to non-bias weights. Use
+For $h=\tanh(XW+b)$, backpropagate head derivatives through $W_2^\top$
+and multiply by $1-h^2$; add L2 gradients to non-bias weights. Use
 Glorot uniform initialization, seeded mini-batch Adam with standard
 coefficients, fixed 256 rows per batch and at most 60 epochs. Monitor
 unpenalized matching objective on a deterministic 20% group split within
 each training subset, with eight-epoch patience and minimum loss change
-(10^{-5}). Refit from the same initialization on the complete fitting
+$10^{-5}$. Refit from the same initialization on the complete fitting
 subset for the selected epoch count. The inner scoring cell, reserved
 rotation and outer fold never supply early-stopping feedback. Report
 loss trajectories and independently finite-difference the gradients.
@@ -104,3 +105,18 @@ using binned gradient aggregates. Both limit the interaction depth and
 regularize by shrinkage and minimum leaf size. Compare the tabular learners
 using scikit-learn in a hash-locked research overlay. The released gateway
 requires no new dependency. [Gradient boosting](https://doi.org/10.1214/aos/1013203451)
+
+
+For quadratic ridge, use a feature map $\phi(x)$ with 12 linear and 78
+degree-two coordinates. If $Z$ is the centered matrix of these coordinates,
+the unpenalized intercept is recovered from the fit means and the slopes
+solve $(Z^\top Z/n+\lambda I)\beta=Z^\top(D-\bar D)/n$. In exact tree
+boosting, the negative gradient of half squared loss is the current
+residual $D-f_{t-1}(x)$. Histogram boosting aggregates that gradient and
+the constant Hessian in fit-only bins. A node with residual sum $G$ and
+count $H$ has ridge-regularized leaf update $G/(H+\lambda)$ before
+shrinkage. For a per-request price penalty $\lambda_c$, the expected
+incremental utility of using strong is
+$\tau(x)-\lambda_c E[C_s-C_c\mid X=x]$. This study instead evaluates frozen
+benefit ranks with cutoffs derived from inner costs. It does not estimate
+request-specific incremental cost in the scorer.

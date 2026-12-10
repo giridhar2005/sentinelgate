@@ -12,7 +12,6 @@ import numpy as np
 
 from research.routing.benefit_evaluation import interval
 from research.routing.paired_math import grouped_mean_draws
-from research.routing.representation_experiment import pool
 from research.routing.representation_plan import development, group_subset, outcomes, registered
 from research.routing.research_io import publish_json
 
@@ -77,6 +76,8 @@ def efficient_provider_points(grids: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def tradeoffs(dataset: Path, evidence: Path, encoder_profile: Path | None) -> dict[str, Any]:
+    from research.routing.representation_experiment import pool
+
     plan, historical = registered()
     study = development(dataset)
     results = json.loads((evidence / "results.json").read_bytes())

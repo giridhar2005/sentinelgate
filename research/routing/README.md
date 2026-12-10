@@ -349,3 +349,57 @@ cache and stops on any invalid or missing batch. It cannot silently
 initialize and recompute that batch. Timing and hypothetical compute
 cost fields vary by host and process state. The frozen E0 serving
 decision remains offline.
+
+## Phase 4B-R.3 nonlinear benefit
+
+The [nonlinear study](../../docs/research/NONLINEAR_BENEFIT.md) registers
+seven candidate families on the same E0 features, nested cohorts and
+provider-cost replay. See the dataset setup above for the pinned source
+files. Use the development-only directory with `dataset_manifest.json`,
+`train.jsonl` and `validation.jsonl`. No cached model weights are needed
+for these experiments.
+
+Reproduce the published evidence with locked Python 3.12 and a separate
+hash-locked research overlay. The profile and independent review expect
+the same experiment implementation and numerical environment.
+
+```bash
+uv sync --locked --extra dev --python 3.12
+uv pip install --python .venv/bin/python --target "$scratch/nonlinear-deps" \
+  --require-hashes --no-deps -r research/routing/requirements-nonlinear.txt
+uv run --locked --no-sync pip-audit --disable-pip --require-hashes \
+  -r research/routing/requirements-nonlinear.txt
+
+export PYTHONPATH="$scratch/nonlinear-deps"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+study="$scratch/development-only"
+run="$scratch/nonlinear"
+archive=research/routing/artifacts/phase4br3
+
+uv run --locked --no-sync python -m research.routing.nonlinear_experiment \
+  --dataset "$study" --output "$run"
+uv run --locked --no-sync python -m research.routing.nonlinear_profile \
+  --dataset "$study" --evidence "$run" --output "$run/resources.json"
+uv run --locked --no-sync python -m research.routing.nonlinear_review \
+  --dataset "$study" --evidence "$run" --resources "$run/resources.json" \
+  --output "$run/review.json"
+uv run --locked --no-sync python -m pytest -q tests/test_routing_nonlinear.py
+
+(cd "$archive" && shasum -a 256 -c SHA256SUMS)
+for file in registration.json fold-{0,1,2,3,4}.json.gz results.json; do
+  cmp "$archive/$file" "$run/$file" || exit
+done
+
+uv venv --python 3.12 "$scratch/nonlinear-plots"
+uv pip install --python "$scratch/nonlinear-plots/bin/python" --require-hashes \
+  -r research/routing/requirements-plots.txt
+env -u PYTHONPATH MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/nonlinear-plots/bin/python" \
+  -m research.routing.plot_nonlinear --evidence "$run" --output "$run"
+```
+
+Resume training from verified fold files by rerunning the training command
+with the same output directory. Runtime profiles vary with machine and
+scheduler load. Figures generated from the same recorded profile reproduce
+on the locked plotting stack. The fold records contain model parameters,
+hashes and numerical diagnostics. They omit request text, raw responses and
+provider credentials. No training or model loading is invoked by the gateway.
