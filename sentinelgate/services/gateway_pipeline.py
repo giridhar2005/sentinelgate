@@ -312,17 +312,17 @@ class GatewayPipeline:
         enable_hedging = (
             (hedge_header or hedging_requested or hedge_body) and not stream and not tools
         )
-        cache_control = ",".join(request.headers.getlist("Cache-Control"))
+        directives = {
+            directive.strip().partition("=")[0].strip().lower()
+            for header in request.headers.getlist("Cache-Control")
+            for directive in header.split(",")
+        }
         cache_bypass = (
             bypass_cache
             or any(
                 v.strip().lower() in {"true", "1"} for v in request.headers.getlist("X-No-Cache")
             )
-            or any(
-                directive.strip().partition("=")[0].strip().lower()
-                in {"no-cache", "no-store", "max-age"}
-                for directive in cache_control.split(",")
-            )
+            or bool(directives & {"no-cache", "no-store", "max-age"})
         )
         cache_key = None
         if (
@@ -385,6 +385,11 @@ class GatewayPipeline:
             event(Event.CACHE_MISS)
         else:
             event(Event.CACHE_BYPASS)
+
+        if "only-if-cached" in directives:
+            return make_error_response(
+                protocol, "No eligible cached completion is available.", status_code=504
+            )
 
         # ---------------------------------------------------------------------
         # STAGE 4: BUDGET & CIRCUIT BREAKER CHECK

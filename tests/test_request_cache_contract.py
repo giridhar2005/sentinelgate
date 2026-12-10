@@ -194,3 +194,28 @@ def test_concurrent_stores_and_reads_remain_bounded_and_isolated(monkeypatch):
         assert cache.lookup_request(request_key("1")) is not None
     finally:
         cache.close()
+
+
+def test_cache_only_request_never_starts_provider_work(upstream):
+    query, calls, _ = upstream
+    header = {"Cache-Control": "only-if-cached"}
+    assert query(headers=header).status_code == 504
+    assert calls == []
+    assert query().status_code == 200
+    assert query(headers=header).headers["x-cache-match"] == "exact"
+    assert len(calls) == 1
+
+
+def test_fallback_response_cannot_populate_primary_identity(upstream, monkeypatch):
+    query, calls, app = upstream
+    original_execute = app.state.router.execute_request
+
+    async def with_fallback(payload, stream):
+        return completion("A fallback answer."), "groq", "llama-3.1-8b-instant"
+
+    monkeypatch.setattr(app.state.router, "execute_request", with_fallback)
+    assert query().headers["x-provider-used"] == "groq"
+    monkeypatch.setattr(app.state.router, "execute_request", original_execute)
+    assert query().headers["x-cache"] == "MISS"
+    assert query().headers["x-cache-match"] == "exact"
+    assert len(calls) == 1

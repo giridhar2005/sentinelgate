@@ -5,6 +5,7 @@ import math
 import secrets
 import sqlite3
 import time
+from contextlib import closing
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sentinelgate.budget")
@@ -22,7 +23,7 @@ class BudgetManager:
         return time.strftime("%Y-%m-%d", time.gmtime())
 
     def get_today_spend(self) -> Tuple[float, int]:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             row = conn.execute(
                 "SELECT spend_usd, request_count FROM daily_spend WHERE day_key = ?",
                 (self.get_today_key(),),
@@ -36,7 +37,7 @@ class BudgetManager:
     def record_spend(self, cost_usd: float):
         if cost_usd <= 0:
             return
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.execute(
                 """
                 INSERT INTO daily_spend (day_key, spend_usd, request_count, updated_at)
@@ -100,7 +101,7 @@ class VirtualKeyManager:
         key_prefix = f"sg-live-{clean[:4]}..."
         principal_id = f"key_{secrets.token_hex(16)}"
         now = time.time()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.execute(
                 """
                 INSERT INTO virtual_keys (key_hash, principal_id, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active, budget_tenant)
@@ -155,7 +156,7 @@ class VirtualKeyManager:
         }
 
     def list_keys(self) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.row_factory = sqlite3.Row
             return [
                 dict(r)
@@ -172,14 +173,14 @@ class VirtualKeyManager:
             ]
 
     def revoke_key(self, principal_id: str) -> bool:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             cursor = conn.execute(
                 "UPDATE virtual_keys SET is_active = 0 WHERE principal_id = ?", (principal_id,)
             )
             return cursor.rowcount > 0
 
     def active_principal_for_key(self, key_hash: str) -> Optional[str]:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             row = conn.execute(
                 "SELECT principal_id FROM virtual_keys WHERE key_hash = ? AND is_active = 1",
                 (key_hash,),
@@ -200,7 +201,7 @@ class VirtualKeyManager:
         reset_seconds = max(1, int(60 - (now % 60)))
         default_headers: Dict[str, str] = {}
 
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
@@ -281,7 +282,7 @@ class VirtualKeyManager:
             return
         now = time.time()
         minute = int(now // 60) if window_minute is None else window_minute
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.execute(
                 """
                 INSERT INTO key_rate_limits (key_hash, window_minute, request_count, token_count)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import tempfile
 
@@ -115,6 +116,13 @@ def test_app():
 
     yield client, app_instance
 
+    async def close_resources():
+        await app_instance.state.router.close()
+        await app_instance.state.workers.close()
+        app_instance.state.cache.close()
+
+    client.close()
+    asyncio.run(close_resources())
     if os.path.exists(db_path):
         try:
             os.remove(db_path)

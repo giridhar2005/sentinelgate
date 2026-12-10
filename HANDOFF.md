@@ -3,7 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
-- Phase 3 is paused. Last verified implementation commit: `0d39f2d` (3B). The incomplete 3C cache work is preserved in the working tree.
+- Phase 3C implementation checkpoints: `9a9d409`, `3273f59`, and `f0c2738`. Phase 3D verification and benchmark evidence are in progress. The checkpoints below preserve earlier recovery details.
 - Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
 - Phase 2A implementation and verification are archived below. Phase 3 is the next roadmap phase.
@@ -167,3 +167,11 @@
 - Added lifecycle cleanup covering cancellation during discovery, protected in-progress settlement from cancellation, and removed the dashboard cache benchmark's blocking legacy vector operations.
 - `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 384 tests, 2 deselected, at 88.39% coverage on locked Python 3.12. Log at `/tmp/sg-3c-observability.log`. Ruff, mypy and diff check passed.
 - Next action: implement and run the comparable benchmark lab, perform the critical diff review, and execute the full supported verification matrix.
+
+## Phase 3D checkpoint 1 — critical diff review
+
+- Recovered the interrupted review from `f0c2738`. Preserved the cache changes, two pending regressions, workload harness and learned-router ADR. The resumed index was clean.
+- The review found duplicate legacy cache paths that could write to disk and compare vectors without reliable provenance. The compatibility caller now uses the same in-memory exact storage in a distinct namespace. The serving path returns 504 for an unsatisfied cache-only request without calling the provider. Added public regressions for that behavior and for fallback results never populating the primary cache identity.
+- Corrected connection leaks in virtual-key and tier transactions, dashboard reports and analytics. Kept transaction boundaries intact. The primary test fixture now closes its owned client, workers and cache. These changes follow the closing-context pattern from hardening `1a84baf` and `631b1b3`.
+- The recovered matrix passed 386 offline tests per interpreter on 3.11.18, 3.12.16 and 3.13.18 at 88.80% coverage before connection closure fixes. Locked 3.12 passed 386 offline tests at 88.81% after the fixes. Logs at `/tmp/sg-3d-matrix-{311,312,313}.log` and `/tmp/sg-3d-review.log`. Ruff, formatting, mypy and diff integrity passed.
+- The pinned snapshot and both ONNX cases passed before the closure fix. The committed Python lock resolved. The hashed Python audit found zero advisories across 78 packages. The frontend audit found zero vulnerabilities and the existing frontend built. Two package builds matched byte-for-byte, and the installed wheel passed HTTP smoke and dependency audit. Final verification against the reviewed source is the next step.

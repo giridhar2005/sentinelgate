@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import hashlib
 import json
 import logging
@@ -8,7 +9,7 @@ import re
 import sqlite3
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
 
 import numpy as np
@@ -48,7 +49,7 @@ class RequestCacheKey:
     model: str
     context_hash: str
     exact_hash: str
-    semantic_prompt: str | None
+    semantic_prompt: str | None = field(repr=False)
 
     @classmethod
     def build(
@@ -90,10 +91,7 @@ class CacheMatch:
 
 
 class SemanticCache:
-    """Local, multi-tenant isolated caching engine powered by FastEmbed (ONNX) + SQLite WAL.
-
-    Degrades cleanly to exact-match-only cache when FastEmbed/ONNX is offline or unavailable.
-    """
+    """In-memory response cache with optional validated ONNX similarity matching."""
 
     def __init__(
         self,
@@ -102,8 +100,10 @@ class SemanticCache:
         default_ttl: int = 3600,
         exact_match_fallback: bool = True,
         *,
-        memory_only: bool = False,
+        memory_only: bool = True,
     ):
+        if not memory_only:
+            raise ValueError("Response cache storage must be in memory.")
         self.db_path = db_path
         self.similarity_threshold = similarity_threshold
         self.default_ttl = default_ttl
@@ -115,22 +115,19 @@ class SemanticCache:
         self._lock = threading.Lock()
         self._closed = False
         self._vector_space = BGE_CONTRACT.identity
-        if memory_only:
-            self._memory = sqlite3.connect(":memory:", check_same_thread=False)
-            self._memory.execute("PRAGMA temp_store=MEMORY")
-            init_cache_schema(self._memory)
+        self._memory = sqlite3.connect(":memory:", check_same_thread=False)
+        self._memory.execute("PRAGMA temp_store=MEMORY")
+        init_cache_schema(self._memory)
 
     @contextlib.contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         with self._lock:
             if self._closed:
                 raise RuntimeError("The gateway cache is closed.")
-            if self._memory is not None:
-                with self._memory:
-                    yield self._memory
-            else:
-                with contextlib.closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
-                    yield conn
+            conn = self._memory
+            assert conn is not None
+            with conn:
+                yield conn
 
     def close(self) -> None:
         with self._lock:
@@ -201,7 +198,12 @@ class SemanticCache:
             ).fetchone()
         return CacheMatch(json.loads(row[0]), "semantic", best_score) if row is not None else None
 
-    def store_request(self, key: RequestCacheKey, response: dict[str, Any]) -> bool:
+    def store_request(
+        self, key: RequestCacheKey, response: dict[str, Any], *, ttl_seconds: int | None = None
+    ) -> bool:
+        ttl = self.default_ttl if ttl_seconds is None else min(ttl_seconds, self.default_ttl)
+        if ttl <= 0:
+            return False
         choices = response.get("choices")
         if (
             self._memory is None
@@ -252,8 +254,28 @@ class SemanticCache:
             stored["choices"][0]["logprobs"] = None
         if message.get("_stop_sequence") is not None:
             return False
+        stored_message = stored["choices"][0]["message"]
+        for name in ("tool_calls", "refusal"):
+            if name in message:
+                if message[name] is not None and (name != "tool_calls" or message[name] != []):
+                    return False
+                stored_message[name] = message[name]
         if "_block_order" in message:
-            stored["choices"][0]["message"]["_block_order"] = message["_block_order"]
+            order = message["_block_order"]
+            if (
+                not isinstance(order, list)
+                or any(
+                    not isinstance(block, (tuple, list))
+                    or len(block) != 2
+                    or block[0] != "text"
+                    or type(block[1]) is not int
+                    or block[1] < 0
+                    for block in order
+                )
+                or sum(block[1] for block in order) != len(text)
+            ):
+                return False
+            stored_message["_block_order"] = order
         if set(response) & {"system_fingerprint", "service_tier"}:
             return False
         if isinstance(usage, dict) and set(usage) - set(stored["usage"]):
@@ -283,7 +305,7 @@ class SemanticCache:
                     vector.tobytes() if vector is not None else b"",
                     serialized,
                     now,
-                    now + self.default_ttl,
+                    now + ttl,
                 ),
             )
         return True
@@ -322,47 +344,27 @@ class SemanticCache:
     def is_semantic_enabled(self) -> bool:
         return self.embedding_model is not None
 
-    def _get_embedding(self, text: str) -> Optional[np.ndarray]:
-        return self._request_vector(text)
-
-    def _extract_prompt(self, messages: List[Dict[str, Any]]) -> str:
-        parts = []
-        for m in messages:
-            content = m.get("content", "")
-            if isinstance(content, str):
-                parts.append(f"{m.get('role', 'user')}: {content}")
-            elif isinstance(content, list):
-                # Handle structured content blocks
-                text_parts = [
-                    b.get("text", "")
-                    for b in content
-                    if isinstance(b, dict) and b.get("type") == "text"
-                ]
-                parts.append(f"{m.get('role', 'user')}: {' '.join(text_parts)}")
-        return "\n".join(parts)
-
-    def compute_key_components(
-        self,
+    @staticmethod
+    def _legacy_key(
         messages: List[Dict[str, Any]],
         model: str,
-        tenant_id: str = "default",
-        system_prompt: str = "",
-        tools: Optional[List[Dict[str, Any]]] = None,
-        temperature: Optional[float] = 0.7,
-    ) -> Tuple[str, str, str, str, str, float]:
-        """Compute tenant-isolated composite cache key parameters."""
-        prompt_str = self._extract_prompt(messages)
-        prompt_hash = hashlib.sha256(prompt_str.encode("utf-8")).hexdigest() if prompt_str else ""
-        sys_hash = (
-            hashlib.sha256(system_prompt.encode("utf-8")).hexdigest() if system_prompt else "none"
+        tenant_id: str,
+        system_prompt: str,
+        tools: Optional[List[Dict[str, Any]]],
+        temperature: Optional[float],
+    ) -> RequestCacheKey:
+        return RequestCacheKey.build(
+            tenant_id,
+            model,
+            "legacy",
+            messages,
+            {
+                "temperature": 0.7 if temperature is None else temperature,
+                "system": system_prompt,
+                "tools": tools,
+            },
+            {},
         )
-        tools_hash = (
-            hashlib.sha256(json.dumps(tools or [], sort_keys=True).encode("utf-8")).hexdigest()
-            if tools
-            else "none"
-        )
-        rounded_temp = round(float(temperature if temperature is not None else 0.7), 2)
-        return tenant_id, model, sys_hash, tools_hash, prompt_hash, rounded_temp
 
     def lookup(
         self,
@@ -375,88 +377,19 @@ class SemanticCache:
         bypass_header: Optional[str] = None,
         cache_control: Optional[str] = None,
     ) -> Optional[Tuple[Dict[str, Any], float]]:
-        """Lookup cached response ensuring tenant isolation and composite key match."""
-        if bypass_header and bypass_header.lower() in ("true", "1"):
+        """Compatibility lookup in a distinct, exact-only namespace."""
+        if (bypass_header or "").strip().lower() in ("true", "1") or any(
+            directive.strip().partition("=")[0].strip().lower()
+            in {"no-cache", "no-store", "max-age"}
+            for directive in (cache_control or "").split(",")
+        ):
             return None
-        if cache_control and "no-cache" in cache_control.lower():
+        key = self._legacy_key(messages, model, tenant_id, system_prompt, tools, temperature)
+        match = self.lookup_request(key)
+        if match is None:
             return None
-
-        prompt_str = self._extract_prompt(messages)
-        if not prompt_str:
-            return None
-
-        (
-            t_id,
-            m_id,
-            sys_hash,
-            tools_hash,
-            prompt_hash,
-            rounded_temp,
-        ) = self.compute_key_components(
-            messages=messages,
-            model=model,
-            tenant_id=tenant_id,
-            system_prompt=system_prompt,
-            tools=tools,
-            temperature=temperature,
-        )
-
-        now = time.monotonic() if self._memory is not None else time.time()
-
-        with self._connect() as conn:
-            conn.row_factory = sqlite3.Row
-            # 1. Exact hash fast-path with multi-tenant isolation
-            row = conn.execute(
-                """
-                SELECT response_json, expires_at FROM semantic_cache
-                WHERE tenant_id = ? AND model = ? AND system_hash = ? AND tools_hash = ? AND temperature = ? AND prompt_hash = ? AND expires_at > ?
-                """,
-                (t_id, m_id, sys_hash, tools_hash, rounded_temp, prompt_hash, now),
-            ).fetchone()
-            if row:
-                resp = json.loads(row["response_json"])
-                resp["sentinel_cache_hit"] = True
-                resp["sentinel_similarity"] = 1.0
-                return resp, 1.0
-
-            # 2. Vectorized cosine similarity lookup (only when semantic matching is enabled)
-            if not self.is_semantic_enabled:
-                return None
-
-            candidates = conn.execute(
-                """
-                SELECT id, embedding, response_json, expires_at FROM semantic_cache
-                WHERE tenant_id = ? AND model = ? AND system_hash = ? AND tools_hash = ? AND temperature = ? AND expires_at > ?
-                """,
-                (t_id, m_id, sys_hash, tools_hash, rounded_temp, now),
-            ).fetchall()
-
-            if not candidates:
-                return None
-
-            query_vec = self._get_embedding(prompt_str)
-            if query_vec is None:
-                return None
-            best_score = -1.0
-            best_resp = None
-
-            for c in candidates:
-                vec_blob = c["embedding"]
-                if len(vec_blob) != query_vec.nbytes:
-                    continue
-                cached_vec = np.frombuffer(vec_blob, dtype=BGE_CONTRACT.dtype)
-                sim = float(np.dot(query_vec, cached_vec))
-                if sim > best_score:
-                    best_score = sim
-                    best_resp = c["response_json"]
-
-            if best_score >= self.similarity_threshold and best_resp:
-                resp = json.loads(best_resp)
-                resp["sentinel_cache_hit"] = True
-                resp["sentinel_similarity"] = round(best_score, 4)
-                return resp, best_score
-
-        return None
+        match.response.update(sentinel_cache_hit=True, sentinel_similarity=1.0)
+        return match.response, match.similarity
 
     def store(
         self,
@@ -471,83 +404,17 @@ class SemanticCache:
         completion_tokens: int = 0,
         ttl_seconds: Optional[int] = None,
     ) -> bool:
-        """Store prompt embedding and response payload. Responses containing tool calls are NEVER cached."""
-        # Check if response contains tool calls (stateful actions must never be cached)
-        choices = response.get("choices", [])
-        if choices:
-            msg = choices[0].get("message", {})
-            if msg.get("tool_calls") or msg.get("function_call"):
-                logger.debug("Skipping cache store: response contains stateful tool calls.")
-                return False
-
-        content = response.get("content", [])
-        if isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict) and block.get("type") == "tool_use":
-                    logger.debug(
-                        "Skipping cache store: response contains stateful Anthropic tool_use."
-                    )
-                    return False
-
-        prompt_str = self._extract_prompt(messages)
-        if not prompt_str:
-            return False
-
-        (
-            t_id,
-            m_id,
-            sys_hash,
-            tools_hash,
-            prompt_hash,
-            rounded_temp,
-        ) = self.compute_key_components(
-            messages=messages,
-            model=model,
-            tenant_id=tenant_id,
-            system_prompt=system_prompt,
-            tools=tools,
-            temperature=temperature,
-        )
-
-        resp_clean = dict(response)
-        resp_clean.pop("sentinel_cache_hit", None)
-        resp_clean.pop("sentinel_similarity", None)
-        serialized = json.dumps(resp_clean)
-        if self._memory is not None and (
-            len(serialized) > _MAX_MEMORY_RESPONSE_BYTES or len(model) > _MAX_MEMORY_MODEL_CHARS
+        """Store a text completion in the bounded compatibility namespace."""
+        if tools or any(
+            message.get("role") == "tool" or message.get("tool_calls") for message in messages
         ):
             return False
-
-        vec = self._get_embedding(prompt_str) if self.is_semantic_enabled else None
-        now = time.monotonic() if self._memory is not None else time.time()
-        ttl = ttl_seconds if ttl_seconds is not None else self.default_ttl
-        expires_at = now + ttl
-
-        with self._connect() as conn:
-            if self._memory is not None:
-                self._evict_for_insert(conn, now)
-            conn.execute(
-                """
-                INSERT INTO semantic_cache (
-                    tenant_id, model, system_hash, tools_hash, temperature,
-                    prompt_hash, prompt_text, embedding, response_json,
-                    prompt_tokens, completion_tokens, created_at, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    t_id,
-                    m_id,
-                    sys_hash,
-                    tools_hash,
-                    rounded_temp,
-                    prompt_hash,
-                    "",
-                    vec.tobytes() if vec is not None else b"",
-                    serialized,
-                    prompt_tokens,
-                    completion_tokens,
-                    now,
-                    expires_at,
-                ),
-            )
-        return True
+        key = self._legacy_key(messages, model, tenant_id, system_prompt, tools, temperature)
+        payload = copy.deepcopy(response)
+        for choice in payload.get("choices", []):
+            if isinstance(choice, dict):
+                choice.setdefault("finish_reason", "stop")
+        payload.setdefault(
+            "usage", {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
+        )
+        return self.store_request(key, payload, ttl_seconds=ttl_seconds)

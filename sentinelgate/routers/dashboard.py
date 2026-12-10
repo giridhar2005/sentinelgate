@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import time
+from contextlib import closing
 from typing import Optional
 
 from fastapi import APIRouter, Request
@@ -223,7 +224,7 @@ async def export_traces_jsonl(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with closing(sqlite3.connect(evals.db_path, timeout=15.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -268,7 +269,7 @@ async def export_traces_csv(request: Request, limit: int = 500):
     import sqlite3
 
     evals = request.app.state.evals
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with closing(sqlite3.connect(evals.db_path, timeout=15.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """

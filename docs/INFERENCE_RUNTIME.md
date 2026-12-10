@@ -39,7 +39,7 @@ Cacheable requests use text chat without tools or tool history. Requests with
 secret or PII mappings, disabled secret inspection, user metadata, streams,
 hedging, replay or explicit cache bypass skip reads and writes. Cache control
 honors X-No-Cache, no-cache, no-store and conservatively bypasses max-age
-directives. The actual successful provider and model must match the cache plan.
+directives. An only-if-cached miss returns 504 without calling a provider. The actual successful provider and model must match the cache plan.
 Administrator warming is exact-only and uses the same principal, policy and
 effective request defaults. Cache hits have fresh gateway IDs and zero provider
 usage in operational metrics.

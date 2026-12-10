@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from contextlib import closing
 from dataclasses import asdict
 from typing import Dict, List, Optional
 
@@ -76,7 +77,7 @@ async def analytics_summary(request: Request) -> JSONResponse:
     await _flush_telemetry(request)
     db_path = _db(request)
     since = time.time() - 86_400
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
             """
@@ -145,7 +146,7 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
     db_path = _db(request)
     TierManager(db_path)
     since_minute = int((time.time() - hours * 3600) // 60)
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -203,7 +204,7 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -255,7 +256,7 @@ async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         raw = conn.execute(
             "SELECT latency_ms FROM request_metrics WHERE timestamp >= ? AND (? IS NULL OR principal_id = ?) AND latency_ms IS NOT NULL ORDER BY latency_ms",
             (since, *scope),
@@ -290,7 +291,7 @@ async def analytics_budget(request: Request) -> JSONResponse:
     today_key = time.strftime("%Y-%m-%d", time.gmtime())
     month_key = today_key[:7]
     since_minute = int((time.time() - 86_400) // 60)
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         conn.row_factory = sqlite3.Row
         daily = conn.execute(
             "SELECT COALESCE(SUM(spend_usd),0), COALESCE(SUM(request_count),0) FROM daily_spend WHERE day_key = ?",
@@ -403,7 +404,7 @@ async def assign_tier(
     """Assign or upgrade a virtual key to a named tier."""
     db_path = _db(request)
     tm = getattr(request.app.state, "tiers", None) or TierManager(db_path)
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=10.0)) as conn, conn:
         target = conn.execute(
             "SELECT principal_id FROM virtual_keys WHERE key_hash = ?", (body.key_hash,)
         ).fetchone()
