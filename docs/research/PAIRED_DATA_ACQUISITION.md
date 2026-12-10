@@ -74,3 +74,38 @@ There is no verified compatible authorized paired archive today.
 Phase 4C-R can begin with owner ratification and a label-blind intake
 manifest. Clean development results are insufficient to unseal
 a future cohort or substitute either frozen candidate.
+
+## Check the sealed cohort manifest
+
+After the custodian completes the lineage and overlap screen, export a
+label-blind manifest of eligible requests. Use opaque request and
+duplicate-group IDs and the frozen subject names. The manifest records
+distinct model weight pins, tokenizer and generation configuration pins,
+source revisions, and SHA-256 references to these records:
+
+- Source rights and owner ratification.
+- Model compatibility and the historical overlap review.
+- Cohort sampling and power review.
+- Scoring, price and gateway workload contracts.
+
+Use the machine-readable schema and run the intake check inside the
+authorized workspace. Keep the manifest and its report there unless
+publication is explicitly covered by the source rights.
+
+```bash
+uv run --locked --no-sync python -c \
+  'import json; from research.routing.independent_intake import Intake; print(json.dumps(Intake.model_json_schema(), indent=2))'
+uv run --locked --no-sync python -m research.routing.independent_intake \
+  --manifest /path/to/authorized/intake.json \
+  --output /path/to/authorized/intake-check.json
+```
+
+The check validates the schema, content-addresses the manifest,
+verifies frozen evidence, counts each duplicate group once overall and
+once per applicable slice, and applies the provisional R.4 floors. The
+CLI exits with status 1 and writes an aggregate report when those
+checks block intake. An invalid manifest exits with status 2.
+A metadata pass establishes only that the submitted counts and pins
+meet these checks. Before any outcome access, the custodian must
+verify referenced records, reconcile row and group assignments with
+the actual overlap screen, and review cohort-specific planning power.
