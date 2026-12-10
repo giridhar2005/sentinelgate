@@ -124,9 +124,10 @@ def results_figure(results: dict[str, Any], resources: dict[str, Any], output: P
         ylabel="Worst-fold p95 (ms)",
         title="Submission to decision",
     )
+    latency.legend(loc="upper left", fontsize=7, ncols=2, frameon=False)
     layout(latency)
     figure.suptitle(
-        "Nonlinear routing on historical development pairs", fontsize=15, fontweight="semibold"
+        "Nonlinear routing on historical development pairs", fontsize=15, fontweight="bold"
     )
     figure.savefig(output, metadata={"Date": None})
     plt.close(figure)
@@ -165,7 +166,7 @@ def training_figure(review: dict[str, Any], output: Path) -> None:
     convergence.legend(fontsize=8, frameon=False)
     layout(convergence)
     figure.suptitle(
-        "Sample size and neural convergence diagnostics", fontsize=15, fontweight="semibold"
+        "Sample size and neural convergence diagnostics", fontsize=15, fontweight="bold"
     )
     figure.savefig(output, metadata={"Date": None})
     plt.close(figure)
@@ -183,8 +184,13 @@ def main() -> None:
         cli.error("Use figures from one experiment run.")
     args.output.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"svg.hashsalt": "sentinelgate-phase4br3", "font.family": "DejaVu Sans"})
-    results_figure(results, resources, args.output / "frontiers.svg")
-    training_figure(review, args.output / "learning.svg")
+    frontiers, learning = args.output / "frontiers.svg", args.output / "learning.svg"
+    results_figure(results, resources, frontiers)
+    training_figure(review, learning)
+    for path in (frontiers, learning):
+        # Matplotlib inserts trailing spaces into path coordinates.
+        lines = path.read_bytes().splitlines()
+        path.write_bytes(b"\n".join(line.rstrip() for line in lines) + b"\n")
 
 
 if __name__ == "__main__":
