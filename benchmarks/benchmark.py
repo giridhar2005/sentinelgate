@@ -163,7 +163,7 @@ async def run_benchmark():
     print(
         f"Cache Hit Rate           : {cache_hits}/{len(requests_pool)} ({cache_hits / len(requests_pool) * 100:.1f}%)"
     )
-    print(f"Avg Semantic Cache Latency: {avg_cached:.2f} ms")
+    print(f"Avg Cache-Hit Latency: {avg_cached:.2f} ms")
     print(f"Avg Uncached Latency     : {avg_uncached:.2f} ms")
     print(f"Semantic Cache Speedup   : {speedup:.1f}x faster")
     print(f"Pure Gateway Overhead    : {pure_overhead:.2f} ms")
@@ -181,7 +181,7 @@ async def run_benchmark():
     print(
         f"| **Cache Hit Rate** | **{cache_hits / len(requests_pool) * 100:.1f}%** ({cache_hits}/{len(requests_pool)}) |"
     )
-    print(f"| **Average Semantic Cache Latency** | **{avg_cached:.2f} ms** |")
+    print(f"| **Average Cache-Hit Latency** | **{avg_cached:.2f} ms** |")
     print(f"| **Average Uncached Latency** | {avg_uncached:.2f} ms |")
     print(f"| **Semantic Cache Speedup** | **{speedup:.1f}x faster** |")
     print(f"| **Pure Gateway Overhead** | **{pure_overhead:.2f} ms** |")

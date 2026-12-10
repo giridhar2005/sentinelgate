@@ -19,7 +19,7 @@
 ---
 
 > **The zero-infrastructure LLM gateway for local agents and single-host platforms.**  
-> In-process CPU semantic caching (<2ms), deterministic tool AST guardrails, streaming secret redaction, and speculative latency hedging — in a single lightweight Python process with zero external dependencies.
+> In-process exact caching with opt-in semantic reuse, deterministic tool AST guardrails, streaming secret redaction, and speculative latency hedging — in a single lightweight Python process with zero external dependencies.
 
 <p align="center">
   <img src="docs/demo.gif" alt="SentinelGate Operational Console & Telemetry Demo" width="100%" style="border-radius: 8px; border: 1px solid #27272A;">
@@ -31,7 +31,7 @@
 
 SentinelGate is an OpenAI- and Anthropic-compatible reverse proxy and LLM gateway written in Python (FastAPI, SQLite WAL, ONNX runtime). It runs as a **single embedded process with zero external infrastructure dependencies** — no Redis, no PostgreSQL, and no Celery workers.
 
-It provides local semantic caching using CPU embeddings, cost- and complexity-aware model routing (`model="auto"`), deterministic agent tool-call inspection, sliding-window streaming credential redaction, and speculative latency hedging.
+It provides local exact caching and optional CPU embedding-based reuse, cost- and complexity-aware model routing (`model="auto"`), deterministic agent tool-call inspection, sliding-window streaming credential redaction, and speculative latency hedging.
 
 ---
 
@@ -52,7 +52,7 @@ Most LLM proxies require heavy distributed infrastructure (Postgres clusters, Re
 
 ## Who is it for?
 
-- 🤖 **Local Agent Developers:** Builders running coding agents (**Cursor, Cline, Claude Code, OpenHands, Continue**) who want local semantic caching, request observability, and token cost controls on a single machine without maintaining Redis or PostgreSQL containers.
+- 🤖 **Local Agent Developers:** Builders running coding agents (**Cursor, Cline, Claude Code, OpenHands, Continue**) who want local response caching, request observability, and token cost controls on a single machine without maintaining Redis or PostgreSQL containers.
 - 🏢 **Small Teams & Internal Platforms:** Engineering teams deploying an internal LLM gateway on a single host or VM that requires a minimal operational footprint and zero external dependencies.
 - ⚡ **Embedded & Edge Environments:** Systems requiring an embedded gateway with local vector similarity search running directly on CPU via ONNX models.
 
@@ -153,7 +153,7 @@ SentinelGate processes requests through a deterministic, microsecond-latency pip
 
 ### ⚡ In-Process Semantic Caching (<2ms)
 Incoming prompts are vectorized using local CPU ONNX (`BAAI/bge-small-en-v1.5`) in `<1.5ms`. The gateway evaluates cosine similarity against memory-mapped SQLite WAL cache entries (`PRAGMA mmap_size=256MB`).
-- **Cache Hit:** Returns cached completions instantly with `X-Sentinel-Cache: HIT` and `0` upstream token cost.
+- **Cache Hit:** Returns cache hits with `X-Cache: HIT`, an `X-Cache-Match` classification, and no upstream attempt.
 - **Cache Miss:** Passes the request upstream, caches the result asynchronously, and returns with `X-Sentinel-Cache: MISS`.
 
 ### 🛡️ Deterministic Tool Firewall
@@ -263,7 +263,7 @@ sentinelgate/
 ├── services/
 │   ├── agent_guard/           # Tool-call & MCP firewall (shell, sql, ssrf)
 │   ├── budget.py              # Daily budget limits
-│   ├── cache.py               # In-process semantic cache (FastEmbed ONNX)
+│   ├── cache.py               # In-process exact and optional semantic cache
 │   ├── discovery.py           # Local models & provider auto-discovery
 │   ├── evals.py               # Background parity evals
 │   ├── gateway_pipeline.py    # Unified request execution pipeline
