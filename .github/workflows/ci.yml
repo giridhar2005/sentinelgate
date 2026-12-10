@@ -95,7 +95,7 @@ jobs:
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ env.FASTEMBED_CACHE_PATH }}
-          key: bge-${{ hashFiles('scripts/prepare_embedding_model.py') }}
+          key: bge-${{ hashFiles('scripts/prepare_embedding_model.py', 'sentinelgate/services/embedding_contract.py') }}
       - name: Install locked dependencies and verify the pinned snapshot
         run: |
           uv sync --locked --extra dev --python "$UV_DEFAULT_PYTHON"

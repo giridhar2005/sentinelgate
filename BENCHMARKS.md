@@ -24,9 +24,9 @@ Measures raw HTTP round-trip latency when proxying cache-miss requests through S
 
 ---
 
-## 2. Semantic Cache Hit Latency Across Concurrency
+## 2. Exact Cache Hit Latency Across Concurrency
 
-Measures semantic vector lookup and SQLite WAL cache retrieval latency under varying concurrent client workloads.
+Measures repeated identical requests against a warmed exact cache under concurrent client workloads.
 
 | Concurrency Level | p50 (ms) | p95 (ms) | p99 (ms) | Min (ms) | Max (ms) | Throughput (req/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |

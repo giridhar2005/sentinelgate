@@ -57,11 +57,11 @@
   <!-- 3 Benchmark Comparisons -->
   <g transform="translate(48, 120)">
 
-    <!-- SECTION 1: Semantic Cache Hit Latency -->
+    <!-- SECTION 1: Exact Cache Hit Latency -->
     <g transform="translate(0, 0)">
       <rect width="1104" height="92" rx="8" fill="url(#cardGrad)" stroke="#27272A" stroke-width="1" />
       <text x="24" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600" fill="#E4E4E7">
-        Semantic Cache Hit Latency <tspan fill="#71717A" font-weight="400">(Lower is better · End-to-end client latency)</tspan>
+        Exact Cache Hit Latency <tspan fill="#71717A" font-weight="400">(Lower is better · End-to-end client latency)</tspan>
       </text>
 
       <!-- Bar 1: SentinelGate -->

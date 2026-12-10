@@ -2,7 +2,7 @@
 
 Measures:
 1. Raw proxy overhead (Direct Mock Provider vs SentinelGate Gateway Proxy).
-2. Semantic cache hit latency across concurrency levels (c=1, c=10, c=50).
+2. Exact cache hit latency across concurrency levels (c=1, c=10, c=50).
 3. Agent firewall pre-execution inspection overhead per call.
 
 Spins up an in-process Uvicorn gateway and mock upstream provider,
@@ -378,7 +378,7 @@ async def run_benchmark_suite(
             }
 
             # Warmup
-            print("[*] Warming up gateway and ONNX vector runtime...")
+            print("[*] Warming up the gateway exact cache...")
             warm_payload = {
                 "model": "mock-model",
                 "messages": [
@@ -395,7 +395,7 @@ async def run_benchmark_suite(
                 f"{target_gw_url}/v1/chat/completions", json=warm_payload, headers=headers
             )
             assert check_hit.headers.get("x-cache") == "HIT", "Cache hit verification failed"
-            print("[+] Semantic cache verified online (seed warmed).")
+            print("[+] Exact cache verified online (seed warmed).")
 
             # Request counts based on quick mode
             n_direct = 25 if quick else 100

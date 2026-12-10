@@ -1,0 +1,480 @@
+"""Run paired, local HTTP workloads against a specified SentinelGate source tree.
+
+Use PYTHONPATH to select the source revision. All upstream responses are fixtures.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import gzip
+import json
+import logging
+import os
+import platform
+import random
+import resource
+import secrets
+import socket
+import subprocess
+import tempfile
+import time
+from collections import Counter
+from contextlib import asynccontextmanager
+from pathlib import Path
+from statistics import median
+from unittest.mock import patch
+
+import httpx
+import numpy as np
+import uvicorn
+import yaml
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+
+from sentinelgate.main import create_app
+from sentinelgate.services.discovery import ProviderDiscovery
+
+SUITE = (
+    "direct_mock",
+    "proxy_miss",
+    "exact_hit",
+    "semantic_hit",
+    "embedding",
+    "streaming",
+    "admission",
+    "failover",
+    "overload",
+    "sustained",
+)
+CHAT = "/v1/chat/completions"
+ORIGINAL = "What is the capital of France?"
+PARAPHRASE = "Name the capital city of France."
+EXACT = "What is benchmark request routing?"
+USAGE = {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12}
+SAMPLE_FIELDS = [
+    "latency_ms",
+    "status",
+    "timed_out",
+    "cache_class",
+    "client_ttft_ms",
+    "upstream_ttft_ms",
+]
+
+
+@asynccontextmanager
+async def serve(app):
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        server = uvicorn.Server(uvicorn.Config(app, log_level="critical", access_log=False))
+        task = asyncio.create_task(server.serve(sockets=[listener]))
+        try:
+            async with asyncio.timeout(10):
+                while not server.started:
+                    if task.done():
+                        await task
+                        raise RuntimeError("Benchmark server did not start.")
+                    await asyncio.sleep(0.005)
+            yield f"http://127.0.0.1:{port}"
+        finally:
+            server.should_exit = True
+            await task
+
+
+def upstream_fixture():
+    app = FastAPI()
+    counts: Counter[str] = Counter()
+    settings = {"delay": 0.004, "failed_primary": False}
+
+    @app.post("/{provider}/v1/chat/completions")
+    async def complete(provider: str, request: Request):
+        counts[provider] += 1
+        payload = await request.json()
+        await asyncio.sleep(settings["delay"])
+        if settings["failed_primary"] and provider == "primary":
+            return JSONResponse({"error": "fixture outage"}, status_code=503)
+        if not payload.get("stream"):
+            return JSONResponse(
+                {
+                    "id": "fixture-completion",
+                    "object": "chat.completion",
+                    "model": payload["model"],
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": "Paris."},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": USAGE,
+                }
+            )
+
+        async def stream():
+            token = {
+                "choices": [{"index": 0, "delta": {"content": "Paris."}, "finish_reason": None}]
+            }
+            yield f"data: {json.dumps(token)}\n\n"
+            await asyncio.sleep(0.003)
+            end = {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": USAGE}
+            yield f"data: {json.dumps(end)}\n\ndata: [DONE]\n\n"
+
+        return StreamingResponse(stream(), media_type="text/event-stream")
+
+    return app, counts, settings
+
+
+def config(upstream):
+    price = {"input_cost_per_m": 0.15, "output_cost_per_m": 0.60}
+    return {
+        "cache": {"similarity_threshold": 0.89, "semantic_models": ["openai/mock-model"]},
+        "runtime": {
+            "max_inflight_requests": 64,
+            "worker_threads": 4,
+            "worker_capacity": 128,
+            "request_timeout_seconds": 10,
+            "attempt_timeout_seconds": 3,
+        },
+        "budget": {"daily_limit_usd": 100},
+        "evals": {"sample_rate": 0},
+        "providers": {
+            "openai": {
+                "type": "openai",
+                "base_url": f"{upstream}/primary/v1",
+                "api_keys": ["fixture"],
+                "models": {"mock-model": {**price, "fallbacks": ["groq/mock-fallback"]}},
+            },
+            "groq": {
+                "type": "openai_compatible",
+                "base_url": f"{upstream}/secondary/v1",
+                "api_keys": ["fixture"],
+                "models": {"mock-fallback": price},
+            },
+        },
+    }
+
+
+async def request_sample(client, base, workload, sequence):
+    started = time.monotonic()
+    path = CHAT
+    headers = {}
+    body = {
+        "model": "mock-model",
+        "temperature": 0,
+        "messages": [{"role": "user", "content": f"Benchmark request number {sequence}."}],
+    }
+    if workload in {"exact_hit", "semantic_hit"} or workload == "sustained" and sequence % 4 == 0:
+        body["messages"][0]["content"] = PARAPHRASE if workload == "semantic_hit" else EXACT
+    elif workload in {"streaming", "admission", "failover", "overload", "sustained"}:
+        headers["X-No-Cache"] = "true"
+    elif workload == "embedding":
+        path, body = "/v1/embeddings", {"model": "text-embedding-3-small", "input": ORIGINAL}
+    elif workload == "direct_mock":
+        path = "/primary" + CHAT
+        headers["Authorization"] = ""
+    status, match, client_ttft, upstream_ttft = 0, None, None, None
+    timed_out = False
+    try:
+        if workload == "streaming":
+            body["stream"] = True
+            async with client.stream("POST", base + path, json=body, headers=headers) as response:
+                status = response.status_code
+                upstream_header = response.headers.get("x-upstream-ttft-ms")
+                if upstream_header is not None:
+                    upstream_ttft = float(upstream_header)
+                async for line in response.aiter_lines():
+                    if client_ttft is None and line.startswith("data: {"):
+                        frame = json.loads(line[6:])
+                        if any(
+                            choice.get("delta", {}).get("content")
+                            for choice in frame.get("choices", [])
+                        ):
+                            client_ttft = (time.monotonic() - started) * 1000
+        else:
+            response = await client.post(base + path, json=body, headers=headers)
+            status = response.status_code
+            if response.headers.get("x-cache") == "HIT":
+                match = response.headers.get("x-cache-match")
+                if match is None:
+                    match = (
+                        "semantic" if response.json().get("sentinel_similarity", 1) < 1 else "exact"
+                    )
+            elif "x-cache" in response.headers:
+                match = "bypass" if headers else "miss"
+    except httpx.TimeoutException:
+        timed_out = True
+    except (httpx.HTTPError, ValueError):
+        status = 0
+    return [
+        round((time.monotonic() - started) * 1000, 4),
+        status,
+        timed_out or status == 504,
+        match,
+        round(client_ttft, 4) if client_ttft is not None else None,
+        upstream_ttft,
+    ]
+
+
+async def batch(client, base, workload, start, count, concurrency):
+    indices = iter(range(start, start + count))
+    samples = [None] * count
+
+    async def worker():
+        for index in indices:
+            samples[index - start] = await request_sample(client, base, workload, index)
+
+    await asyncio.gather(*(worker() for _ in range(min(concurrency, count))))
+    return samples
+
+
+def percentiles(values):
+    return (
+        dict(zip(("p50", "p95", "p99"), map(float, np.percentile(values, [50, 95, 99]))))
+        if values
+        else None
+    )
+
+
+async def trial(client, base, workload, count, concurrency, start, app, counts):
+    peak_queue = peak_workers = 0
+    lag = []
+    prior = counts.copy()
+    started = time.monotonic()
+    cpu = time.process_time()
+
+    async def heartbeat():
+        nonlocal peak_queue, peak_workers
+        while True:
+            target = time.monotonic() + 0.005
+            await asyncio.sleep(0.005)
+            lag.append(max(0.0, time.monotonic() - target) * 1000)
+            peak_queue = max(peak_queue, app.state.evals.pipeline.queue.qsize())
+            peak_workers = max(peak_workers, app.state.workers.active)
+
+    monitor = asyncio.create_task(heartbeat())
+    try:
+        samples = await batch(client, base, workload, start, count, concurrency)
+    finally:
+        monitor.cancel()
+        await asyncio.gather(monitor, return_exceptions=True)
+    elapsed = time.monotonic() - started
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    statuses = Counter(sample[1] for sample in samples)
+    errors = count - sum(amount for status, amount in statuses.items() if 200 <= status < 300)
+    return {
+        "duration_seconds": elapsed,
+        "throughput_rps": count / elapsed,
+        "statuses": dict(statuses),
+        "error_rate": errors / count,
+        "timeout_rate": sum(sample[2] for sample in samples) / count,
+        "latency_ms": percentiles([sample[0] for sample in samples]),
+        "client_ttft_ms": percentiles([sample[4] for sample in samples if sample[4] is not None]),
+        "upstream_ttft_ms": percentiles([sample[5] for sample in samples if sample[5] is not None]),
+        "process_cpu_pct": (time.process_time() - cpu) / elapsed * 100,
+        "process_peak_rss_bytes": usage.ru_maxrss * (1 if platform.system() == "Darwin" else 1024),
+        "event_loop_lag_ms": percentiles(lag),
+        "sampled_peak_telemetry_queue": peak_queue,
+        "sampled_peak_workers": peak_workers,
+        "cache_classes": dict(Counter(sample[3] for sample in samples if sample[3] is not None)),
+        "upstream_attempts": dict(counts - prior),
+        "upstream_attempts_per_request": sum((counts - prior).values()) / count,
+        "samples": samples,
+    }
+
+
+async def run(args):
+    logging.disable(logging.CRITICAL)
+    os.environ["DEMO_MODE"] = "false"
+    admin = secrets.token_urlsafe(36)
+    os.environ["SENTINELGATE_ADMIN_TOKEN"] = admin
+    mock, counts, settings = upstream_fixture()
+
+    async def no_discovery():
+        return {}
+
+    all_trials = []
+    rng = random.Random(args.seed)
+    async with serve(mock) as upstream:
+        with tempfile.TemporaryDirectory(prefix="sentinelgate-lab-") as scratch:
+            config_path = Path(scratch) / "config.yaml"
+            settings_config = config(upstream)
+            config_path.write_text(yaml.safe_dump(settings_config))
+            app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
+            embedder = app.state.cache.embedding_model
+            if embedder is None:
+                raise RuntimeError(
+                    "A verified BGE snapshot is required to run the semantic workload."
+                )
+            with patch.object(ProviderDiscovery, "discover", no_discovery):
+                async with (
+                    serve(app) as gateway,
+                    httpx.AsyncClient(
+                        timeout=15,
+                        limits=httpx.Limits(max_connections=110, max_keepalive_connections=110),
+                        headers={"Authorization": f"Bearer {admin}"},
+                    ) as client,
+                ):
+                    cells = [(name, c) for name in args.workloads for c in args.concurrency]
+                    sequence = 0
+                    for repeat in range(args.trials):
+                        rng.shuffle(cells)
+                        for workload, concurrency in cells:
+                            print(
+                                f"{repeat + 1}/{args.trials} {workload} c={concurrency}", flush=True
+                            )
+                            settings["failed_primary"] = workload == "failover"
+                            settings["delay"] = {"admission": 0, "overload": 0.030}.get(
+                                workload, 0.004
+                            )
+                            app.state.router.circuit_breaker.record_success("openai")
+                            app.state.router.circuit_breaker.record_success("groq")
+                            app.state.cache.embedding_model = (
+                                embedder if workload == "semantic_hit" else None
+                            )
+                            await app.state.evals.pipeline.flush()
+                            if workload in {"exact_hit", "semantic_hit", "sustained"}:
+                                prompt = ORIGINAL if workload == "semantic_hit" else EXACT
+                                seed = await client.post(
+                                    gateway + CHAT,
+                                    json={
+                                        "model": "mock-model",
+                                        "temperature": 0,
+                                        "messages": [{"role": "user", "content": prompt}],
+                                    },
+                                )
+                                seed.raise_for_status()
+                            base = upstream if workload == "direct_mock" else gateway
+                            # Outage is injected after warmup so failed primary attempts count in each trial.
+                            settings["failed_primary"] = False
+                            warm_until = time.monotonic() + args.warmup_seconds
+                            warmup_count = 0
+                            while time.monotonic() < warm_until or warmup_count == 0:
+                                n = min(concurrency, 16)
+                                await batch(
+                                    client,
+                                    base,
+                                    "proxy_miss" if workload == "semantic_hit" else workload,
+                                    sequence,
+                                    n,
+                                    concurrency,
+                                )
+                                sequence += n
+                                warmup_count += n
+                            settings["failed_primary"] = workload == "failover"
+                            count = (
+                                args.sustained_samples if workload == "sustained" else args.samples
+                            )
+                            result = await trial(
+                                client, base, workload, count, concurrency, sequence, app, counts
+                            )
+                            sequence += count
+                            result.update(
+                                workload=workload,
+                                concurrency=concurrency,
+                                trial=repeat + 1,
+                                warmup_samples=warmup_count,
+                            )
+                            if workload == "overload":
+                                recovery = await batch(client, gateway, "admission", sequence, 8, 1)
+                                sequence += len(recovery)
+                                result["recovery"] = recovery
+                            all_trials.append(result)
+    settings_config["providers"]["openai"]["base_url"] = "http://loopback/primary/v1"
+    settings_config["providers"]["groq"]["base_url"] = "http://loopback/secondary/v1"
+    for provider in settings_config["providers"].values():
+        del provider["api_keys"]
+    return {
+        "schema": 1,
+        "commit": args.commit,
+        "seed": args.seed,
+        "platform": platform.platform(),
+        "processor": platform.machine(),
+        "cpu_count": os.cpu_count(),
+        "hardware_model": subprocess.getoutput("sysctl -n hw.model")
+        if platform.system() == "Darwin"
+        else None,
+        "python": platform.python_version(),
+        "provider": "local HTTP mock",
+        "warmup_seconds": args.warmup_seconds,
+        "configuration": settings_config,
+        "sample_fields": SAMPLE_FIELDS,
+        "trials": all_trials,
+    }
+
+
+def write_summary(before, after, output):
+    revisions = [json.loads(gzip.decompress(path.read_bytes())) for path in (before, after)]
+    lines = [
+        "# Runtime benchmark comparison",
+        "",
+        f"Phase 3B baseline `{revisions[0]['commit']}` and candidate `{revisions[1]['commit']}`.",
+        f"Both ran on {revisions[1]['hardware_model'] or revisions[1]['processor']} with Python "
+        f"{revisions[1]['python']} and {revisions[1]['platform']}.",
+        "The gateway, driver and simulated upstream share one process and event loop. "
+        "CPU and RSS cover the entire process. RSS is its cumulative high-water mark.",
+        "Every request, including errors and timeouts, contributes to latency and throughput. "
+        "Each cell shows the median across repetitions.",
+        "",
+        "| Workload | Concurrency | Before p95 (ms) | After p95 (ms) | Before errors | After errors |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for workload in SUITE:
+        for concurrency in sorted({row["concurrency"] for row in revisions[1]["trials"]}):
+            groups = [
+                [
+                    row
+                    for row in artifact["trials"]
+                    if row["workload"] == workload and row["concurrency"] == concurrency
+                ]
+                for artifact in revisions
+            ]
+            if not all(groups):
+                continue
+            latency = [median(row["latency_ms"]["p95"] for row in group) for group in groups]
+            errors = [median(row["error_rate"] for row in group) for group in groups]
+            lines.append(
+                f"| {workload} | {concurrency} | {latency[0]:.2f} | {latency[1]:.2f} | "
+                f"{errors[0]:.1%} | {errors[1]:.1%} |"
+            )
+    lines.extend(
+        (
+            "",
+            "Raw artifacts include per-request outcomes, cache classification and TTFT, "
+            "plus trial CPU, RSS, process event-loop lag, telemetry queue depth and provider attempts.",
+            "These local measurements do not represent live model serving. The semantic workload "
+            "tests a single supported paraphrase and does not estimate wrong-hit risk for other tasks.",
+            "",
+        )
+    )
+    output.write_text("\n".join(lines))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--compare", type=Path, nargs=2)
+    parser.add_argument("--seed", type=int, default=62351)
+    parser.add_argument("--samples", type=int, default=250)
+    parser.add_argument("--sustained-samples", type=int, default=750)
+    parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--warmup-seconds", type=float, default=0.15)
+    parser.add_argument("--concurrency", nargs="+", type=int, default=[1, 10, 50, 100])
+    parser.add_argument("--workloads", nargs="+", choices=SUITE, default=SUITE)
+    args = parser.parse_args()
+    if args.compare:
+        write_summary(*args.compare, args.output)
+        return
+    if not args.commit or not all(1 <= c <= 100 for c in args.concurrency):
+        parser.error("Specify the revision and concurrency between 1 and 100.")
+    if min(args.samples, args.sustained_samples, args.trials) < 1 or args.warmup_seconds < 0:
+        parser.error("Specify positive sample and trial counts and nonnegative warmup.")
+    results = asyncio.run(run(args))
+    args.output.write_bytes(
+        gzip.compress(json.dumps(results, separators=(",", ":")).encode(), mtime=0)
+    )
+
+
+if __name__ == "__main__":
+    main()

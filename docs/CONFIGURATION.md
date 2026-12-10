@@ -78,7 +78,8 @@ Redirects, inherited proxy settings, and client credential forwarding are
 disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 
 ### `cache`
-- `enabled` (boolean): Enables or disables the in-process semantic cache.
+- `enabled` (boolean): Enables or disables the in-process response cache.
+- `semantic_models` (list): Defaults to empty. Only specified `provider/model` entries may use the documented semantic request contract with pinned BGE.
 - `similarity_threshold` (float): Minimum cosine similarity ($0.0$ to $1.0$) between incoming prompt embedding and cached prompt embedding to trigger a cache hit (default: `0.85`).
 - `ttl_seconds` (integer): Time-to-live for cached responses in seconds (default: `86400` / 24 hours).
 - `db_path` (string): SQLite metadata path. `SENTINELGATE_DB` overrides this setting. The gateway's response cache stays in worker memory.

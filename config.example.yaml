@@ -6,9 +6,10 @@ server:
   port: 8000
 
 cache:
-  # Local semantic caching using fastembed (BAAI/bge-small-en-v1.5)
+  # Exact cache with optional model-scoped BGE reuse
   enabled: true
   # Cosine similarity cutoff (0.0 to 1.0). 0.92 works well for matching paraphrased queries.
+  semantic_models: []  # Explicit provider/model allowlist
   similarity_threshold: 0.92
   # TTL for cached entries in seconds (default: 1 hour)
   ttl_seconds: 3600

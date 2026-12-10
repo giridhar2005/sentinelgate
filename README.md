@@ -185,9 +185,9 @@ All performance metrics below derive from real HTTP benchmarking over loopback s
 | **Direct Mock Upstream Latency** | **0.63 ms** (p50) / **1.30 ms** (p99) | Raw in-process ASGI mock provider (1,395 req/s) |
 | **Gateway Proxy Latency (Cache Miss)** | **7.52 ms** (p50) / **13.32 ms** (p99) | Full pipeline proxy with auth & telemetry |
 | **Net Gateway Overhead** | **+6.89 ms** (p50) / **+12.02 ms** (p99) | Gateway end-to-end minus mock baseline |
-| **Semantic Cache Hit (c=1)** | **1.69 ms** (p50) / **14.27 ms** (p99) | In-process SQLite WAL + FastEmbed ONNX (391 req/s) |
-| **Semantic Cache Hit (c=10)** | **14.79 ms** (p50) / **46.76 ms** (p99) | Concurrent client pool (564 req/s) |
-| **Semantic Cache Hit (c=50)** | **53.16 ms** (p50) / **95.62 ms** (p99) | High-concurrency client pool (504 req/s) |
+| **Exact Cache Hit (c=1)** | **1.69 ms** (p50) / **14.27 ms** (p99) | Repeated warmed prompt (391 req/s) |
+| **Exact Cache Hit (c=10)** | **14.79 ms** (p50) / **46.76 ms** (p99) | Concurrent client pool (564 req/s) |
+| **Exact Cache Hit (c=50)** | **53.16 ms** (p50) / **95.62 ms** (p99) | High-concurrency client pool (504 req/s) |
 | **Agent Tool Firewall Inspection** | **0.10 ms** (p50) / **1.37 ms** (p99) | Lexical AST parsing & SSRF validation (2,614 calls/s) |
 
 ### Speculative Latency Hedging (Simulated Upstream)
