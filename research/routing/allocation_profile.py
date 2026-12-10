@@ -107,14 +107,15 @@ def worker(data: dict[str, Any], *, cold_only: bool) -> dict[str, Any]:
     concurrent = {}
     for count in plan.profile_workers:
 
-        def timed(prompt: RoutingPrompt, queued: int) -> tuple[int, int]:
+        def timed(prompt: RoutingPrompt, queued: int) -> tuple[int, int, int]:
+            started = perf_counter_ns()
             elapsed = one(prompt)[-1]
-            return elapsed, perf_counter_ns() - queued
+            return elapsed, perf_counter_ns() - queued, started - queued
 
         with ThreadPoolExecutor(max_workers=count) as pool:
             list(pool.map(one, repeated[:count]))
             clock, cpu = perf_counter_ns(), process_time_ns()
-            samples: list[tuple[int, int]] = []
+            samples: list[tuple[int, int, int]] = []
             for start in range(0, len(repeated), count):
                 futures = [
                     pool.submit(timed, p, perf_counter_ns())
@@ -122,10 +123,11 @@ def worker(data: dict[str, Any], *, cold_only: bool) -> dict[str, Any]:
                 ]
                 samples.extend(f.result() for f in futures)
             cpu, clock = process_time_ns() - cpu, perf_counter_ns() - clock
-        execution, arrival = zip(*samples, strict=True)
+        execution, arrival, queue = zip(*samples, strict=True)
         concurrent[str(count)] = {
             "execution": summarize_ns(list(execution)),
             "submission": summarize_ns(list(arrival)),
+            "time_before_worker": summarize_ns(list(queue)),
             "cpu_ms_per_request": cpu / len(samples) / 1e6,
             "cpu_core_equivalents": cpu / clock,
             "rps": len(samples) * 1e9 / clock,
@@ -234,6 +236,13 @@ def measure(dataset: Path, evidence: Path) -> dict[str, Any]:
             "concurrent_worst_fold_p95_ms": {
                 str(w): max(
                     row["warm"]["concurrency"][str(w)]["submission"]["p95_ms"] for row in rows
+                )
+                for w in plan.profile_workers
+            },
+            "queue_worst_fold_p95_ms": {
+                str(w): max(
+                    row["warm"]["concurrency"][str(w)]["time_before_worker"]["p95_ms"]
+                    for row in rows
                 )
                 for w in plan.profile_workers
             },

@@ -127,6 +127,13 @@ def figure(results: dict[str, Any], resources: dict[str, Any], output: Path) -> 
         title="Submission to decision",
     )
     time.set_xscale("log", base=2)
+    time.set_yscale("log", base=2)
+    ticks = [0.25, 0.5, 1, 2, 4, 8, 16]
+    maximum = max(
+        point["concurrent_worst_fold_p95_ms"]["16"] for point in resources["summary"].values()
+    )
+    visible = [tick for tick in ticks if tick <= max(4, 1.25 * maximum)]
+    time.set_yticks(visible, [str(tick) for tick in visible])
     time.set_xticks([1, 4, 16], ["1", "4", "16"])
     time.legend(frameon=False, fontsize=8, loc="upper left")
     for panel in axes.ravel():

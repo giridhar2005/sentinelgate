@@ -403,3 +403,45 @@ scheduler load. Figures generated from the same recorded profile reproduce
 on the locked plotting stack. The fold records contain model parameters,
 hashes and numerical diagnostics. They omit request text, raw responses and
 provider credentials. No training or model loading is invoked by the gateway.
+
+## Phase 4B-R.4 constrained routing
+
+The [allocation study](../../docs/research/CONSTRAINED_ROUTING.md) uses
+the same development-only records and the R.3 hash-locked dependency
+overlay. Use the 3.12 project environment and research overlay from the
+previous section. Source-only checks do not require SciPy except for
+the optional independent LP regression. The experiment requires SciPy
+for that independent check and imports it only on the offline path.
+
+```bash
+export PYTHONPATH="$scratch/nonlinear-deps"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+run="$scratch/allocation"
+study="$scratch/development-only"
+archive=research/routing/artifacts/phase4br4
+
+uv run --locked --no-sync python -m research.routing.allocation_experiment \
+  --dataset "$study" --output "$run" --freeze-only
+cmp "$archive/candidate.json" "$run/candidate.json"
+uv run --locked --no-sync python -m research.routing.allocation_experiment \
+  --dataset "$study" --output "$run"
+uv run --locked --no-sync python -m research.routing.allocation_profile \
+  --dataset "$study" --evidence "$run" --output "$run/resources.json"
+uv run --locked --no-sync python -m research.routing.allocation_power \
+  --dataset "$study" --evidence "$run" --output "$run/power.json"
+uv run --locked --no-sync python -m pytest -q tests/test_routing_allocation.py
+(cd "$archive" && shasum -a 256 -c SHA256SUMS)
+for file in candidate.json fold_models.json results.json power.json; do
+  cmp "$archive/$file" "$run/$file" || exit
+done
+
+env -u PYTHONPATH MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/nonlinear-plots/bin/python" \
+  -m research.routing.plot_allocation --evidence "$run" --output "$run/frontiers.svg"
+```
+
+Results, fit coefficients and planning output are deterministic on the
+recorded numerical environment. Timing depends on the host and workload.
+Use the archived timing artifact to reproduce the published figure bytes.
+The [fresh evaluation specification](../../docs/research/FRESH_PAIRED_EVALUATION.md)
+identifies the missing data and the required gates before evaluating
+the single frozen candidate.
