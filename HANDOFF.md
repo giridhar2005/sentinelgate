@@ -383,3 +383,8 @@ done
 
 - Started at clean `3c6b7d8` on `v2/foundation-audit`. The prior five research manifests verify, including the R.4 fresh candidate and evidence. The hardening reference `631b1b3` contains no routing research source.
 - Registered coherent probability calibration, model-parameter uncertainty, split conformal scoring, disjoint policy tuning and grouped stress tests before fitting. The [R.5 protocol](docs/research/UNCERTAINTY_ROUTING.md) leaves the independently frozen R.4 protocol and candidate in force. Next action is the calibrated replay and invariant verification.
+
+## Phase 4B-R.5 checkpoint 2 — calibrated replay and mathematical tests
+
+- The R.4 baseline replayed 491 offline tests at 88.87% runtime coverage. All five R.5 outer folds ran with three disjoint calibration, conformal and policy roles. Archived E0 and R.4 request-cost point decisions reproduced on the same cohort. R.1 signed and marginal probability controls retain predictions in their original outcome spaces.
+- `python -m pytest -q tests/test_routing_uncertainty.py` passed 19 focused tests with the locked research overlay. Tests cover proper scores, category order, isotonic ties, independent gradient and covariance examples, conformal indexing, split roles, causal fallback and bounded artifact validation. An initial full singleton audit passed every primary decision. Next action is to reproduce the final evidence, verify the locked suites and profile the serialized scorer.
