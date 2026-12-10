@@ -141,3 +141,31 @@ feature extraction only.
 An independent validation tally reproduced the fixed 25% cheap-model
 mixture. It accepted 1,236 of 1,787 answers, compared with 1,244 for
 always-strong, at 21.73% lower estimated list-price cost. [Verification artifacts](artifacts/mmlu-prox-en-v1/verification/)
+
+## Frozen evaluation
+
+The [results report](../../docs/research/LEARNED_ROUTING_RESULTS.md) includes
+all registered baselines, paired intervals, calibration, subject failures
+and the promotion decision. Run the freeze with development data only.
+The held-out command then evaluates the committed plan. Descriptive curves
+show the registered grid, which must stay separate from future model
+selection on this data.
+
+```bash
+evaluation=research/routing/artifacts/mmlu-prox-en-v1/evaluation
+uv run --locked --no-sync python -m research.routing.evaluate freeze \
+  --dataset "$scratch/prepared" --output "$scratch/frozen-plan.json"
+cmp "$evaluation/frozen-plan.json" "$scratch/frozen-plan.json"
+uv run --locked --no-sync python -m research.routing.evaluate heldout \
+  --dataset "$scratch/prepared" --plan "$evaluation/frozen-plan.json" \
+  --output "$scratch/heldout.json"
+gzip -n -9 -c "$scratch/heldout.json" > "$scratch/heldout.json.gz"
+cmp "$evaluation/heldout.json.gz" "$scratch/heldout.json.gz"
+
+uv venv --python 3.12.16 "$scratch/plots"
+uv pip sync --python "$scratch/plots/bin/python" --only-binary :all: \
+  --require-hashes research/routing/requirements-plots.txt
+MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/plots/bin/python" \
+  -m research.routing.plot_evaluation --results "$scratch/heldout.json.gz" \
+  --output "$scratch/figures"
+```
