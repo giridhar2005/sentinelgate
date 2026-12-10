@@ -136,9 +136,17 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         memory_only=True,
     )
 
+    runtime_metrics = RuntimeMetrics()
+
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         logger.info("Initializing SentinelGate Gateway engine...")
+        if config.routing_observation is not None and not demo_mode:
+            from sentinelgate.services.routing_observation import RoutingObserver
+
+            pipeline.routing_observer = RoutingObserver.start(
+                config.routing_observation, runtime_metrics
+            )
         try:
             evals.pipeline.start()
             try:
@@ -155,15 +163,23 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         finally:
             logger.info("Gracefully terminating SentinelGate runtime...")
             try:
-                await gateway_router.close()
+                if pipeline.routing_observer is not None:
+                    await pipeline.routing_observer.close()
+            finally:
+                pipeline.routing_observer = None
+                await close_gateway()
+
+    async def close_gateway() -> None:
+        try:
+            await gateway_router.close()
+        finally:
+            try:
+                await evals.pipeline.stop()
             finally:
                 try:
-                    await evals.pipeline.stop()
+                    await workers.close()
                 finally:
-                    try:
-                        await workers.close()
-                    finally:
-                        cache.close()
+                    cache.close()
 
     app = FastAPI(
         title="SentinelGate",
@@ -237,7 +253,6 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         RequestBodyLimitMiddleware,
         max_body_size=config.server.max_body_size_bytes,
     )
-    runtime_metrics = RuntimeMetrics()
     app.add_middleware(InferenceAdmission, settings=config.runtime, metrics=runtime_metrics)
 
     if config.server.cors_origins:

@@ -6,7 +6,7 @@ import sqlite3
 import time
 import uuid
 from dataclasses import replace
-from typing import Any, AsyncGenerator, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Any, AsyncGenerator, Dict, List, Optional, cast
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -51,6 +51,9 @@ from sentinelgate.services.router.contracts import (
     UpstreamProtocolError,
 )
 
+if TYPE_CHECKING:
+    from sentinelgate.services.routing_observation import RoutingObserver
+
 logger = logging.getLogger("sentinelgate.pipeline")
 
 
@@ -82,6 +85,7 @@ class GatewayPipeline:
         self.cache_enabled = config.cache.enabled if config else True
         self.otlp = OTLPExporter()
         self.workers = workers
+        self.routing_observer: RoutingObserver | None = None
 
     async def _blocking(self, fn, /, *args, **kwargs):
         if self.workers is not None:
@@ -409,6 +413,30 @@ class GatewayPipeline:
             provider_request["tools"] = tools
         request_payload: Dict[str, Any] = {**provider_request, **options}
 
+        observer = self.routing_observer
+        if observer is not None and not (
+            auth_ctx is not None
+            and auth_ctx.is_admin
+            and request.headers.get("X-SentinelGate-Observation") == "mcq-en-v1"
+            and model == "auto"
+            and protocol == "openai"
+            and temperature == 0
+            and "no-store" not in directives
+            and guard_cfg.pii_masking
+            and guard_cfg.prompt_injection_block
+            and secret_action != "off"
+            and not (
+                tools
+                or options
+                or system_prompt
+                or pii_mapping
+                or secret_mapping
+                or scrubbed_count
+                or enable_hedging
+            )
+        ):
+            observer = None
+
         tool_blocked = False
         tool_detail: Optional[str] = None
         hedge_meta = None
@@ -436,6 +464,8 @@ class GatewayPipeline:
         try:
             if stream:
                 streaming = await run_until_disconnect(request, stream_response())
+                if observer is not None and isinstance(streaming, StreamingResponse):
+                    observer.offer(masked_messages, route_metadata)
                 return streaming if streaming is not None else JSONResponse({}, status_code=499)
             if enable_hedging:
                 hedged = await run_until_disconnect(
@@ -484,6 +514,8 @@ class GatewayPipeline:
         is_safe, threat, _, sanitized = await self._blocking(
             AgentToolGuard.inspect_response, response_json
         )
+        if is_safe and observer is not None:
+            observer.offer(masked_messages, route_metadata)
         if not is_safe:
             tool_blocked = True
             tool_detail = threat or "tool_blocked"

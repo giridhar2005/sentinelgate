@@ -16,6 +16,7 @@ _BUCKETS = (
     0.0001,
     0.0005,
     0.001,
+    0.002,
     0.0025,
     0.005,
     0.01,
@@ -45,6 +46,12 @@ class Stage(StrEnum):
     COMPLETION = "completion"
     BUDGET_RESERVATION = "budget_reservation"
     BUDGET_SETTLEMENT = "budget_settlement"
+    OBSERVATION_LOAD = "observation_load"
+    OBSERVATION_QUEUE = "observation_queue"
+    OBSERVATION_FEATURES = "observation_features"
+    OBSERVATION_SCORE = "observation_score"
+    OBSERVATION_DECISION = "observation_decision"
+    OBSERVATION_COMPLETE = "observation_complete"
 
 
 class Event(StrEnum):
@@ -71,6 +78,17 @@ class Event(StrEnum):
     BUDGET_SETTLED = "budget_settled"
     BUDGET_RELEASED = "budget_released"
     BUDGET_UNCERTAIN = "budget_uncertain"
+    OBSERVATION_AVAILABLE_V1 = "observation_available_ridge_v1"
+    OBSERVATION_CONFIG_ERROR = "observation_config_error"
+    OBSERVATION_LOAD_ERROR = "observation_load_error"
+    OBSERVATION_UNSUPPORTED = "observation_unsupported"
+    OBSERVATION_BUSY = "observation_busy"
+    OBSERVATION_ERROR = "observation_error"
+    OBSERVATION_DEADLINE = "observation_deadline"
+    OBSERVATION_RECOMMENDATION = "observation_recommendation"
+    OBSERVATION_TIE = "observation_tie"
+    OBSERVATION_AGREED = "observation_agreed"
+    OBSERVATION_DISAGREED = "observation_disagreed"
 
 
 class RuntimeMetrics:

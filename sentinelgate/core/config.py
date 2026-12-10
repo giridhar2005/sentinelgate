@@ -110,6 +110,7 @@ class AppConfig(BaseModel):
     guardrails: GuardrailsConfig = Field(default_factory=GuardrailsConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     evals: EvalsConfig = Field(default_factory=EvalsConfig)
+    routing_observation: object = None
     mcp_destinations: Dict[str, MCPDestination] = Field(default_factory=dict)
     providers: Dict[str, ProviderConfig] = Field(default_factory=dict)
 
