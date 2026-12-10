@@ -117,3 +117,27 @@ The full-data embedding extraction was stopped to bound compute.
 
 [Full development artifacts](artifacts/mmlu-prox-en-v1/primary/) ·
 [Feature pilot artifacts](artifacts/mmlu-prox-en-v1/feature-pilot/)
+
+### Reusing embeddings
+
+Pass `--feature-cache "$scratch/feature-cache"` when running an embedding
+experiment. The cache binds each batch to the ordered rendered input
+hashes, feature schema, BGE contract, and extraction dependency versions.
+It stores checksum-verified little-endian float32 vectors. Writes are
+atomic and one trainer stops adding new batches at 512 entries. A warm
+hit needs no ONNX model initialization. Because the encoder can change
+slightly with padding, the cache preserves batch boundaries and does
+not move individual vectors between batches. Use a local research
+directory for the cache.
+
+`python -m research.routing.profile_embeddings --dataset <prepared>
+--cache-root <new directory> --output <new report>` compares 64 identical
+validation prompts across sequential, bucketed cold and warm runs. Across
+two local probes, sequential extraction took 18.84–18.85 s, bucketed cold
+extraction took 11.56–11.72 s, and warm reads took 3.19–3.57 ms. Cold and
+warm matrices were byte-equivalent as arrays. This timing covers offline
+feature extraction only.
+
+An independent validation tally reproduced the fixed 25% cheap-model
+mixture. It accepted 1,236 of 1,787 answers, compared with 1,244 for
+always-strong, at 21.73% lower estimated list-price cost. [Verification artifacts](artifacts/mmlu-prox-en-v1/verification/)

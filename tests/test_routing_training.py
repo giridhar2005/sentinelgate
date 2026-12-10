@@ -110,3 +110,51 @@ def test_parallel_embedding_preserves_request_order(monkeypatch):
     vectors = features.embedding_matrix(prompts, workers=2, batch_size=2)
     assert list(vectors.argmax(axis=1)) == [len(prompt.text) for prompt in prompts]
     np.testing.assert_array_equal(vectors, features.embedding_matrix(prompts, batch_size=1))
+
+
+def test_embedding_cache_reuses_batches_without_a_model(tmp_path, monkeypatch):
+    from research.routing import features
+    from research.routing.feature_cache import EmbeddingCache
+
+    class Embedder:
+        def embed(self, prompts, **kwargs):
+            for prompt in prompts:
+                vector = np.zeros(384, dtype=np.float32)
+                vector[len(prompt) % 384] = 1
+                yield vector
+
+    cache = EmbeddingCache(tmp_path, features.SCHEMA)
+    monkeypatch.setattr(features, "get_shared_text_embedding", Embedder)
+    prompts = [RoutingPrompt("Q" * size, ("A", "B")) for size in (19, 3, 12, 10, 8)]
+    cold = features.embedding_matrix(prompts, workers=2, batch_size=2, cache=cache)
+
+    def unavailable():
+        raise AssertionError("Warm feature cache attempted to initialize a model.")
+
+    monkeypatch.setattr(features, "get_shared_text_embedding", unavailable)
+    warm = features.embedding_matrix(
+        prompts, workers=1, batch_size=2, cache=EmbeddingCache(tmp_path, features.SCHEMA)
+    )
+    np.testing.assert_array_equal(cold, warm)
+    assert not list(tmp_path.glob(".batch-*"))
+    assert all(b"Q" * 8 not in file.read_bytes() for file in tmp_path.glob("*.bin"))
+
+
+def test_embedding_cache_rejects_wrong_scope_and_corrupt_vectors(tmp_path):
+    from research.routing.feature_cache import EmbeddingCache
+
+    cache = EmbeddingCache(tmp_path, "test-feature-v1")
+    vector = np.zeros((1, 384), dtype=np.float32)
+    vector[:, 3] = 1
+    cache.write(["first"], vector)
+    original = next(tmp_path.glob("*.bin"))
+    cache.write(["second"], vector)
+    other = next(file for file in tmp_path.glob("*.bin") if file != original)
+    other.write_bytes(original.read_bytes())
+
+    assert cache.read(["second"]) is None
+    assert EmbeddingCache(tmp_path, "test-feature-v2").read(["first"]) is None
+    original.write_bytes(b"bad")
+    assert cache.read(["first"]) is None
+    cache.write(["first"], vector)
+    np.testing.assert_array_equal(cache.read(["first"]), vector)

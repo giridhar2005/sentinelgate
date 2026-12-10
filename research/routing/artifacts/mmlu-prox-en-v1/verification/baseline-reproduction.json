@@ -1,0 +1,9 @@
+{
+  "always_strong_accepted": 1244,
+  "cheap_picks": 454,
+  "fixed_25_accepted": 1236,
+  "fixed_25_cost_ns": 1207250035,
+  "relative_cost_reduction": 0.21726591904396075,
+  "requests": 1787,
+  "strong_cost_ns": 1542350160
+}

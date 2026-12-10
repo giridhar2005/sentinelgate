@@ -9,6 +9,7 @@ from typing import Literal
 
 import numpy as np
 
+from research.routing.feature_cache import EmbeddingCache
 from sentinelgate.services.embeddings import (
     BGE_CONTRACT,
     get_shared_text_embedding,
@@ -91,26 +92,37 @@ def feature_width(mode: Mode) -> int:
 
 
 def embedding_matrix(
-    prompts: list[RoutingPrompt], *, batch_size: int = 32, workers: int = 1
+    prompts: list[RoutingPrompt],
+    *,
+    batch_size: int = 32,
+    workers: int = 1,
+    cache: EmbeddingCache | None = None,
 ) -> np.ndarray:
-    if batch_size < 1 or not 1 <= workers <= 4:
-        raise ValueError("Embedding needs a positive batch size and one to four offline workers.")
-    embedder = get_shared_text_embedding()
+    if not 1 <= batch_size <= 32 or not 1 <= workers <= 4:
+        raise ValueError("Embedding supports batches of up to 32 and one to four offline workers.")
     texts = [prompt.text for prompt in prompts]
     # Similar lengths share a batch to limit ONNX padding. Restore original row order.
     indices = sorted(range(len(texts)), key=lambda index: len(texts[index]))
     chunks = [indices[i : i + batch_size] for i in range(0, len(indices), batch_size)]
     output = np.empty((len(prompts), BGE_CONTRACT.dimensions), dtype=np.float64)
 
-    def encode(chunk: list[int]) -> tuple[list[int], list[np.ndarray]]:
-        vectors = [
-            normalized_vector(raw)
-            for raw in embedder.embed(
-                [texts[index] for index in chunk], parallel=None, batch_size=batch_size
-            )
-        ]
-        if len(vectors) != len(chunk):
+    def encode(chunk: list[int]) -> tuple[list[int], np.ndarray]:
+        batch = [texts[index] for index in chunk]
+        if cache is not None:
+            existing = cache.read(batch)
+            if existing is not None:
+                return chunk, existing
+        embedder = get_shared_text_embedding()
+        vectors = np.asarray(
+            [
+                normalized_vector(raw)
+                for raw in embedder.embed(batch, parallel=None, batch_size=batch_size)
+            ]
+        )
+        if vectors.shape != (len(chunk), BGE_CONTRACT.dimensions):
             raise ValueError("Embedding inference did not return one vector per request.")
+        if cache is not None:
+            cache.write(batch, vectors)
         return chunk, vectors
 
     if workers == 1:
@@ -118,13 +130,18 @@ def embedding_matrix(
             output[chunk] = vectors
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for chunk, vectors in pool.map(encode, chunks):
-                output[chunk] = vectors
+            for start in range(0, len(chunks), workers):
+                for chunk, vectors in pool.map(encode, chunks[start : start + workers]):
+                    output[chunk] = vectors
     return output
 
 
 def matrices(
-    prompts: list[RoutingPrompt], modes: tuple[Mode, ...], *, embedding_workers: int = 1
+    prompts: list[RoutingPrompt],
+    modes: tuple[Mode, ...],
+    *,
+    embedding_workers: int = 1,
+    feature_cache: EmbeddingCache | None = None,
 ) -> dict[Mode, np.ndarray]:
     if not prompts:
         raise ValueError("No prompts to featurize.")
@@ -134,7 +151,7 @@ def matrices(
         else None
     )
     embeddings = (
-        embedding_matrix(prompts, workers=embedding_workers)
+        embedding_matrix(prompts, workers=embedding_workers, cache=feature_cache)
         if any(m != "engineered" for m in modes)
         else None
     )

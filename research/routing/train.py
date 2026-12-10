@@ -15,6 +15,7 @@ import numpy as np
 
 from research.routing.baselines import paired, policies, replay
 from research.routing.dataset import Example, SourceManifest, file_sha256
+from research.routing.feature_cache import EmbeddingCache
 from research.routing.features import MODES, SCHEMA, Mode, RoutingPrompt, matrices
 from research.routing.logistic import fit, log_loss
 from research.routing.prepare import SOURCE
@@ -104,6 +105,7 @@ def train(
     train_groups: int | None = None,
     validation_groups: int | None = None,
     embedding_workers: int = 1,
+    feature_cache: Path | None = None,
 ) -> dict[str, Any]:
     if output.exists():
         raise FileExistsError("Use a new training output directory.")
@@ -117,8 +119,13 @@ def train(
     validation_rows = choose_groups(validation_rows, validation_groups, source.partition.seed)
     train_prompts, validation_prompts = map(read_prompts, (train_rows, validation_rows))
     started = time.perf_counter()
-    x_train = matrices(train_prompts, modes, embedding_workers=embedding_workers)
-    x_valid = matrices(validation_prompts, modes, embedding_workers=embedding_workers)
+    cache = EmbeddingCache(feature_cache, SCHEMA) if feature_cache is not None else None
+    x_train = matrices(
+        train_prompts, modes, embedding_workers=embedding_workers, feature_cache=cache
+    )
+    x_valid = matrices(
+        validation_prompts, modes, embedding_workers=embedding_workers, feature_cache=cache
+    )
     feature_wall = time.perf_counter() - started
 
     models: dict[str, Any] = {}
@@ -200,6 +207,7 @@ def train(
         "mixture_cheap_share": 0.25,
         "seed": source.partition.seed,
         "feature_batch_seconds": feature_wall,
+        "persistent_feature_cache": feature_cache is not None,
         "fitting_seconds": fit_wall,
         "feature_latency": measured_features,
         "process_peak_rss_bytes": peak,
@@ -221,6 +229,7 @@ def main() -> None:
     parser.add_argument("--train-groups", type=int)
     parser.add_argument("--validation-groups", type=int)
     parser.add_argument("--embedding-workers", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--feature-cache", type=Path)
     args = parser.parse_args()
     report = train(
         args.dataset,
@@ -229,6 +238,7 @@ def main() -> None:
         train_groups=args.train_groups,
         validation_groups=args.validation_groups,
         embedding_workers=args.embedding_workers,
+        feature_cache=args.feature_cache,
     )
     print(
         json.dumps(
