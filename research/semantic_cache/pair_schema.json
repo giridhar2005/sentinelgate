@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelgate.dev/schemas/semantic-cache-pair-v1.json",
+  "title": "SentinelGate semantic-cache evaluation pair",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pair_id",
+    "request_id",
+    "cached_response_id",
+    "dataset_id",
+    "dataset_revision",
+    "license",
+    "relationship",
+    "domain",
+    "dependency_keys",
+    "provider",
+    "model",
+    "model_revision",
+    "generation_config_sha256",
+    "label",
+    "label_method",
+    "rubric_version"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "pair_id": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string", "minLength": 1},
+    "cached_response_id": {"type": "string", "minLength": 1},
+    "dataset_id": {"type": "string", "minLength": 1},
+    "dataset_revision": {"type": "string", "minLength": 1},
+    "license": {"type": "string", "minLength": 1},
+    "relationship": {
+      "enum": ["exact", "paraphrase", "format_only", "hard_negative", "unrelated", "unknown"]
+    },
+    "domain": {"type": "string", "minLength": 1},
+    "dependency_keys": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "provider": {"type": "string", "minLength": 1},
+    "model": {"type": "string", "minLength": 1},
+    "model_revision": {"type": ["string", "null"]},
+    "generation_config_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "label": {"type": ["boolean", "null"]},
+    "label_method": {
+      "enum": ["independent_human", "adjudicated_human", "programmatic_gold", "model_judge", "equivalence_proxy", "synthetic", "missing"]
+    },
+    "rubric_version": {"type": "string", "minLength": 1},
+    "context_ids": {"type": "array", "items": {"type": "string"}},
+    "text_payload_ref": {"type": ["string", "null"], "description": "Opaque reference to a separately permissioned local payload; never a prompt dump in reports."}
+  }
+}

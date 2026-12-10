@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "phase": "5A",
+  "status": "blocked_pending_response_validity_cohort",
+  "cohort_id": null,
+  "thresholds_evaluated": [],
+  "scored_requests": 0,
+  "results": null,
+  "reason": "Reviewed public candidates contain request equivalence or generated-output fields, but no audited labels that establish whether a specific cached response satisfies a distinct incoming request under a frozen rubric. No response-validity experiment is reported.",
+  "runtime_policy_changed": false,
+  "provider_calls": 0,
+  "next_required_action": "Complete source-rights and model-revision audit, acquire permitted response-level labels or conduct the documented blinded annotation protocol, then freeze dependency-group splits and Phase 5B thresholds before evaluation."
+}

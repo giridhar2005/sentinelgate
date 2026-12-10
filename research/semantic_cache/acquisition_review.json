@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-11",
+  "status": "no_response_validity_cohort_cleared",
+  "scoring_performed": false,
+  "provider_calls": 0,
+  "sources": [
+    {
+      "id": "vcache_lmarena",
+      "uri": "https://huggingface.co/datasets/vCache/SemBenchmarkLmArena",
+      "hosted_license": "apache-2.0",
+      "size_rows_hosted_view": 51100,
+      "label_semantics": "ID_Set equivalence clusters; not independent cached-response correctness labels",
+      "exact_model_revisions_verified": false,
+      "upstream_prompt_rights_verified": false,
+      "decision": "exploratory_candidate_after_response_level_label_audit"
+    },
+    {
+      "id": "vcache_classification",
+      "uri": "https://huggingface.co/datasets/vCache/SemBenchmarkClassification",
+      "hosted_license": "apache-2.0",
+      "size_rows_hosted_view": 37836,
+      "hosted_bytes": 3920000000,
+      "label_semantics": "model output strings and fixed-label classification tasks; independent ground-truth relation not established by inspected fields",
+      "exact_model_revisions_verified": false,
+      "upstream_source_rights_verified": false,
+      "decision": "promising_narrow_candidate_require_schema_lineage_and_gold_label_audit_before_download"
+    },
+    {
+      "id": "vcache_search_queries",
+      "uri": "https://huggingface.co/datasets/vCache/SemBenchmarkSearchQueries",
+      "hosted_license": "apache-2.0",
+      "size_rows_hosted_view": 150000,
+      "label_semantics": "equivalence groups; response_llama_3_8b observed as a constant placeholder in hosted preview and reported as defective by a 2026 public audit",
+      "exact_model_revisions_verified": false,
+      "decision": "exclude_from_response_validity_evaluation"
+    },
+    {
+      "id": "glue_qqp_mirror",
+      "uri": "https://huggingface.co/datasets/nyu-mll/glue/tree/270145bb4a47a3c381e7606a6c5335a5543da6e8/qqp",
+      "hosted_license": "other",
+      "label_semantics": "question-pair duplicate labels, no cached responses",
+      "decision": "do_not_redistribute_or_use_until_upstream_rights_are_resolved; hard-negative diagnostics only"
+    }
+  ],
+  "required_next_evidence": [
+    "source-level license and prompt-use rights",
+    "exact generator model and revision provenance",
+    "field-level proof of ground-truth response-validity labels",
+    "authorized response text handling plan",
+    "grouped split manifest and duplicate audit",
+    "owner-ratified task-specific wrong-hit budget"
+  ]
+}
