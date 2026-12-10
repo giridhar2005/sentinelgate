@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from typing import List
 
 from fastapi import APIRouter, Request, Response
@@ -13,7 +14,7 @@ def escape_label(val: str) -> str:
 
 
 @router.get("/metrics")
-async def prometheus_metrics(request: Request):
+def prometheus_metrics(request: Request):
     """Serve real-time operational telemetry in standard Prometheus exposition format (RFC 0004)."""
     evals = request.app.state.evals
     gateway_router = request.app.state.router
@@ -27,7 +28,7 @@ async def prometheus_metrics(request: Request):
     ]
 
     # Query metrics from SQLite WAL
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
         conn.row_factory = sqlite3.Row
 
         # 1. Total Requests by model, provider, status
@@ -36,6 +37,7 @@ async def prometheus_metrics(request: Request):
             SELECT model, provider, status, COUNT(*) as count
             FROM request_metrics
             GROUP BY model, provider, status
+            ORDER BY count DESC, model, provider, status LIMIT 128
             """
         ).fetchall()
 
@@ -95,27 +97,32 @@ async def prometheus_metrics(request: Request):
         lines.append("")
 
         # 4. Latency Distribution Histogram (seconds)
-        lat_rows = [
-            r[0] / 1000.0 for r in conn.execute("SELECT latency_ms FROM request_metrics").fetchall()
-        ]
-        buckets = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
+        buckets = (5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000)
+        columns = ", ".join("COUNT(CASE WHEN latency_ms <= ? THEN 1 END)" for _ in buckets)
+        aggregate = conn.execute(
+            f"SELECT COUNT(*), COALESCE(SUM(latency_ms), 0), {columns} FROM request_metrics",
+            buckets,
+        ).fetchone()
+        total_rows, total_ms, *bucket_counts = aggregate
 
         lines.append(
-            "# HELP sentinelgate_request_duration_seconds End-to-end request duration histogram in seconds."
+            "# HELP sentinelgate_request_duration_seconds Retained request telemetry in seconds."
         )
         lines.append("# TYPE sentinelgate_request_duration_seconds histogram")
-        for b in buckets:
-            cnt = sum(1 for lat in lat_rows if lat <= b)
-            lines.append(f'sentinelgate_request_duration_seconds_bucket{{le="{b}"}} {cnt}')
-        lines.append(f'sentinelgate_request_duration_seconds_bucket{{le="+Inf"}} {len(lat_rows)}')
-        lines.append(f"sentinelgate_request_duration_seconds_sum {sum(lat_rows):.4f}")
-        lines.append(f"sentinelgate_request_duration_seconds_count {len(lat_rows)}")
+        for bucket, count in zip(buckets, bucket_counts, strict=True):
+            lines.append(
+                f'sentinelgate_request_duration_seconds_bucket{{le="{bucket / 1000}"}} {count}'
+            )
+        lines.append(f'sentinelgate_request_duration_seconds_bucket{{le="+Inf"}} {total_rows}')
+        lines.append(f"sentinelgate_request_duration_seconds_sum {total_ms / 1000:.4f}")
+        lines.append(f"sentinelgate_request_duration_seconds_count {total_rows}")
         lines.append("")
 
         # 5. Financial Economics
         econ_agg = conn.execute(
             """
-            SELECT SUM(cost_usd) as spent, SUM(cost_saved_usd) as saved
+            SELECT (SELECT COALESCE(SUM(charged_ns), 0) / 1000000000.0 FROM provider_attempts) as spent,
+                   SUM(cost_saved_usd) as saved
             FROM request_metrics
             """
         ).fetchone()
@@ -206,5 +213,18 @@ async def prometheus_metrics(request: Request):
             )
     lines.append("")
 
+    lines.extend(request.app.state.runtime_metrics.prometheus())
+    telemetry = evals.pipeline
+    lines.extend(
+        (
+            "# TYPE sentinelgate_telemetry_losses_total counter",
+            f'sentinelgate_telemetry_losses_total{{reason="queue_or_worker"}} {telemetry.dropped_items}',
+            f'sentinelgate_telemetry_losses_total{{reason="write_failed"}} {telemetry.failed_items}',
+            "# TYPE sentinelgate_telemetry_queue_depth gauge",
+            f"sentinelgate_telemetry_queue_depth {telemetry.queue.qsize()}",
+            "# TYPE sentinelgate_workers_active gauge",
+            f"sentinelgate_workers_active {request.app.state.workers.active}",
+        )
+    )
     body = "\n".join(lines) + "\n"
     return Response(content=body, media_type="text/plain; version=0.0.4; charset=utf-8")

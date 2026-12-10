@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.services.accounting import (
     NANODOLLARS,
     AttemptLedger,
@@ -40,9 +41,30 @@ class ProviderAttempt:
     finished: bool = False
 
     async def finish(self, state: FinalState, amount_ns: int = 0) -> None:
-        if not self.finished:
-            await asyncio.to_thread(self.ledger.finalize, self.attempt_id, state, amount_ns)
+        if self.finished:
+            return
+
+        async def finalize() -> None:
+            with timed(Stage.BUDGET_SETTLEMENT):
+                applied = await asyncio.to_thread(
+                    self.ledger.finalize, self.attempt_id, state, amount_ns
+                )
             self.finished = True
+            if applied:
+                event(
+                    {
+                        "settled": Event.BUDGET_SETTLED,
+                        "released": Event.BUDGET_RELEASED,
+                        "uncertain": Event.BUDGET_UNCERTAIN,
+                    }[state]
+                )
+
+        settlement = asyncio.create_task(finalize())
+        try:
+            await asyncio.shield(settlement)
+        except asyncio.CancelledError:
+            await settlement
+            raise
 
     async def settle_usage(self, usage: dict[str, Any]) -> None:
         prompt, output = usage.get("prompt_tokens"), usage.get("completion_tokens")
@@ -75,6 +97,7 @@ async def provider_attempt(
         return
     prices = get_model_pricing(provider, model, providers, use_fallback=False)
     if prices == (0.0, 0.0):
+        event(Event.BUDGET_DENIED)
         raise BudgetAdmissionError("No billing rates configured for this provider model.")
     try:
         prompt = len(json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"))
@@ -84,12 +107,23 @@ async def provider_attempt(
         )
         estimate = _cost_ns(prompt, output * positive_int(request_data.get("n", 1), 16), prices)
     except (ValueError, TypeError, RecursionError) as exc:
+        event(Event.BUDGET_DENIED)
         raise BudgetAdmissionError("Unable to estimate provider usage.") from exc
 
-    # A cancelled caller must observe the outcome of SQLite admission before it exits.
-    admission = asyncio.create_task(
-        asyncio.to_thread(ledger.reserve, scope, provider, model, estimate)
-    )
+    # Keep cancellation behind the durable reservation and its release if no bytes can be sent.
+    async def reserve() -> str:
+        with timed(Stage.BUDGET_RESERVATION):
+            try:
+                attempt_id = await asyncio.to_thread(
+                    ledger.reserve, scope, provider, model, estimate
+                )
+            except BudgetAdmissionError:
+                event(Event.BUDGET_DENIED)
+                raise
+        event(Event.BUDGET_RESERVED)
+        return attempt_id
+
+    admission = asyncio.create_task(reserve())
     try:
         attempt_id = await asyncio.shield(admission)
     except asyncio.CancelledError:
@@ -98,7 +132,7 @@ async def provider_attempt(
         except BudgetAdmissionError:
             pass
         else:
-            await asyncio.to_thread(ledger.finalize, attempt_id, "released")
+            await ProviderAttempt(ledger, attempt_id, prices).finish("released")
         raise
 
     attempt = ProviderAttempt(ledger, attempt_id, prices)

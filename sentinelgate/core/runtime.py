@@ -6,7 +6,6 @@ from collections.abc import Callable, Coroutine
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
-from functools import partial
 from threading import Lock
 from typing import Any, TypeVar
 
@@ -15,6 +14,14 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from sentinelgate.core.config import RuntimeConfig
+from sentinelgate.core.runtime_metrics import (
+    Event,
+    RuntimeMetrics,
+    Stage,
+    current_metrics,
+    event,
+    observe,
+)
 
 _T = TypeVar("_T")
 
@@ -32,6 +39,19 @@ class RequestRuntime:
     settings: RuntimeConfig
     started: float = field(default_factory=time.monotonic)
     attempts: int = 0
+    transports: int = 0
+    admission_observed: bool = False
+
+    def observe_admission(self) -> None:
+        if not self.admission_observed:
+            self.admission_observed = True
+            observe(Stage.ADMISSION, time.monotonic() - self.started)
+
+    def start_transport(self) -> None:
+        if self.transports:
+            event(Event.PROVIDER_ADDITIONAL_ATTEMPT)
+        self.transports += 1
+        event(Event.PROVIDER_ATTEMPT)
 
     @property
     def remaining(self) -> float:
@@ -60,6 +80,7 @@ async def run_until_disconnect(request: Request, call: Coroutine[Any, Any, _T]) 
         completed, _ = await asyncio.wait((operation, watcher), return_when=asyncio.FIRST_COMPLETED)
         if operation in completed:
             return await operation
+        await watcher
         return None
     finally:
         for task in (operation, watcher):
@@ -84,10 +105,17 @@ class BoundedWorkers:
             return self._active
 
     async def run(self, fn: Callable[..., _T], *args, **kwargs) -> _T:
+        submitted = time.monotonic()
+
+        def execute() -> _T:
+            observe(Stage.WORKER_QUEUE, time.monotonic() - submitted)
+            return fn(*args, **kwargs)
+
         with self._lock:
             if self._closed or self._active >= self._capacity:
+                event(Event.WORKERS_SATURATED)
                 raise RuntimeOverloaded("Inference worker capacity is occupied.")
-            future = self._pool.submit(copy_context().run, partial(fn, *args, **kwargs))
+            future = self._pool.submit(copy_context().run, execute)
             self._active += 1
 
         def release(_):
@@ -104,11 +132,20 @@ class BoundedWorkers:
 
 
 class InferenceAdmission:
-    _PATHS = {"/v1/chat/completions", "/v1/messages", "/v1/embeddings", "/api/replay"}
+    _PATHS = {
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/embeddings",
+        "/v1/cache/warm",
+        "/api/replay",
+    }
 
-    def __init__(self, app: ASGIApp, settings: RuntimeConfig):
+    def __init__(
+        self, app: ASGIApp, settings: RuntimeConfig, metrics: RuntimeMetrics | None = None
+    ):
         self.app = app
         self.settings = settings
+        self.metrics = metrics
         self._active = 0
         self._lock = Lock()
 
@@ -117,36 +154,58 @@ class InferenceAdmission:
             await self.app(scope, receive, send)
             return
 
+        runtime = RequestRuntime(self.settings)
         with self._lock:
             admitted = self._active < self.settings.max_inflight_requests
             if admitted:
                 self._active += 1
         if not admitted:
+            if self.metrics is not None:
+                self.metrics.event(Event.ADMISSION_SATURATED)
+                self.metrics.observe(Stage.COMPLETION, time.monotonic() - runtime.started)
             await self._error(scope, receive, send, 503, "Inference capacity is occupied.")
             return
 
-        committed = False
+        status = 0
 
         async def track_commit(message: Message) -> None:
-            nonlocal committed
+            nonlocal status
             if message["type"] == "http.response.start":
-                committed = True
+                status = message["status"]
             await send(message)
 
-        runtime = RequestRuntime(self.settings)
         token = current_runtime.set(runtime)
+        observations = current_metrics.set(self.metrics)
+        event(Event.ADMITTED)
+        outcome = Event.FAILED
         try:
             async with asyncio.timeout(runtime.remaining):
                 await self.app(scope, receive, track_commit)
+            if status == 499:
+                outcome = Event.CANCELLED
+            elif status == 504:
+                outcome = Event.TIMED_OUT
+            elif 200 <= status < 400:
+                outcome = Event.SUCCEEDED
+            elif 400 <= status < 500:
+                outcome = Event.REJECTED
         except TimeoutError:
-            if committed:
+            outcome = Event.TIMED_OUT
+            if status:
                 raise
             await self._error(scope, receive, send, 504, "Inference deadline exceeded.")
         except RuntimeOverloaded:
-            if committed:
+            if status:
                 raise
             await self._error(scope, receive, send, 503, "Inference worker capacity is occupied.")
+        except asyncio.CancelledError:
+            outcome = Event.CANCELLED
+            raise
         finally:
+            runtime.observe_admission()
+            event(outcome)
+            observe(Stage.COMPLETION, time.monotonic() - runtime.started)
+            current_metrics.reset(observations)
             current_runtime.reset(token)
             with self._lock:
                 self._active -= 1

@@ -12,7 +12,14 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.config import AppConfig, GuardrailsConfig
-from sentinelgate.core.runtime import AttemptsExhausted, BoundedWorkers, run_until_disconnect
+from sentinelgate.core.runtime import (
+    AttemptsExhausted,
+    BoundedWorkers,
+    RuntimeOverloaded,
+    current_runtime,
+    run_until_disconnect,
+)
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.accounting import BillingScope, BudgetAdmissionError, billing_scope
 from sentinelgate.services.agent_guard import AgentToolGuard
@@ -208,6 +215,9 @@ class GatewayPipeline:
         extra_payload: Optional[Dict[str, Any]] = None,
     ) -> Any:
         t_perf_start = time.perf_counter()
+        runtime = current_runtime.get()
+        if runtime is not None:
+            runtime.observe_admission()
         req_id = (
             f"chatcmpl-{uuid.uuid4().hex[:12]}"
             if protocol == "openai"
@@ -278,9 +288,10 @@ class GatewayPipeline:
             return err_resp
         tools, options = structured["tools"], structured["options"]
         try:
-            planned_provider, internal_model, _, route_metadata = self.router.plan_model(
-                model, masked_messages
-            )
+            with timed(Stage.ROUTING):
+                planned_provider, internal_model, _, route_metadata = self.router.plan_model(
+                    model, masked_messages
+                )
         except UnknownModel:
             return make_error_response(
                 protocol,
@@ -342,11 +353,14 @@ class GatewayPipeline:
                     guard_cfg,
                     secret_action,
                 )
-                cached_result = await self._blocking(self.cache.lookup_request, cache_key)
-            except (sqlite3.Error, UnicodeError):
+                with timed(Stage.CACHE_LOOKUP):
+                    cached_result = await self._blocking(self.cache.lookup_request, cache_key)
+            except (sqlite3.Error, RuntimeOverloaded, UnicodeError):
+                event(Event.CACHE_ERROR)
                 logger.warning("Cache lookup unavailable")
                 cached_result = None
             if cached_result:
+                event(Event.CACHE_EXACT if cached_result.kind == "exact" else Event.CACHE_SEMANTIC)
                 from sentinelgate.services.pipeline_helpers import build_cache_hit_response
 
                 await _audit("cache.hit", "success", f"similarity={cached_result.similarity:.6f}")
@@ -368,6 +382,9 @@ class GatewayPipeline:
                     user_prompt=user_prompt,
                     to_anthropic_fn=self._to_anthropic_response,
                 )
+            event(Event.CACHE_MISS)
+        else:
+            event(Event.CACHE_BYPASS)
 
         # ---------------------------------------------------------------------
         # STAGE 4: BUDGET & CIRCUIT BREAKER CHECK
@@ -494,7 +511,8 @@ class GatewayPipeline:
         ):
             try:
                 await self._blocking(self.cache.store_request, cache_key, response_json)
-            except sqlite3.Error:
+            except (sqlite3.Error, RuntimeOverloaded):
+                event(Event.CACHE_ERROR)
                 logger.warning("Cache store unavailable")
 
         # ---------------------------------------------------------------------
@@ -561,6 +579,7 @@ class GatewayPipeline:
             )
             return JSONResponse(status_code=200, content=anthropic_json, headers=headers)
 
+        response_json["id"] = req_id
         for choice in response_json.get("choices", []):
             message = choice.get("message", {})
             message.pop("_block_order", None)

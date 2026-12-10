@@ -6,6 +6,8 @@ import platform
 import resource
 import sqlite3
 import time
+import uuid
+from contextlib import closing
 from typing import Optional
 
 import numpy as np
@@ -14,6 +16,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from sentinelgate.core.security import reporting_scope
+from sentinelgate.services.accounting import BillingScope, billing_scope
+from sentinelgate.services.cache import RequestCacheKey
 
 logger = logging.getLogger("sentinelgate.dashboard_api")
 
@@ -34,16 +38,22 @@ async def run_live_benchmark(request: Request, body: Optional[BenchmarkRunReques
     n_requests = max(5, min(200, req_body.requests or 50))
     test_type = req_body.test_type or "cache_hit"
 
+    cache = request.app.state.cache
+    workers = request.app.state.workers
+    sample = [{"role": "user", "content": "What is connection pooling in async HTTP clients?"}]
+    principal = request.state.auth_context.principal_id
+    key = RequestCacheKey.build(principal, "dashboard-benchmark", "benchmark", sample, {}, {})
     if test_type == "cache_hit":
-        cache = request.app.state.cache
-        cache.store(
-            messages=[
-                {"role": "user", "content": "What is connection pooling in async HTTP clients?"}
-            ],
-            model="gpt-4o-mini",
-            response={
-                "id": "bench-seed",
-                "choices": [{"message": {"content": "Connection pooling reuses active sockets."}}],
+        await workers.run(
+            cache.store_request,
+            key,
+            {
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": "Connection pooling reuses active sockets."},
+                    }
+                ]
             },
         )
 
@@ -54,23 +64,23 @@ async def run_live_benchmark(request: Request, body: Optional[BenchmarkRunReques
         async with sem:
             t0 = time.perf_counter()
             if test_type == "cache_hit":
-                _ = request.app.state.cache.lookup(
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": "Explain connection pooling in async HTTP clients.",
-                        }
-                    ],
-                    model="gpt-4o-mini",
-                )
+                match = await workers.run(cache.lookup_request, key)
+                if match is None:
+                    raise RuntimeError("Benchmark cache entry was evicted.")
             else:
-                _ = await request.app.state.router.execute_request(
-                    {
-                        "model": "gpt-4o-mini",
-                        "messages": [{"role": "user", "content": f"Compute test payload {idx}"}],
-                    },
-                    stream=False,
-                )
+                token = billing_scope.set(BillingScope(principal, uuid.uuid4().hex))
+                try:
+                    await request.app.state.router.execute_request(
+                        {
+                            "model": "gpt-4o-mini",
+                            "messages": [
+                                {"role": "user", "content": f"Compute test payload {idx}"}
+                            ],
+                        },
+                        stream=False,
+                    )
+                finally:
+                    billing_scope.reset(token)
             lat_ms = (time.perf_counter() - t0) * 1000.0
             latencies.append(lat_ms)
 
@@ -111,7 +121,7 @@ async def get_guardrail_audit_logs(request: Request, limit: int = 50):
     scope = reporting_scope(request)
     evals = request.app.state.evals
     await evals.pipeline.flush()
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with closing(sqlite3.connect(evals.db_path, timeout=15.0)) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -131,7 +141,7 @@ async def get_audit_events(request: Request, limit: int = 100, event_type: Optio
     scope = reporting_scope(request)
     evals = request.app.state.evals
     await evals.pipeline.flush()
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with closing(sqlite3.connect(evals.db_path, timeout=15.0)) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """

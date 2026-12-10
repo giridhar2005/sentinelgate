@@ -159,3 +159,11 @@
 - SQLite records bounded metadata-only outcomes, requires dataset/model/config/rubric provenance, and detects conflicting reruns. `/v1/evals/export` pages every outcome chronologically. Legacy labels lack sound provenance and are counted separately.
 - `python -m pytest -q tests/test_evaluation_integrity.py tests/test_dashboard_evals.py tests/test_tenant_privacy.py` passed 26 tests in the locked Python 3.12 environment. Log at `/tmp/sg-3c-evals.log`. Ruff, mypy and diff check passed.
 - Next action: instrument bounded request, worker, stream, accounting and telemetry stages and review shutdown.
+
+## Phase 3C checkpoint 3 — lifecycle and observability
+
+- Prior evaluation commit `3273f59`.
+- Added per-app monotonic stage histograms and bounded event dimensions for requests, cache classes, worker waits, routing, embeddings, actual provider transport attempts, streams, budget transitions, saturation and cancellation. Telemetry failures are counted and recent best-effort rows are capped. The Prometheus spend counter reads the durable attempt ledger.
+- Added lifecycle cleanup covering cancellation during discovery, protected in-progress settlement from cancellation, and removed the dashboard cache benchmark's blocking legacy vector operations.
+- `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 384 tests, 2 deselected, at 88.39% coverage on locked Python 3.12. Log at `/tmp/sg-3c-observability.log`. Ruff, mypy and diff check passed.
+- Next action: implement and run the comparable benchmark lab, perform the critical diff review, and execute the full supported verification matrix.

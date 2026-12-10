@@ -10,6 +10,7 @@ import httpx
 from sentinelgate.core.circuit import ProviderCircuitBreaker
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.core.runtime import BoundedWorkers, RequestRuntime, current_runtime
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.services.accounting import AttemptLedger, billing_scope
 from sentinelgate.services.router.contracts import UnknownModel
 from sentinelgate.services.router.failover import execute_failover_loop, stream_response_lines
@@ -269,20 +270,20 @@ class ProviderRouter:
         stream: bool = False,
     ) -> Tuple[Union[Dict[str, Any], AsyncGenerator[str, None]], str, str]:
         requested_model = request_data.get("model", "gpt-4o-mini")
-        provider, model, fallbacks = self.resolve_model(
-            requested_model, request_data.get("messages")
-        )
-
-        candidates_queue = [(provider, model)]
-        for fallback in fallbacks:
-            try:
-                candidate = self.resolve_model(fallback)[:2]
-            except UnknownModel:
-                continue
-            if candidate not in candidates_queue:
-                candidates_queue.append(candidate)
+        with timed(Stage.ROUTING):
+            provider, model, fallbacks = self.resolve_model(
+                requested_model, request_data.get("messages")
+            )
+            candidates_queue = [(provider, model)]
+            for fallback in fallbacks:
+                try:
+                    candidate = self.resolve_model(fallback)[:2]
+                except UnknownModel:
+                    continue
+                if candidate not in candidates_queue:
+                    candidates_queue.append(candidate)
+            run_queue = self.circuit_breaker.filter_available_candidates(candidates_queue)
         runtime = current_runtime.get() or RequestRuntime(self.config.runtime)
-        run_queue = self.circuit_breaker.filter_available_candidates(candidates_queue)
         client = await self.get_client()
 
         chaos_cfg = {
@@ -319,6 +320,7 @@ class ProviderRouter:
 
         def _inc_triggered():
             self.hedged_triggered_count += 1
+            event(Event.HEDGE_TRIGGERED)
 
         existing = current_runtime.get()
         token = current_runtime.set(existing or RequestRuntime(self.config.runtime))

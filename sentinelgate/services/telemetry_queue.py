@@ -17,6 +17,7 @@ from contextlib import closing
 from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sentinelgate.telemetry_queue")
+_MAX_HISTORY_ROWS = 20_000
 
 
 class AsyncTelemetryPipeline:
@@ -111,17 +112,7 @@ class AsyncTelemetryPipeline:
                 principal_id,
             ),
         )
-        if self._running and self._worker_task and not self._worker_task.done():
-            try:
-                self.queue.put_nowait(payload)
-                self._wake.set()
-                return
-            except asyncio.QueueFull:
-                self.dropped_items += 1
-                return
-
-        # Fallback to direct write if pipeline worker isn't active
-        self._write_single_request(payload[1])
+        self._enqueue(payload)
 
     def enqueue_guardrail(
         self,
@@ -137,16 +128,21 @@ class AsyncTelemetryPipeline:
             "guardrail",
             (request_id, event_type, "", 1 if blocked else 0, time.time(), principal_id),
         )
-        if self._running and self._worker_task and not self._worker_task.done():
-            try:
-                self.queue.put_nowait(payload)
-                self._wake.set()
-                return
-            except asyncio.QueueFull:
-                self.dropped_items += 1
-                return
+        self._enqueue(payload)
 
-        self._write_single_guardrail(payload[1])
+    def _enqueue(self, payload: Tuple[str, Tuple]) -> None:
+        if not self._running:
+            # Synchronous callers can use the telemetry API without an application worker.
+            self._flush_batch_sync([payload])
+            return
+        if self._worker_task is None or self._worker_task.done():
+            self.dropped_items += 1
+            return
+        try:
+            self.queue.put_nowait(payload)
+            self._wake.set()
+        except asyncio.QueueFull:
+            self.dropped_items += 1
 
     async def _worker_loop(self):
         """Background flusher loop batching items with 100ms or 50 items trigger."""
@@ -188,6 +184,19 @@ class AsyncTelemetryPipeline:
                         guard_rows,
                     )
 
+                if req_rows:
+                    conn.execute(
+                        """DELETE FROM request_metrics WHERE id <=
+                           (SELECT id FROM request_metrics ORDER BY id DESC LIMIT 1 OFFSET ?)""",
+                        (_MAX_HISTORY_ROWS,),
+                    )
+                if guard_rows:
+                    conn.execute(
+                        """DELETE FROM guardrail_events WHERE id <=
+                           (SELECT id FROM guardrail_events ORDER BY id DESC LIMIT 1 OFFSET ?)""",
+                        (_MAX_HISTORY_ROWS,),
+                    )
+
             self._flushed_requests_count += len(req_rows)
             self._flushed_guardrails_count += len(guard_rows)
         except sqlite3.Error as exc:
@@ -221,34 +230,3 @@ class AsyncTelemetryPipeline:
             self.queue.task_done()
         if items:
             self._flush_batch_sync(items)
-
-    def _write_single_request(self, row: Tuple):
-        """Fallback direct write for synchronous tests or when worker is stopped."""
-        try:
-            with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
-                conn.execute(
-                    """
-                    INSERT INTO request_metrics (
-                        request_id, model, provider, latency_ms, cache_hit,
-                        prompt_tokens, completion_tokens, cost_usd, cost_saved_usd, timestamp, ttft_ms,
-                        status, prompt_snippet, similarity_score, timing_breakdown, response_snippet, principal_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    row,
-                )
-        except Exception as e:
-            logger.error(f"Fallback request metric write failed: {e}")
-
-    def _write_single_guardrail(self, row: Tuple):
-        """Fallback direct write for synchronous tests or when worker is stopped."""
-        try:
-            with closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
-                conn.execute(
-                    """
-                    INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp, principal_id)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """,
-                    row,
-                )
-        except Exception as e:
-            logger.error(f"Fallback guardrail write failed: {e}")

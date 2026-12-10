@@ -10,7 +10,8 @@ from typing import Any, Dict, List
 
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from sentinelgate.core.runtime import BoundedWorkers
+from sentinelgate.core.runtime import BoundedWorkers, current_runtime
+from sentinelgate.core.runtime_metrics import Stage, observe
 from sentinelgate.core.telemetry_otlp import TraceContext
 from sentinelgate.services.pipeline_guardrails import make_error_response
 from sentinelgate.services.stream_validation import (
@@ -164,8 +165,10 @@ async def handle_streaming_pipeline(
         return make_error_response(
             protocol, "Invalid or interrupted provider stream.", status_code=502
         )
-    if timings.first_token is not None:
-        headers["X-Upstream-TTFT-Ms"] = f"{timings.ms(timings.first_token):.3f}"
+    upstream_ttft = timings.ms(timings.first_token)
+    if upstream_ttft is not None:
+        observe(Stage.UPSTREAM_TTFT, upstream_ttft / 1000.0)
+        headers["X-Upstream-TTFT-Ms"] = f"{upstream_ttft:.3f}"
     if timings.terminal is not None:
         headers["X-Upstream-Complete-Ms"] = f"{timings.ms(timings.terminal):.3f}"
     headers["X-Agent-Firewall-Blocked"] = str(blocked).lower()
@@ -177,6 +180,14 @@ async def handle_streaming_pipeline(
         return prefix + f"data: {json.dumps(data)}\n\n"
 
     async def generate():
+        runtime = current_runtime.get()
+
+        def first_deliverable() -> None:
+            nonlocal runtime
+            if runtime is not None and not blocked:
+                observe(Stage.CLIENT_TTFT, time.monotonic() - runtime.started)
+                runtime = None
+
         if protocol == "openai":
             for choice in choices:
                 message = choice["message"]
@@ -192,6 +203,8 @@ async def handle_streaming_pipeline(
                     "model": chosen_m,
                     "choices": [{"index": choice["index"], "delta": delta, "finish_reason": None}],
                 }
+                if delta.get("content") or delta.get("tool_calls"):
+                    first_deliverable()
                 yield sse(chunk)
                 chunk["choices"] = [
                     {
@@ -239,6 +252,7 @@ async def handle_streaming_pipeline(
                 {"type": "content_block_start", "index": idx, "content_block": initial},
                 "content_block_start",
             )
+            first_deliverable()
             yield sse(
                 {"type": "content_block_delta", "index": idx, "delta": delta},
                 "content_block_delta",

@@ -88,3 +88,31 @@ and conflicting results are rejected. The store caps capacity at 100,000
 records and rejects further new records explicitly. Historical shadow rows
 remain available for migration review and are reported as unverified counts.
 They lack reliable provenance and do not supply training labels.
+
+## Runtime measurements
+
+The authenticated Prometheus endpoint exposes fixed-label per-process stage
+histograms and event counters. Admission starts before body parsing and
+authentication and ends at the serving handler or rejection. Request admission
+rejects when full. The queue stage measures time between executor submission
+and worker dispatch. Routing observations measure planning invocations, while
+cache lookup includes worker wait and candidate scoring. Transport attempts
+start after accounting admission. Additional attempts count retries, failover
+and hedge launches together, with a separate hedge-trigger counter. Reservation
+and settlement timings cover the corresponding SQLite work.
+
+Upstream TTFT starts when stream collection begins and ends on the first
+observed upstream token. Client TTFT measures when a validated content event
+becomes available for delivery. Completion measures ASGI request duration.
+These clocks are monotonic. Metric dimensions contain no request, principal,
+provider credential, prompt or response values. The new histograms and counters
+reset with the process. Existing SQLite summaries describe retained telemetry.
+The durable attempt ledger supplies charged spend.
+
+The app retains up to 20,000 recent rows in each best-effort telemetry table and
+bounds the in-memory write queue. Queue overflow and write failures are
+counted. The separate durable audit and financial tables retain their existing
+operator-managed history. Inference does not depend on metric writes. Startup
+cancellation and shutdown close transports, stop the telemetry worker, drain
+bounded workers and close the cache. An already-started SQLite reservation or
+settlement can delay cancellation while its durable outcome is made known.

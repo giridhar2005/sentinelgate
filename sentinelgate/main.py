@@ -14,6 +14,7 @@ from sentinelgate._version import __version__
 from sentinelgate.core.config import AppConfig, load_config
 from sentinelgate.core.database import init_db
 from sentinelgate.core.runtime import BoundedWorkers, InferenceAdmission, RuntimeOverloaded
+from sentinelgate.core.runtime_metrics import RuntimeMetrics
 from sentinelgate.core.security import (
     JSONLogFormatter,
     LogSanitizationFilter,
@@ -138,15 +139,17 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         logger.info("Initializing SentinelGate Gateway engine...")
-        evals.pipeline.start()
         try:
-            discovery_info = await ProviderDiscovery.discover()
-            gateway_router.apply_discovery(discovery_info)
-            app.state.discovery_info = discovery_info
-            print_startup_banner(discovery_info, host=config.server.host, port=config.server.port)
-        except Exception as e:
-            logger.warning("Provider auto-discovery failed (%s)", type(e).__name__)
-        try:
+            evals.pipeline.start()
+            try:
+                discovery_info = await ProviderDiscovery.discover()
+                gateway_router.apply_discovery(discovery_info)
+                app.state.discovery_info = discovery_info
+                print_startup_banner(
+                    discovery_info, host=config.server.host, port=config.server.port
+                )
+            except Exception as exc:
+                logger.warning("Provider auto-discovery failed (%s)", type(exc).__name__)
             await gateway_router.get_client()
             yield
         finally:
@@ -157,8 +160,10 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
                 try:
                     await evals.pipeline.stop()
                 finally:
-                    await workers.close()
-                    cache.close()
+                    try:
+                        await workers.close()
+                    finally:
+                        cache.close()
 
     app = FastAPI(
         title="SentinelGate",
@@ -232,7 +237,8 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         RequestBodyLimitMiddleware,
         max_body_size=config.server.max_body_size_bytes,
     )
-    app.add_middleware(InferenceAdmission, settings=config.runtime)
+    runtime_metrics = RuntimeMetrics()
+    app.add_middleware(InferenceAdmission, settings=config.runtime, metrics=runtime_metrics)
 
     if config.server.cors_origins:
         app.add_middleware(
@@ -254,6 +260,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.state.virtual_keys = virtual_keys
     app.state.tiers = tiers
     app.state.workers = workers
+    app.state.runtime_metrics = runtime_metrics
     pipeline = GatewayPipeline(
         router=gateway_router,
         cache=cache,

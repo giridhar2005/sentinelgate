@@ -12,6 +12,7 @@ import httpx
 
 from sentinelgate.core.circuit import ProviderCircuitBreaker
 from sentinelgate.core.runtime import AttemptsExhausted, RequestRuntime
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.services.accounting import AttemptLedger, BillingScope, BudgetAdmissionError
 from sentinelgate.services.router.contracts import (
     ProviderUnavailable,
@@ -237,19 +238,27 @@ async def execute_failover_loop(
                             asyncio.timeout(runtime.take_attempt()),
                             attempt_boundary() as attempt,
                         ):
-                            source = stream_response_lines(client, p_type, url, headers, payload, m)
-                            async with aclosing(account_stream(source, attempt)) as accounted:
-                                async for frame in accounted:
-                                    if frame.strip() == "data: [DONE]":
-                                        outcome = 200
-                                        breaker.finish(permit, outcome)
-                                    yield frame
+                            runtime.start_transport()
+                            with timed(Stage.PROVIDER_ATTEMPT):
+                                source = stream_response_lines(
+                                    client, p_type, url, headers, payload, m
+                                )
+                                async with aclosing(account_stream(source, attempt)) as accounted:
+                                    async for frame in accounted:
+                                        if frame.strip() == "data: [DONE]":
+                                            outcome = 200
+                                            breaker.finish(permit, outcome)
+                                        yield frame
                     except httpx.HTTPStatusError as exc:
                         outcome = _health_code(exc.response.status_code)
                         raise ProviderUnavailable(
                             "Streaming provider rejected the request."
                         ) from None
-                    except (httpx.TransportError, TimeoutError):
+                    except (httpx.TimeoutException, TimeoutError):
+                        event(Event.PROVIDER_TIMEOUT)
+                        outcome = 502
+                        raise
+                    except httpx.TransportError:
                         outcome = 502
                         raise
                     except UpstreamProtocolError:
@@ -267,7 +276,9 @@ async def execute_failover_loop(
             outcome = None
             try:
                 async with asyncio.timeout(runtime.take_attempt()), attempt_boundary() as attempt:
-                    res_json = await read_completion(client, url, headers, payload)
+                    runtime.start_transport()
+                    with timed(Stage.PROVIDER_ATTEMPT):
+                        res_json = await read_completion(client, url, headers, payload)
                     if attempt is not None:
                         await attempt.settle_usage(reported_usage(res_json, p_type))
                     if p_type == "gemini":
@@ -296,6 +307,7 @@ async def execute_failover_loop(
                 if status == 503 or permit.probe:
                     break
             except (TimeoutError, httpx.TimeoutException) as exc:
+                event(Event.PROVIDER_TIMEOUT)
                 outcome, last_error = 502, exc
                 if runtime.remaining <= 0:
                     break

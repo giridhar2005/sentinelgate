@@ -14,6 +14,7 @@ from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
 import numpy as np
 
 from sentinelgate.core.database import init_cache_schema
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.services.embeddings import BGE_CONTRACT, normalized_vector
 from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
 
@@ -142,8 +143,12 @@ class SemanticCache:
         if text is None or self.embedding_model is None:
             return None
         try:
-            return normalized_vector(next(iter(self.embedding_model.embed([text], parallel=None))))
+            with timed(Stage.EMBEDDING):
+                return normalized_vector(
+                    next(iter(self.embedding_model.embed([text], parallel=None)))
+                )
         except Exception as exc:
+            event(Event.EMBEDDING_ERROR)
             logger.warning("Semantic cache embedding unavailable (%s)", type(exc).__name__)
             return None
 

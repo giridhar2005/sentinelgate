@@ -10,7 +10,8 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query, Re
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt
 
-from sentinelgate.core.runtime import RuntimeOverloaded, run_until_disconnect
+from sentinelgate.core.runtime import RuntimeOverloaded, current_runtime, run_until_disconnect
+from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.core.security import make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter
 from sentinelgate.services.embeddings import EmbeddingUnavailable
@@ -128,6 +129,9 @@ async def chat_completions(
 @router.post("/embeddings")
 async def create_embeddings(req: EmbeddingsRequest, request: Request):
     start_time = time.perf_counter()
+    runtime = current_runtime.get()
+    if runtime is not None:
+        runtime.observe_admission()
     req_id = f"emb-{uuid.uuid4().hex[:12]}"
     app_router = request.app.state.router
 
@@ -161,12 +165,13 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
     if error is not None:
         return error
     try:
-        emb_response = await run_until_disconnect(
-            request,
-            app_router.execute_embeddings(
-                model=req.model, inputs=[item["content"] for item in masked]
-            ),
-        )
+        with timed(Stage.EMBEDDING):
+            emb_response = await run_until_disconnect(
+                request,
+                app_router.execute_embeddings(
+                    model=req.model, inputs=[item["content"] for item in masked]
+                ),
+            )
         if emb_response is None:
             return JSONResponse({}, status_code=499)
         latency_ms = (time.perf_counter() - start_time) * 1000.0
@@ -179,6 +184,7 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
     except RuntimeOverloaded:
         raise
     except EmbeddingUnavailable:
+        event(Event.EMBEDDING_ERROR)
         return make_openai_error("Embedding generation unavailable.", status_code=503)
 
 
