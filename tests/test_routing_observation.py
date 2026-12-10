@@ -137,3 +137,45 @@ def test_invalid_input_and_scoring_exception_are_counted(monkeypatch) -> None:
     asyncio.run(observer.close())
     assert metric(metrics, "observation_error", 1)
     assert "sensitive-score-diagnostic" not in "\n".join(metrics.prometheus())
+
+
+def test_stream_observation_waits_for_admitted_stream_and_respects_privacy(test_app) -> None:
+    client, app = test_app
+    provider_calls = []
+
+    def response(request: httpx.Request) -> httpx.Response:
+        provider_calls.append(request.content)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=(
+                b'data: {"choices":[{"index":0,"delta":{"content":"B"},"finish_reason":null}]}\n\n'
+                b'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],'
+                b'"usage":{"prompt_tokens":10,"completion_tokens":2}}\n\ndata: [DONE]\n\n'
+            ),
+        )
+
+    app.state.router.client = httpx.AsyncClient(transport=httpx.MockTransport(response))
+    metrics = app.state.runtime_metrics
+    observer = RoutingObserver.start(SETTINGS, metrics)
+    assert observer is not None
+    app.state.pipeline.routing_observer = observer
+    for headers in ({**HEADER, "Cache-Control": "no-store"}, HEADER):
+        with client.stream(
+            "POST", "/v1/chat/completions", json={**PAYLOAD, "stream": True}, headers=headers
+        ) as stream:
+            assert stream.status_code == 200
+            assert "data: [DONE]" in "".join(stream.iter_text())
+    asyncio.run(observer.close())
+    assert len(provider_calls) == 2
+    assert provider_calls[0] == provider_calls[1]
+    assert metric(metrics, "observation_recommendation", 1) or metric(
+        metrics, "observation_deadline", 1
+    )
+    with get_db(app.state.db_path) as conn:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM provider_attempts WHERE state = 'settled'"
+            ).fetchone()[0]
+            == 2
+        )

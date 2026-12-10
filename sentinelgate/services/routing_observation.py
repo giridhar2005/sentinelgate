@@ -93,6 +93,9 @@ class RoutingObserver:
                 self._pool.submit(self._work, text, classification == "complex", submitted)
             except Exception:
                 self._running = False
+                # The executor can enqueue before worker initialization fails.
+                # Stop accepting work until this instance is shut down.
+                self._closed = True
                 self.metrics.event(Event.OBSERVATION_ERROR)
 
     def _work(self, text: str, heuristic_strong: bool, submitted: float) -> None:
