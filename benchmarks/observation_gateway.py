@@ -50,9 +50,9 @@ def kernel() -> dict[str, Any]:
     scorer = SignedRidge.compile(load_artifact(CANDIDATE, CANDIDATE_SHA256))
     initialized = (time.perf_counter_ns() - start) / 1e6
 
-    def score(submitted: int) -> list[float]:
+    def score(submitted: int, text: str = TEXT) -> list[float]:
         started = time.perf_counter_ns()
-        vector = engineered(parse_prompt(TEXT))
+        vector = engineered(parse_prompt(text))
         extracted = time.perf_counter_ns()
         value = scorer.score(vector)
         predicted = time.perf_counter_ns()
@@ -79,6 +79,13 @@ def kernel() -> dict[str, Any]:
                 rows.extend(task.result() for task in tasks)
         cases[str(count)] = rows
     labels = ("queue", "features", "score", "policy", "end_to_end")
+    suffix = "\nA. Mercury\nB. Saturn"
+    sweep = {}
+    for length in (128, 512, 4096, 8192, 16384):
+        text = ("Compare equation A and sample 42. " * length)[: length - len(suffix)] + suffix
+        sweep[str(length)] = percentiles(
+            [score(time.perf_counter_ns(), text)[-1] for _ in range(128)]
+        )
     return {
         "initialize_ms": initialized,
         "cold_ms": dict(zip(labels, cold, strict=True)),
@@ -88,6 +95,7 @@ def kernel() -> dict[str, Any]:
             }
             for name, rows in cases.items()
         },
+        "length_sweep_serial_ms": sweep,
     }
 
 
@@ -184,7 +192,7 @@ async def measure(args) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("disabled", "observation_only"), required=True)
+    parser.add_argument("--mode", choices=("disabled", "observation_only", "kernel"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--seed", type=int, default=20261230)
@@ -197,7 +205,11 @@ def main() -> None:
         1 <= args.samples <= 1000 and 1 <= args.sustained <= 5000 and 1 <= args.trials <= 5
     ):
         parser.error("Benchmark bounds exceeded.")
-    result = asyncio.run(measure(args))
+    result = (
+        {"schema_version": 1, "commit": args.commit, "kernel": kernel()}
+        if args.mode == "kernel"
+        else asyncio.run(measure(args))
+    )
     data = gzip.compress(
         json.dumps(result, separators=(",", ":"), allow_nan=False).encode(), mtime=0
     )
