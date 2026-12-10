@@ -3,7 +3,8 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
-- Phase 4A is verified. [Research protocol](docs/research/LEARNED_ROUTING_PROTOCOL.md) and [dataset manifests](research/routing/README.md) govern Phase 4B training.
+- Phase 4A through 4D offline research is verified. The [frozen study](docs/research/LEARNED_ROUTING_RESULTS.md) missed its quality gates, so learned routing is a no-go for deployment. The [model card](docs/research/LEARNED_ROUTER_MODEL_CARD.md) and [research workflow](research/routing/README.md) link the artifacts and verification.
+- [Phase 3 follow-ups](docs/audit/PHASE3_FOLLOWUPS.md) track exact-cache and streaming latency regressions and 503s at concurrency 100. Docker, container security and live-provider verification remain pending.
 - Phase 3C and 3D local gates passed. Runtime candidate `c57ddb0` is the measured and verified source. Benchmark artifacts and operating limits are in [the runtime lab](docs/RUNTIME_LAB.md).
 - Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
@@ -245,3 +246,11 @@
 - In the primary held-out test the calibrated policy scored 68.39% at $0.7199 estimated USD per 1,000. Always-strong scored 69.88% at $0.8551 and the fixed mixture scored 69.59% at $0.6834. The learned policy missed both quality gates on test and history, and the supported slice gate on test. [Results](docs/research/LEARNED_ROUTING_RESULTS.md) cover uncertainty, calibration shift and development ablations. The router remains an offline experiment.
 - Built the figures with `python -m research.routing.plot_evaluation` in the separate hashed plot environment, then regenerated and compared both SVGs byte-for-byte. The plot dependency audit reported zero findings. The 15 focused tests, Ruff, mypy, lockfile consistency, checksums and diff check passed.
 - Next action: export and verify the numerical serving artifact and validate feature, probability and decision parity against the frozen reference on development inputs. Document the integration and retain the deterministic gateway.
+
+## Phase 4D — offline release candidate and decision
+
+- Held-out report commit `2707317`. Numerical artifact and model-card commit `4361165`. Added a size-bounded JSON loader with explicit artifact identity, strict feature and numerical contracts, versioned training and calibration metadata, and checksum verification. The recommendation interface accepts an external eligibility set and monotonic deadline. There is no production wiring.
+- Executed `python -m research.routing.verify_policy --dataset <development-only prepared data> --plan <frozen-plan.json> --report <heldout.json.gz> --output <new directory>` twice. Exported policy bytes matched. On 1,787 validation prompts the artifact matched every selected model and escalation disposition. Maximum probability drift was 2.22e-16. Three local in-process trials had p95 between 0.198 and 0.199 ms. This is single-request CPU timing, with concurrency and gateway overhead unmeasured.
+- `python -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85` passed 412 tests on locked Python 3.12.16 with 2 model tests deselected, 88.87% coverage and the existing Starlette warning. `ruff check .`, `ruff format --check .`, `mypy sentinelgate research/routing`, `uv lock --check --offline`, both research checksum manifests and staged diff integrity passed. [Model card](docs/research/LEARNED_ROUTER_MODEL_CARD.md) and [integration design](docs/research/LEARNED_ROUTER_INTEGRATION.md) describe intended use, eligibility and rollback.
+- Decision: no-go for learned router deployment. The scientific replay is complete and the policy failed to outperform the simple mixtures on the primary test. No live provider calls or release actions were performed. Keep the evaluated test and history partitions retired from model selection.
+- Next research task for any additional iteration: register a new paired dataset and compare a development-only predictor of the incremental benefit of the strong candidate against the same fixed-mixture controls. Use fresh held-out groups for any new promotion claim. Phase 3 performance and release follow-ups remain tracked separately.
