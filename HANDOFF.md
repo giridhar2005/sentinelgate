@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 4B-R.1 is complete. The [signed-benefit replay](docs/research/SIGNED_BENEFIT.md) beat the fixed mixture at matched estimated cost in nested development evaluation and trailed the privileged subject prior. Learned routing remains offline pending fresh paired evidence. No R.2 work or serving changes were made.
 - Phase 4A-R is complete. The original failure remains immutable, and the [learnability report](docs/research/LEARNED_ROUTING_LEARNABILITY.md) supports a future controlled experiment on signed benefit. Promotion remains no-go. No new router was trained or activated in this checkpoint.
 - Phase 4A through 4D offline research is verified. The [frozen study](docs/research/LEARNED_ROUTING_RESULTS.md) missed its quality gates, so learned routing is a no-go for deployment. The [model card](docs/research/LEARNED_ROUTER_MODEL_CARD.md) and [research workflow](research/routing/README.md) link the artifacts and verification.
 - [Phase 3 follow-ups](docs/audit/PHASE3_FOLLOWUPS.md) track exact-cache and streaming latency regressions and 503s at concurrency 100. Docker, container security and live-provider verification remain pending.
@@ -278,3 +279,23 @@
 - Executed `python -m research.routing.benefit_folds --raw <pinned public archive> --output <new quarantine file>` twice and compared bytes. The label-blind quarantine excluded 32 development requests linked at Jaccard 0.70 to original test, history or calibration. There are 8,433 eligible requests and 8,241 groups. Original folds, old artifacts and runtime defaults are unchanged.
 - Added regularized ridge, multinomial, paired logistic marginals and subject shrinkage, with intercept and privileged subject-feature controls. Numerical, leakage and checkpoint tests passed 14 cases with optional hash-locked SciPy 1.18.1 on NumPy 2.5.4. The SciPy audit reported zero findings. Ruff and mypy passed.
 - Next action: run the registered experiment from the directory containing only the prepared train and validation inputs. Record every outer fold, compare equation-level and policy quality, verify repeat and resume, and stop after R.1.
+
+## Phase 4B-R.1 checkpoint 2 — verified signed-benefit experiment
+
+- Plan and quarantine commit `05f79b6`. Nested model fitting, policies and tests `c04135a`. Constant-score control correction `6d60f48`. Published aggregate results, model parameters, OOF forecasts, review and figures in `96670d6`. The resume fingerprint includes the actual engineered feature matrix, heuristic actions and relevant source bytes. The corrected replay matched the first run's nonconstant models action-by-action. All prior published Phase 4 results and serving code compare unchanged against `d31b005`.
+- Used 8,433 eligible complete pairs in 8,241 lexical groups. Signed ridge scored 70.31% at $0.6769 estimated USD per 1,000. Its matched-cost gain against the expected mixture was +1.39 pp, paired 95% CI +0.97 to +1.80. It trailed the privileged subject prior by 0.73 pp (CI −1.22 to −0.22). Adding subject to ridge improved point quality by 0.18 pp at matched subject cost (CI −0.10 to +0.45). The quality-matched review estimated ridge cost of $0.4077 per 1,000 at the mixture's 68.90% quality. These are conditional, nested development comparisons, with no causal interpretation or fresh external confirmation.
+- Source files are `research/routing/benefit_{folds,model,policy,train,evaluation,experiment,review}.py`, `research/routing/plot_signed_benefit.py` and `tests/test_routing_signed_benefit.py`. The locked Python 3.12.16 suite passed 438 tests, 2 model cases deselected, 88.87% coverage, and the existing Starlette warning. Fifteen focused cases cover signed labels, stable probabilities, gradients, degenerate fits, fold isolation, constant scores, matched costs and checkpoint replay. Ruff checks and formatting, mypy, lock consistency, diff integrity and SHA-256 manifests passed. Optional SciPy's hash-locked audit reported zero advisories. Held-out historical and protected calibration labels were absent from the training input directory.
+- Exact verification commands from the repository root are recorded below. The second fresh run and resume from two preexisting fold checkpoints matched registration, model parameters, OOF forecasts and aggregates byte-for-byte. The independently assembled scalar check validated 354,186 action probabilities, its two outputs matched, and both figures regenerated identically. The exact optional installation and plot commands are in [the research README](research/routing/README.md).
+
+```bash
+p=/tmp/sg-3d-verified312/bin/python
+export PYTHONPATH=/tmp/sg-4br1-scipy HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+"$p" -m research.routing.benefit_experiment --dataset /tmp/sg-4ar-dev.SWhpNT --output /tmp/sg-4br1-sealed.TQIdAN
+"$p" -m research.routing.benefit_experiment --dataset /tmp/sg-4ar-dev.SWhpNT --output /tmp/sg-4br1-sealed-repeat.QT4Kwh
+"$p" -m research.routing.benefit_experiment --dataset /tmp/sg-4ar-dev.SWhpNT --output /tmp/sg-4br1-sealed-resume.DNbz4G
+"$p" -m research.routing.benefit_review --dataset /tmp/sg-4ar-dev.SWhpNT --evidence /tmp/sg-4br1-sealed.TQIdAN --output /tmp/sg-4br1-sealed.TQIdAN/review.json
+"$p" -m pytest -q -m 'not model_integration' --cov=sentinelgate --cov-fail-under=85
+```
+
+- **Stop after Phase 4B-R.1.** No promotion or rollout. For R.2, register an authorized external paired cohort with verified model revisions. Test signed ridge against the analytic mixture and include a subject prior only when the subject is legitimately available before routing. Freeze a cost cutoff in development and check realized cost against it. Accounting, concurrency, Docker and live-provider checks are separate from the development replay. See the teaching guide in [the signed-benefit report](docs/research/SIGNED_BENEFIT.md#short-teaching-guide).
