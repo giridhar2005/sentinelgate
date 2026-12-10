@@ -445,3 +445,40 @@ Use the archived timing artifact to reproduce the published figure bytes.
 The [fresh evaluation specification](../../docs/research/FRESH_PAIRED_EVALUATION.md)
 identifies the missing data and the required gates before evaluating
 the single frozen candidate.
+
+## Phase 4B-R.5 calibration and uncertainty
+
+The [uncertainty study](../../docs/research/UNCERTAINTY_ROUTING.md)
+reuses the locked numerical overlay and quarantined development
+directory from R.4. The separate R.4 fresh-evaluation protocol and
+candidate are still frozen.
+
+```bash
+export PYTHONPATH="$scratch/nonlinear-deps"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+study="$scratch/development-only"
+run="$scratch/uncertainty"
+archive=research/routing/artifacts/phase4br5
+
+uv run --locked --no-sync python -m research.routing.uncertainty_experiment \
+  --dataset "$study" --output "$run"
+uv run --locked --no-sync python -m research.routing.uncertainty_profile \
+  --dataset "$study" --evidence "$run" --output "$run/scalar.json" --verify-only
+uv run --locked --no-sync python -m research.routing.uncertainty_profile \
+  --dataset "$study" --evidence "$run" --output "$run/resources.json"
+uv run --locked --no-sync python -m pytest -q tests/test_routing_uncertainty.py
+
+(cd "$archive" && shasum -a 256 -c SHA256SUMS)
+for file in registration.json fold-{0,1,2,3,4}.json.gz results.json scalar.json; do
+  cmp "$archive/$file" "$run/$file" || exit
+done
+
+env -u PYTHONPATH MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/nonlinear-plots/bin/python" \
+  -m research.routing.plot_uncertainty --evidence "$run" --output "$run/frontiers.svg"
+```
+
+Rerun the experiment with the same directory to resume from verified
+folds. Probability maps, policy decisions and fits reproduce
+byte-for-byte on the recorded environment. For reproducible figure
+bytes, render from the archived profile. New timing depends on the host
+and scheduler. The scorer and its fallback are offline research code.
