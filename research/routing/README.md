@@ -169,3 +169,22 @@ MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/plots/bin/python" \
   -m research.routing.plot_evaluation --results "$scratch/heldout.json.gz" \
   --output "$scratch/figures"
 ```
+
+## Numerical artifact and parity
+
+The [model card](../../docs/research/LEARNED_ROUTER_MODEL_CARD.md) describes
+the offline candidate. The [integration design](../../docs/research/LEARNED_ROUTER_INTEGRATION.md)
+specifies candidate eligibility and rollback. The gateway uses the
+deterministic router. The exporter consumes the frozen aggregate report
+to bind its digest. The only prepared split it opens is validation.
+
+```bash
+uv run --locked --no-sync python -m research.routing.verify_policy \
+  --dataset "$scratch/prepared" --plan "$evaluation/frozen-plan.json" \
+  --report "$evaluation/heldout.json.gz" --output "$scratch/policy"
+cmp research/routing/artifacts/mmlu-prox-en-v1/policy/policy.json \
+  "$scratch/policy/policy.json"
+```
+
+The parity report compares serialized numerical predictions and individual
+decisions to the frozen reference. Timing fields are environment-specific.

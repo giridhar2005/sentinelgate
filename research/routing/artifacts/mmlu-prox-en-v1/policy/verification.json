@@ -1,0 +1,35 @@
+{
+  "artifact_sha256": "114879dfde585a335e59bd0016d9b0e27f6024e1eb2d60e2fc8f95534a55f5ea",
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "decision_mismatches": 0,
+  "escalations": 934,
+  "frozen_plan_sha256": "fd2aa360d4a5403d1f9350ed22180b6187f264e3d9eaf77b0d4440980e960d71",
+  "machine": "arm64",
+  "max_abs_probability_error_by_candidate": {
+    "Qwen/Qwen3.5-27B": 2.220446049250313e-16,
+    "Qwen/Qwen3.5-9B": 2.220446049250313e-16
+  },
+  "numpy": "2.5.4",
+  "python": "3.12.16",
+  "rows": 1787,
+  "schema_version": 1,
+  "single_request_in_process_trials": [
+    {
+      "p50_ms": 0.07025,
+      "p95_ms": 0.1980458,
+      "p99_ms": 0.2744377399999999
+    },
+    {
+      "p50_ms": 0.071167,
+      "p95_ms": 0.19916239999999996,
+      "p99_ms": 0.27389949999999924
+    },
+    {
+      "p50_ms": 0.071083,
+      "p95_ms": 0.19870819999999995,
+      "p99_ms": 0.27874637999999985
+    }
+  ],
+  "split": "validation",
+  "system": "macOS-27.2-arm64-arm-64bit"
+}

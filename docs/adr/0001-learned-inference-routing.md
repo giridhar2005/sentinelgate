@@ -1,6 +1,9 @@
 # ADR 0001 · Learned inference routing
 
-**Status** · Proposed for Phase 4 after the runtime validation gate.
+**Status** · Phase 4 offline design verified. The first candidate failed
+the [promotion gates](../research/LEARNED_ROUTING_RESULTS.md). The
+[integration design](../research/LEARNED_ROUTER_INTEGRATION.md) preserves
+deterministic routing.
 
 ## Decision
 
@@ -41,8 +44,9 @@ response content enters the runtime telemetry or evaluation metadata store.
 
 Split by user- or source-approved group, template and near-duplicate cluster
 before feature fitting. Preserve chronological boundaries where drift matters.
-Train the classifier on the training groups. Select thresholds and calibrate
-probabilities using validation groups. Use the held-out test groups once for
+Train the classifier on the training groups. Fit probability maps on a
+separate calibration partition. Select thresholds on validation groups.
+Use the held-out test groups once for
 promotion reporting. A dataset revision records corrected labels and preserves
 the previous manifest. Model artifacts identify training dataset digest,
 feature schema, classifier version, calibrator, deterministic baseline version,
