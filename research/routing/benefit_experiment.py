@@ -407,9 +407,26 @@ def run(dataset: Path, output: Path) -> None:
             raise ValueError("Experiment implementation must have a verifiable source file.")
         path = Path(module.__file__)
         algorithm[path.name] = file_sha256(path)
-    for neighbor in ("features.py", "logistic.py", "paired_math.py", "phase4ar.py"):
+    for neighbor in (
+        "calibration.py",
+        "dataset.py",
+        "feature_signal.py",
+        "features.py",
+        "logistic.py",
+        "paired_math.py",
+        "partition.py",
+        "phase4ar.py",
+        "prepare.py",
+        "research_io.py",
+        "train.py",
+    ):
         algorithm[neighbor] = file_sha256(Path(__file__).with_name(neighbor))
     algorithm[Path(__file__).name] = file_sha256(Path(__file__))
+    routing = Path(__file__).parents[2] / "sentinelgate/services/router/routing.py"
+    algorithm["sentinelgate/services/router/routing.py"] = file_sha256(routing)
+    # Verify the materialized input even when an indirect dependency behaves differently.
+    design_hash = hashlib.sha256(features.astype("<f8", copy=False).tobytes())
+    design_hash.update(heuristic.astype("u1").tobytes())
     registration = {
         "plan_sha256": file_sha256(PLAN),
         "environment": dependencies,
@@ -417,6 +434,7 @@ def run(dataset: Path, output: Path) -> None:
         "eligibility_digest": hashlib.sha256(
             canonical([row.request_id for row in rows])
         ).hexdigest(),
+        "feature_matrix_sha256": design_hash.hexdigest(),
     }
     run_id = hashlib.sha256(canonical(registration)).hexdigest()
     output.mkdir(parents=True, exist_ok=True)

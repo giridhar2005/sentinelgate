@@ -1,0 +1,104 @@
+{
+  "at_matched_expected_25pct_mixture_quality": {
+    "intercept": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": 2.3314683517128287e-15,
+      "cost_usd_per_1000_at_target": 0.6747514924997059,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        0.0,
+        0.0
+      ],
+      "target_quality": 0.6890489742677576
+    },
+    "marginals": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": -0.2693964245608637,
+      "cost_usd_per_1000_at_target": 0.40535506793883985,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        -0.36010657743832536,
+        -0.19186700079378574
+      ],
+      "target_quality": 0.6890489742677576
+    },
+    "multinomial": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": -0.24786906718230595,
+      "cost_usd_per_1000_at_target": 0.4268824253173976,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        -0.31391101022301654,
+        -0.17400321661021625
+      ],
+      "target_quality": 0.6890489742677576
+    },
+    "ridge": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": -0.267068383176681,
+      "cost_usd_per_1000_at_target": 0.40768310932302254,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        -0.32518270167329,
+        -0.18594984773327075
+      ],
+      "target_quality": 0.6890489742677576
+    },
+    "ridge_subject": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": -0.3947450045141919,
+      "cost_usd_per_1000_at_target": 0.28000648798551164,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        -0.42352256720863535,
+        -0.22306275267732634
+      ],
+      "target_quality": 0.6890489742677576
+    },
+    "subject": {
+      "comparison_cost_usd_per_1000": 0.6747514924997036,
+      "cost_difference_usd_per_1000": -0.3916874019536561,
+      "cost_usd_per_1000_at_target": 0.2830640905460475,
+      "feasible_draws": 4000,
+      "paired_group_95_if_feasible": [
+        -0.4257555249307364,
+        -0.2635543415159823
+      ],
+      "target_quality": 0.6890489742677576
+    }
+  },
+  "oof_sha256": "b8013dc12fda7949772c33e2df052cb2d9720eb82fe13429da05a713cb9c1c5a",
+  "oracle_quality_bound": 0.7818095576900272,
+  "requests": 8433,
+  "results_sha256": "01dbc41d54551d3f2718aaf39be03737551535e8fdb1626533b02dbbd2c1db18",
+  "run_id": "f64c71adbb4409189cd2fced7e7064e404c7d7c3ca93edf7ed8fc6a3152469fc",
+  "scalar_primary": {
+    "intercept": {
+      "estimated_usd_per_1000": 0.6747514924997036,
+      "quality": 0.6890489742677576
+    },
+    "marginals": {
+      "estimated_usd_per_1000": 0.6781831175145262,
+      "quality": 0.7036641764496621
+    },
+    "multinomial": {
+      "estimated_usd_per_1000": 0.6819605158306652,
+      "quality": 0.7036641764496621
+    },
+    "ridge": {
+      "estimated_usd_per_1000": 0.6769200201588996,
+      "quality": 0.7030712676390372
+    },
+    "ridge_subject": {
+      "estimated_usd_per_1000": 0.680550907743389,
+      "quality": 0.712202063322661
+    },
+    "subject": {
+      "estimated_usd_per_1000": 0.692507429740306,
+      "quality": 0.7107790821771611
+    }
+  },
+  "schema_version": 1,
+  "scope": "independent_arithmetic_and_archived_action_review",
+  "verified_actions": 354186
+}

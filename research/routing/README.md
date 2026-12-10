@@ -256,3 +256,44 @@ uv run --locked --no-sync python -m research.routing.profile_embedding_probe \
 The [revised protocol](../../docs/research/LEARNED_ROUTING_PROTOCOL.md#phase-4b-r-experiment-specification)
 requires independent paired evidence for promotion. The nested manifest
 supports only exploratory development.
+
+## Phase 4B-R.1 signed benefit
+
+The [signed-benefit report](../../docs/research/SIGNED_BENEFIT.md) records
+the registered nested analysis, mathematical rule, model fits, the
+negative comparison against the privileged subject prior and its
+limits. The trainer uses a development-only directory from the
+preceding section. The label-blind quarantine can be reproduced from
+the pinned raw archive before training.
+
+```bash
+benefit=research/routing/artifacts/phase4br1
+uv run --locked --no-sync python -m research.routing.benefit_folds \
+  --raw "$scratch/raw" --output "$scratch/quarantine.json"
+cmp "$benefit/quarantine.json" "$scratch/quarantine.json"
+
+uv pip install --python 3.12.16 --target "$scratch/benefit-deps" \
+  --no-deps --require-hashes --only-binary :all: -r research/routing/requirements-benefit.txt
+export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+PYTHONPATH="$scratch/benefit-deps" uv run --locked --no-sync \
+  python -m research.routing.benefit_experiment --dataset "$scratch/development-only" \
+  --output "$scratch/signed-benefit"
+for item in registration.json results.json models.json.gz oof.json.gz; do
+  cmp "$benefit/$item" "$scratch/signed-benefit/$item"
+done
+uv run --locked --no-sync python -m research.routing.benefit_review \
+  --dataset "$scratch/development-only" --evidence "$scratch/signed-benefit" \
+  --output "$scratch/review.json"
+cmp "$benefit/review.json" "$scratch/review.json"
+MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/plots/bin/python" \
+  -m research.routing.plot_signed_benefit --results "$scratch/signed-benefit/results.json" \
+  --output "$scratch/signed-benefit/figures"
+```
+
+The output directory can resume from verified per-fold checkpoints
+with matching code and dependency fingerprints. Use a fresh directory
+to remeasure performance. Bitwise replay was verified on the recorded
+environment. Numeric comparisons on other platforms may differ in
+rounding and numerical libraries. Resource timings are variable by
+design. No experimental policy is wired into serving.
