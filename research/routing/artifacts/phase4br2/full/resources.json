@@ -1,0 +1,242 @@
+{
+  "cached_dense_feature_load_s": null,
+  "peak_process_bytes": 1117913088,
+  "per_fold_shared_transform_wall_s": [
+    [
+      0.7084580000082497,
+      0.6690638330182992,
+      0.6679990829725284,
+      1.0971428749908227
+    ],
+    [
+      0.7512812500062864,
+      0.6586347080010455,
+      0.6548991670133546,
+      1.12491924999631
+    ],
+    [
+      0.666701208014274,
+      0.7009720000205562,
+      0.6606283749861177,
+      1.07482004200574
+    ],
+    [
+      0.67814258398721,
+      0.6883492500055581,
+      0.7088127910101321,
+      1.0897973329992965
+    ],
+    [
+      0.7030143330048304,
+      0.6619981660041958,
+      0.6567753749841359,
+      1.1205711670045275
+    ]
+  ],
+  "platform": "macOS-27.2-arm64-arm-64bit",
+  "profiles": {
+    "char": {
+      "feature_ms": {
+        "mean": 0.6488963999999999,
+        "p50_p95": [
+          0.4822705,
+          1.9625038499999996
+        ],
+        "samples": 80
+      },
+      "feature_plus_score_excludes_online_encoder_ms": {
+        "mean": 0.6601172125,
+        "p50_p95": [
+          0.4961875,
+          1.9720781999999997
+        ],
+        "samples": 80
+      },
+      "fit_wall_s_total_excludes_shared_transform": 1.1843582909204997,
+      "safe_boundary_padding_abs_score_delta": {
+        "mean": 0.0,
+        "p50_p95": [
+          0.0,
+          0.0
+        ],
+        "samples": 80
+      },
+      "safe_boundary_padding_changed_probability": {
+        "rate": 0.0,
+        "samples": 80
+      },
+      "score_and_cutoff_ms": {
+        "mean": 0.0112208125,
+        "p50_p95": [
+          0.009416,
+          0.022407999999999987
+        ],
+        "samples": 80
+      }
+    },
+    "engineered": {
+      "feature_ms": {
+        "mean": 0.10347084999999998,
+        "p50_p95": [
+          0.0852295,
+          0.2821930999999999
+        ],
+        "samples": 80
+      },
+      "feature_plus_score_excludes_online_encoder_ms": {
+        "mean": 0.11018017500000002,
+        "p50_p95": [
+          0.0914585,
+          0.28848504999999997
+        ],
+        "samples": 80
+      },
+      "fit_wall_s_total_excludes_shared_transform": 0.006571875012014061,
+      "safe_boundary_padding_abs_score_delta": {
+        "mean": 0.09366313871673401,
+        "p50_p95": [
+          0.07936709936226621,
+          0.21556857054979717
+        ],
+        "samples": 80
+      },
+      "safe_boundary_padding_changed_probability": {
+        "rate": 0.1,
+        "samples": 80
+      },
+      "score_and_cutoff_ms": {
+        "mean": 0.0067093249999999995,
+        "p50_p95": [
+          0.00625,
+          0.0092226
+        ],
+        "samples": 80
+      }
+    },
+    "lex_struct": {
+      "feature_ms": {
+        "mean": 1.074860475,
+        "p50_p95": [
+          0.846688,
+          2.990300349999999
+        ],
+        "samples": 80
+      },
+      "feature_plus_score_excludes_online_encoder_ms": {
+        "mean": 1.0869182625,
+        "p50_p95": [
+          0.858188,
+          3.0019545499999993
+        ],
+        "samples": 80
+      },
+      "fit_wall_s_total_excludes_shared_transform": 2.1693897500808816,
+      "safe_boundary_padding_abs_score_delta": {
+        "mean": 0.07795130283922622,
+        "p50_p95": [
+          0.08191086296332087,
+          0.15529594408063246
+        ],
+        "samples": 80
+      },
+      "safe_boundary_padding_changed_probability": {
+        "rate": 0.0625,
+        "samples": 80
+      },
+      "score_and_cutoff_ms": {
+        "mean": 0.012057787499999998,
+        "p50_p95": [
+          0.011333,
+          0.018462199999999998
+        ],
+        "samples": 80
+      }
+    },
+    "structural": {
+      "feature_ms": {
+        "mean": 0.2294198125,
+        "p50_p95": [
+          0.176084,
+          0.6388839499999999
+        ],
+        "samples": 80
+      },
+      "feature_plus_score_excludes_online_encoder_ms": {
+        "mean": 0.236716675,
+        "p50_p95": [
+          0.1831255,
+          0.6473324999999999
+        ],
+        "samples": 80
+      },
+      "fit_wall_s_total_excludes_shared_transform": 0.006714331015245989,
+      "safe_boundary_padding_abs_score_delta": {
+        "mean": 0.07186260042503725,
+        "p50_p95": [
+          0.06848076669985317,
+          0.14700907986343348
+        ],
+        "samples": 80
+      },
+      "safe_boundary_padding_changed_probability": {
+        "rate": 0.05,
+        "samples": 80
+      },
+      "score_and_cutoff_ms": {
+        "mean": 0.007296862499999999,
+        "p50_p95": [
+          0.0066665000000000006,
+          0.00872675
+        ],
+        "samples": 80
+      }
+    },
+    "word": {
+      "feature_ms": {
+        "mean": 0.181032825,
+        "p50_p95": [
+          0.1504795,
+          0.45997084999999993
+        ],
+        "samples": 80
+      },
+      "feature_plus_score_excludes_online_encoder_ms": {
+        "mean": 0.1901222875,
+        "p50_p95": [
+          0.15922950000000002,
+          0.46941844999999993
+        ],
+        "samples": 80
+      },
+      "fit_wall_s_total_excludes_shared_transform": 0.16726858299807645,
+      "safe_boundary_padding_abs_score_delta": {
+        "mean": 0.0,
+        "p50_p95": [
+          0.0,
+          0.0
+        ],
+        "samples": 80
+      },
+      "safe_boundary_padding_changed_probability": {
+        "rate": 0.0,
+        "samples": 80
+      },
+      "score_and_cutoff_ms": {
+        "mean": 0.0090894625,
+        "p50_p95": [
+          0.008709,
+          0.012625
+        ],
+        "samples": 80
+      }
+    },
+    "word_l2_0.01": {
+      "fit_wall_s_total_excludes_shared_transform": 0.26242300210287794
+    },
+    "word_l2_1": {
+      "fit_wall_s_total_excludes_shared_transform": 0.12901470795623027
+    }
+  },
+  "raw_lexical_and_structural_extraction_s": 7.0119753329781815,
+  "run_id": "cd88f652b6a2f1a051361969c00fe35bbd2fbaefa852e85761f63b9aaef2650b"
+}

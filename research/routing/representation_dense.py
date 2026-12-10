@@ -49,12 +49,21 @@ def main() -> None:
         raise ValueError("Warm vectors differ from the initial feature extraction.")
     embedder = get_shared_text_embedding()
     latency = []
+    single_drift = []
+    boundary_drift = []
     for i in np.linspace(0, len(prompts) - 1, 16, dtype=int):
         started = perf_counter()
-        normalized_vector(
+        single = normalized_vector(
             next(iter(embedder.embed([prompts[i].text], batch_size=1, parallel=None)))
         )
         latency.append((perf_counter() - started) * 1000)
+        padded = normalized_vector(
+            next(
+                iter(embedder.embed(["\n" + prompts[i].text + "\n  "], batch_size=1, parallel=None))
+            )
+        )
+        single_drift.append(float(np.max(np.abs(single - warm[i]))))
+        boundary_drift.append(float(np.max(np.abs(single - padded))))
     publish_json(
         args.profile,
         {
@@ -74,6 +83,9 @@ def main() -> None:
             "warm_wall_s": warm_wall,
             "warm_exact": True,
             "single_online_encoder_ms_p50_p95": np.quantile(latency, [0.5, 0.95]).tolist(),
+            "single_online_encoder_mean_ms": float(np.mean(latency)),
+            "single_vs_batch_max_vector_delta": max(single_drift),
+            "single_boundary_padding_max_vector_delta": max(boundary_drift),
             "raw_vector_bytes": warm.nbytes,
             "raw_matrix_float64_sha256": hashlib.sha256(
                 warm.astype("<f8", copy=False).tobytes()

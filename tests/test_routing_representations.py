@@ -37,6 +37,12 @@ def test_lexical_normalization_and_boundary_separation():
     assert term in dict(different["word"])
 
 
+def test_equivalent_mathematical_spacing_preserves_lexical_representation():
+    spaced = RoutingPrompt("Evaluate x = 2 + 3.", ("5", "4"))
+    compact = RoutingPrompt("Evaluate x=2+3.", ("5", "4"))
+    assert lexical(spaced, 100, ("word", "char")) == lexical(compact, 100, ("word", "char"))
+
+
 def test_tfidf_matches_independent_calculation_and_keeps_oov_sparse():
     train = [((11, 2), (12, 1)), ((11, 1),)]
     fitter = Tfidf.fit(train, 2, 1, 3, 100)
@@ -160,3 +166,15 @@ def test_warm_dense_path_refuses_missing_or_corrupt_entries(tmp_path: Path):
     entry.write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="missing"):
         cache.read(["example"])
+
+
+def test_convex_frontier_ignores_dominated_points_and_allows_mixing():
+    from research.routing.representation_tradeoffs import maximum_at_budget
+
+    # The equal-cost second and third vertices have different value.
+    # The high endpoint can mix with the first vertex to beat both at price 2.
+    costs = np.asarray([[1.0, 2.0, 2.0, 4.0], [1.0, 2.0, 2.0, 4.0]])
+    quality = np.asarray([[0.4, 0.45, 0.5, 1.0], [0.4, 0.45, 0.5, 1.0]])
+    grid = maximum_at_budget(costs, quality, np.asarray([2.0, 0.5]))
+    assert grid[0] == pytest.approx(0.6)
+    assert np.isnan(grid[1])

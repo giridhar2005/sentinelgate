@@ -198,13 +198,20 @@ def run(dataset: Path, output: Path, scope: str, cache_dir: Path | None) -> None
     start = perf_counter()
     raw = prepare_raw(prompts, np.asarray(study.groups), plan, dense)
     extraction_wall = perf_counter() - start
-    code_files = tuple(sorted(Path(__file__).parent.glob("representation*.py"))) + tuple(
+    code_files = tuple(
         Path(__file__).with_name(name)
         for name in (
+            "representation_experiment.py",
+            "representation_fit.py",
+            "representation_metrics.py",
+            "representation_plan.py",
+            "representations.py",
             "features.py",
             "benefit_model.py",
             "benefit_policy.py",
             "benefit_evaluation.py",
+            "benefit_folds.py",
+            "feature_cache.py",
             "feature_signal.py",
             "paired_math.py",
         )

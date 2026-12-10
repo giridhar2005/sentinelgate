@@ -1,0 +1,46 @@
+{
+  "forecasts_sha256": "11f6b22c860ed2742f3b73b026bdbd986bf976cb6a090bd3f25f8323a55f664e",
+  "primary_scalar": {
+    "char": {
+      "estimated_usd_per_1000": 0.6738000408997955,
+      "quality": 0.6789366053169734
+    },
+    "dense": {
+      "estimated_usd_per_1000": 0.7080429345603272,
+      "quality": 0.6912065439672802
+    },
+    "dense_neighborhood": {
+      "estimated_usd_per_1000": 0.6908005010224949,
+      "quality": 0.689161554192229
+    },
+    "dense_pca": {
+      "estimated_usd_per_1000": 0.7011214110429448,
+      "quality": 0.6830265848670757
+    },
+    "engineered": {
+      "estimated_usd_per_1000": 0.6784235071574641,
+      "quality": 0.6748466257668712
+    },
+    "hybrid": {
+      "estimated_usd_per_1000": 0.6624142024539876,
+      "quality": 0.6932515337423313
+    },
+    "lex_struct": {
+      "estimated_usd_per_1000": 0.6725693149284253,
+      "quality": 0.6809815950920245
+    },
+    "structural": {
+      "estimated_usd_per_1000": 0.6823478936605317,
+      "quality": 0.6646216768916156
+    },
+    "word": {
+      "estimated_usd_per_1000": 0.6429164519427403,
+      "quality": 0.6952965235173824
+    }
+  },
+  "results_sha256": "2bff7bda26dc5a63da6ef8f6c33035d56a480d3c26e1bd350dd7ed92d4348883",
+  "run_id": "faed21ec07956d090b13ecc584e45a4880a1cd2a3e46daad3cac0225a3f33052",
+  "schema_version": 1,
+  "scope": "dense",
+  "verified_probabilities": 30807
+}

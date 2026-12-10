@@ -1,0 +1,38 @@
+{
+  "forecasts_sha256": "7b973544ffd975facdfb75732007c0d360af15773afcc02de1bba5ae84d4a94c",
+  "primary_scalar": {
+    "char": {
+      "estimated_usd_per_1000": 0.6971389487726787,
+      "quality": 0.7046128305466619
+    },
+    "engineered": {
+      "estimated_usd_per_1000": 0.6769200201588996,
+      "quality": 0.7030712676390372
+    },
+    "lex_struct": {
+      "estimated_usd_per_1000": 0.6853872234080399,
+      "quality": 0.7088817739831614
+    },
+    "structural": {
+      "estimated_usd_per_1000": 0.6891497901102811,
+      "quality": 0.704019921736037
+    },
+    "word": {
+      "estimated_usd_per_1000": 0.6848413589469939,
+      "quality": 0.704138503498162
+    },
+    "word_l2_0.01": {
+      "estimated_usd_per_1000": 0.7001510411478714,
+      "quality": 0.7022411953041622
+    },
+    "word_l2_1": {
+      "estimated_usd_per_1000": 0.6941462889837543,
+      "quality": 0.7034270129254121
+    }
+  },
+  "results_sha256": "cf1c8d45f32bae31df22cfb1f172c780f9230012b96de092a801f899bd9130fd",
+  "run_id": "cd88f652b6a2f1a051361969c00fe35bbd2fbaefa852e85761f63b9aaef2650b",
+  "schema_version": 1,
+  "scope": "full",
+  "verified_probabilities": 413217
+}

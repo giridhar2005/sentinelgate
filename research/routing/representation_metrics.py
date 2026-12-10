@@ -103,7 +103,11 @@ def profile_summary(profiles: list[dict[str, Any]], model: str) -> dict[str, Any
             result[name] = (
                 {"samples": len(values), "rate": float(np.mean(values))}
                 if name.endswith("_changed_probability")
-                else {"samples": len(values), "p50_p95": np.quantile(values, [0.5, 0.95]).tolist()}
+                else {
+                    "samples": len(values),
+                    "mean": float(np.mean(values)),
+                    "p50_p95": np.quantile(values, [0.5, 0.95]).tolist(),
+                }
             )
     return result
 

@@ -297,3 +297,55 @@ to remeasure performance. Bitwise replay was verified on the recorded
 environment. Numeric comparisons on other platforms may differ in
 rounding and numerical libraries. Resource timings are variable by
 design. No experimental policy is wired into serving.
+
+## Phase 4B-R.2 representation comparison
+
+The [representation report](../../docs/research/REPRESENTATION_LEARNING.md)
+separates the full sparse cohort from the matched dense subset. Both use
+the registered signed-ridge objective and quarantined grouped folds. The
+optional SciPy install from the signed-benefit section is reused.
+
+```bash
+export PYTHONPATH="$scratch/benefit-deps" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+representation=research/routing/artifacts/phase4br2
+
+uv run --locked --no-sync python -m research.routing.representation_experiment \
+  --dataset "$scratch/development-only" --scope full --output "$scratch/repr-full"
+
+# FASTEMBED_CACHE_PATH must point at the previously verified pinned BGE weights.
+uv run --locked --no-sync python -m research.routing.representation_dense \
+  --dataset "$scratch/development-only" --cache "$scratch/repr-bge" \
+  --profile "$scratch/repr-encoder.json"
+uv run --locked --no-sync python -m research.routing.representation_experiment \
+  --dataset "$scratch/development-only" --scope dense --cache "$scratch/repr-bge" \
+  --output "$scratch/repr-dense"
+
+for scope in full dense; do
+  uv run --locked --no-sync python -m research.routing.representation_review \
+    --dataset "$scratch/development-only" --evidence "$scratch/repr-$scope" \
+    --output "$scratch/repr-$scope/review.json"
+  for item in registration.json results.json forecasts.json.gz review.json; do
+    cmp "$representation/$scope/$item" "$scratch/repr-$scope/$item"
+  done
+done
+
+uv run --locked --no-sync python -m research.routing.representation_tradeoffs \
+  --dataset "$scratch/development-only" --evidence "$scratch/repr-full" \
+  --output "$scratch/repr-full/tradeoffs.json"
+uv run --locked --no-sync python -m research.routing.representation_tradeoffs \
+  --dataset "$scratch/development-only" --evidence "$scratch/repr-dense" \
+  --embedding-profile "$scratch/repr-encoder.json" --output "$scratch/repr-dense/tradeoffs.json"
+
+MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/plots/bin/python" \
+  -m research.routing.plot_representations --full "$scratch/repr-full/results.json" \
+  --dense "$scratch/repr-dense/results.json" --output "$scratch/repr-frontiers.svg"
+```
+
+Resume by rerunning the same experiment command with the same output
+directory. A mismatched code, cohort, environment or vector fingerprint
+fails before a fold is reused. The dense experiment only reads a validated
+cache and stops on any invalid or missing batch. It cannot silently
+initialize and recompute that batch. Timing and hypothetical compute
+cost fields vary by host and process state. The frozen E0 serving
+decision remains offline.
