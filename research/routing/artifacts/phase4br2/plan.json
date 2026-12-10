@@ -1,0 +1,49 @@
+{
+  "bootstrap_draws": 2000,
+  "char_vocab": 4096,
+  "compute_sample_per_outer": 16,
+  "dense_groups_per_outer": 96,
+  "dense_subset": [
+    "engineered",
+    "word",
+    "char",
+    "structural",
+    "lex_struct",
+    "dense",
+    "dense_neighborhood",
+    "hybrid",
+    "dense_pca"
+  ],
+  "embedding_batch_size": 8,
+  "embedding_workers": 4,
+  "full": [
+    "engineered",
+    "word",
+    "char",
+    "structural",
+    "lex_struct",
+    "word_l2_0.01",
+    "word_l2_1"
+  ],
+  "group_seed": 20261230,
+  "max_lexical_chars": 4096,
+  "max_prompt_chars": 16384,
+  "max_sparse_nnz": 8000000,
+  "max_vocab_training_terms": 500000,
+  "min_df": 2,
+  "pca_components": 32,
+  "permutation_draws": 199,
+  "reference_sha256": "21c0b5d3dfc6ce7eb4fac4637ac5f87af999b8e7eb11013025a0f8e9bd02a211",
+  "representation_schema": "mcq-signed-representations-v1",
+  "schema_version": 1,
+  "signed_ridge_penalty": 0.1,
+  "stress_subjects": [
+    "law",
+    "physics"
+  ],
+  "word_penalty_sensitivity": [
+    0.01,
+    1.0
+  ],
+  "word_vocab": 4096
+}

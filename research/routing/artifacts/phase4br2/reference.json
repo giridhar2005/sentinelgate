@@ -1,0 +1,29 @@
+{
+  "checkpoint": "85194ad",
+  "evidence_sha256": {
+    "models.json.gz": "e05dd7b5eeb27ef7aeaf05a791c3d0727690b851704a04b825b34b2f32ccd7d7",
+    "oof.json.gz": "b8013dc12fda7949772c33e2df052cb2d9720eb82fe13429da05a713cb9c1c5a",
+    "plan.json": "bbf13fae799fb52bd3bf1dc5d6b7a2baadd8dfaccd705031aa2fb3f6197cb75d",
+    "quarantine.json": "c91d7f040443e341a0e58bdebf3dbafad9ed52a793db6eac6516149473b9ee8e",
+    "registration.json": "c2ffb8c96b4136dc551127527abcfb7a63c377c484ec6de4e1cb088735e224bf",
+    "results.json": "01dbc41d54551d3f2718aaf39be03737551535e8fdb1626533b02dbbd2c1db18"
+  },
+  "feature_schema": "routing-mcq-en-v1",
+  "groups": 8241,
+  "penalty": 0.1,
+  "primary_cheap_share": 0.25,
+  "registered_cheap_shares": [
+    0.0,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9,
+    1.0
+  ],
+  "requests": 8433,
+  "ridge_fold_parameters_sha256": "0bdeb70ef99de0d6c20449dd7404f671e75393f05ec18d0b5b16cc41659339eb",
+  "run_id": "f64c71adbb4409189cd2fced7e7064e404c7d7c3ca93edf7ed8fc6a3152469fc",
+  "schema_version": 1,
+  "scoring_model": "signed_ridge"
+}
