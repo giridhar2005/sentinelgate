@@ -108,8 +108,12 @@ def fit_nested(
     if best is None:
         raise ValueError("No hyperparameter values were registered.")
     selected = -best[1]
-    cutoffs = budget_cutoffs(best[2], inner.costs, cheap_shares)
     model = fit_benefit(family, x.features, x.subjects, labels, selected)
+    if np.ptp(model.predict(x.features, x.subjects).benefit) == 0:
+        # Between-fold intercept fluctuation does not create request-level information.
+        cutoffs = tuple(Cutoff(None, 1 - share) for share in cheap_shares)
+    else:
+        cutoffs = budget_cutoffs(best[2], inner.costs, cheap_shares)
     cal = calibration.predictors
     predicted = model.predict(cal.features, cal.subjects).benefit
     affine = AffineCalibration.fit(predicted, signed_labels(calibration.paired_quality))

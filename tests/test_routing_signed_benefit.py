@@ -25,7 +25,7 @@ from research.routing.benefit_model import (
     softmax_objective,
 )
 from research.routing.benefit_policy import budget_cutoffs, choose_strong
-from research.routing.benefit_train import Predictors
+from research.routing.benefit_train import InnerFold, Labeled, Predictors, fit_nested
 from research.routing.features import RoutingPrompt
 
 
@@ -133,6 +133,17 @@ def test_grouped_cost_calibration_and_unreachable_matches():
     )
     assert result[0] == pytest.approx(0.7)
     assert np.isnan(result[1])
+
+
+def test_intercept_only_uses_analytic_mixture_even_when_inner_fold_means_differ():
+    features = Predictors(np.arange(6).reshape(-1, 1), np.asarray(["math"] * 6))
+    labels = Labeled(features, np.array([[0, 1], [0, 1], [1, 0], [1, 0], [1, 1], [1, 1]]))
+    inner = InnerFold(
+        labels, (np.arange(2), np.arange(2, 4), np.arange(4, 6)), np.tile([10, 25], (6, 1))
+    )
+    result = fit_nested("intercept", (1.0,), inner, labels, (0.25, 0.50))
+    _, _, action = result.predict(features)
+    np.testing.assert_array_equal(action, np.tile([0.75, 0.50], (6, 1)))
 
 
 def test_quarantine_blocks_transitive_retired_matches_and_fold_crossings():

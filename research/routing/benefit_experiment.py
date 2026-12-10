@@ -34,6 +34,7 @@ from research.routing.benefit_folds import NESTED, QUARANTINE, Fold, load_folds
 from research.routing.benefit_model import FAMILIES, Family, Forecast, softmax
 from research.routing.benefit_train import FitResult, InnerFold, Labeled, Predictors, fit_nested
 from research.routing.dataset import Digest, SourceManifest, StrictRecord, file_sha256
+from research.routing.feature_signal import score_signal
 from research.routing.features import ENGINEERED_FIELDS, SCHEMA, RoutingPrompt, engineered
 from research.routing.logistic import sigmoid
 from research.routing.paired_math import observed_pairs
@@ -329,11 +330,16 @@ def report(
         for name, policies in frontier.items()
     }
     metrics = {
-        name: forecast_metrics(
-            paired,
-            Forecast(data["benefit"], data["distribution"], data["marginals"]),
-            data["calibrated"],
-        )
+        name: {
+            **forecast_metrics(
+                paired,
+                Forecast(data["benefit"], data["distribution"], data["marginals"]),
+                data["calibrated"],
+            ),
+            "within_outer_fold_ranks": [
+                score_signal(paired[fold.outer], data["benefit"][fold.outer]) for fold in folds
+            ],
+        }
         for name, data in arrays.items()
     }
     return {
