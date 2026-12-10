@@ -164,6 +164,12 @@ async def request_sample(client, base, workload, sequence):
         "temperature": 0,
         "messages": [{"role": "user", "content": f"Benchmark request number {sequence}."}],
     }
+    if workload.startswith("observation_"):
+        body["model"] = "auto"
+        body["messages"][0]["content"] = (
+            f"Which planet matches example {sequence}?\nA. Mercury\nB. Saturn\nC. Neptune"
+        )
+        headers.update({"X-SentinelGate-Observation": "mcq-en-v1", "X-No-Cache": "1"})
     if workload in {"exact_hit", "semantic_hit"} or workload == "sustained" and sequence % 4 == 0:
         body["messages"][0]["content"] = PARAPHRASE if workload == "semantic_hit" else EXACT
     elif workload in {"streaming", "admission", "failover", "overload", "sustained"}:
@@ -176,7 +182,7 @@ async def request_sample(client, base, workload, sequence):
     status, match, client_ttft, upstream_ttft = 0, None, None, None
     timed_out = False
     try:
-        if workload == "streaming":
+        if workload in ("streaming", "observation_stream"):
             body["stream"] = True
             async with client.stream("POST", base + path, json=body, headers=headers) as response:
                 status = response.status_code
