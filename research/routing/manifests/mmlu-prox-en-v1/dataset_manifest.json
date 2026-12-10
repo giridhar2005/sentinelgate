@@ -1,0 +1,146 @@
+{
+  "counts": {
+    "calibration": {
+      "groups": 1157,
+      "outcome/Qwen/Qwen3.5-27B/recorded": 1170,
+      "outcome/Qwen/Qwen3.5-9B/recorded": 1170,
+      "paired": 1170,
+      "requests": 1170,
+      "subject/biology": 71,
+      "subject/business": 81,
+      "subject/chemistry": 135,
+      "subject/computer science": 42,
+      "subject/economics": 78,
+      "subject/engineering": 119,
+      "subject/health": 71,
+      "subject/law": 87,
+      "subject/math": 137,
+      "subject/other": 95,
+      "subject/philosophy": 47,
+      "subject/physics": 137,
+      "subject/psychology": 70
+    },
+    "shift": {
+      "groups": 325,
+      "outcome/Qwen/Qwen3.5-27B/recorded": 381,
+      "outcome/Qwen/Qwen3.5-9B/recorded": 381,
+      "paired": 381,
+      "requests": 381,
+      "subject/history": 381
+    },
+    "test": {
+      "groups": 1706,
+      "outcome/Qwen/Qwen3.5-27B/recorded": 1743,
+      "outcome/Qwen/Qwen3.5-9B/recorded": 1743,
+      "paired": 1743,
+      "requests": 1743,
+      "subject/biology": 117,
+      "subject/business": 131,
+      "subject/chemistry": 168,
+      "subject/computer science": 74,
+      "subject/economics": 122,
+      "subject/engineering": 138,
+      "subject/health": 103,
+      "subject/law": 149,
+      "subject/math": 211,
+      "subject/other": 148,
+      "subject/philosophy": 71,
+      "subject/physics": 192,
+      "subject/psychology": 119
+    },
+    "train": {
+      "groups": 6556,
+      "outcome/Qwen/Qwen3.5-27B/recorded": 6678,
+      "outcome/Qwen/Qwen3.5-9B/recorded": 6678,
+      "paired": 6678,
+      "requests": 6678,
+      "subject/biology": 413,
+      "subject/business": 458,
+      "subject/chemistry": 671,
+      "subject/computer science": 231,
+      "subject/economics": 499,
+      "subject/engineering": 559,
+      "subject/health": 394,
+      "subject/law": 583,
+      "subject/math": 802,
+      "subject/other": 537,
+      "subject/philosophy": 292,
+      "subject/physics": 762,
+      "subject/psychology": 477
+    },
+    "validation": {
+      "groups": 1762,
+      "outcome/Qwen/Qwen3.5-27B/recorded": 1787,
+      "outcome/Qwen/Qwen3.5-9B/recorded": 1787,
+      "paired": 1787,
+      "requests": 1787,
+      "subject/biology": 116,
+      "subject/business": 119,
+      "subject/chemistry": 158,
+      "subject/computer science": 63,
+      "subject/economics": 145,
+      "subject/engineering": 153,
+      "subject/health": 119,
+      "subject/law": 140,
+      "subject/math": 201,
+      "subject/other": 144,
+      "subject/philosophy": 89,
+      "subject/physics": 208,
+      "subject/psychology": 132
+    }
+  },
+  "files": {
+    "calibration.jsonl": "72710c8096a0736fc829ab730696f80dc2fca5555e76da37b5db03538ab9bb51",
+    "partitions.jsonl.gz": "a8eb9d8a2179f1fb3cd9150a966b69053f8c0c28d36103e21d7211436e346aa6",
+    "shift.jsonl": "d048a7333c7bdbbf99331e55ca00791514ffaad9e304ed7ec7d2602a92252f90",
+    "test.jsonl": "bb7e87ea6e8bdfcd8e4cdd3f475b10aa9d2b7be19df7937b486c23c950afcd94",
+    "train.jsonl": "9d034eb87a2c09decbce1b77c2751cec5fd6bfa521660e2c2ff8234d8f6a5623",
+    "validation.jsonl": "e7d976b55baf0b700c7e1a79013ec6d69b218060a36d83444499ef28c5bbf71b"
+  },
+  "model_roles": {
+    "cheap": "Qwen/Qwen3.5-9B",
+    "strong": "Qwen/Qwen3.5-27B"
+  },
+  "partition": {
+    "holdout_subject": "history",
+    "near_duplicate_threshold": 0.85,
+    "seed": 8624170
+  },
+  "research_use": "offline_public_evaluation_replay",
+  "run_settings": {
+    "Qwen/Qwen3.5-27B": {
+      "backend": "vllm",
+      "gen_kwargs": {
+        "max_gen_toks": 512
+      },
+      "model_args": {
+        "dtype": "bfloat16",
+        "gpu_memory_utilization": 0.9,
+        "max_model_len": 8192,
+        "pretrained": "Qwen/Qwen3.5-27B",
+        "tensor_parallel_size": 2
+      },
+      "reported_weights_revision": null,
+      "result_metadata_path": "mmlu_prox_en/Qwen__Qwen3.5-27B/results_2026-03-14T22-01-28.211367.json"
+    },
+    "Qwen/Qwen3.5-9B": {
+      "backend": "vllm",
+      "gen_kwargs": {
+        "max_gen_toks": 512
+      },
+      "model_args": {
+        "dtype": "bfloat16",
+        "gpu_memory_utilization": 0.9,
+        "max_model_len": 8192,
+        "pretrained": "Qwen/Qwen3.5-9B",
+        "tensor_parallel_size": 1
+      },
+      "reported_weights_revision": null,
+      "result_metadata_path": "mmlu_prox_en/Qwen__Qwen3.5-9B/results_2026-03-20T00-26-30.299154.json"
+    }
+  },
+  "schema_version": 1,
+  "source_manifest_sha256": "90d96b5dc0b584b638bda070ce0336ca3ec5523a9f9fef1d3383958464cc683c",
+  "source_revision": "7ed529332cc75dfa3700ee35cbfb802d54f779a3",
+  "tokenizers_version": "0.23.3"
+}

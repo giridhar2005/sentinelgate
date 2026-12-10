@@ -21,3 +21,10 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 
 - **2A · Authentication, authorization and tenant isolation.** Explicit route roles, configured administrator credentials, opaque virtual-key principals, header authentication, scoped reports and exports, and metadata-only persistence. Keep the serving cache bounded and in memory. Upgrade existing SQLite databases without replacing hashed virtual keys or financial history.
 - **2B · Egress and accounting.** Enforce MCP destination policy at the connection boundary and add atomic spend admission and settlement across streams, retries, hedges, and disconnects.
+
+## Phase 4 checkpoints
+
+- **4A · Dataset and protocol.** Freeze the research question, source rights, model pair, outcome and cost contracts, and label-blind split manifest. Keep grouped test and subject-disjoint shift labels out of development.
+- **4B · Features and training.** Implement pre-decision features and comparable baselines. Fit engineered, frozen embedding and combined logistic models on the training groups.
+- **4C · Calibration and test.** Fit calibration separately, select policies on validation, then freeze them for paired test and shift evaluation. Publish calibration, uncertainty, cost–quality curves and ablations.
+- **4D · Artifacts and serving design.** Verify a safe transparent artifact and prediction parity. Specify eligibility, shadow mode, fallback and rollback with deterministic routing as the default.

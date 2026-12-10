@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- Phase 4A is verified. [Research protocol](docs/research/LEARNED_ROUTING_PROTOCOL.md) and [dataset manifests](research/routing/README.md) govern Phase 4B training.
 - Phase 3C and 3D local gates passed. Runtime candidate `c57ddb0` is the measured and verified source. Benchmark artifacts and operating limits are in [the runtime lab](docs/RUNTIME_LAB.md).
 - Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
@@ -200,3 +201,12 @@
 - `PYTHONTRACEMALLOC=4 python -m pytest -q -W always::ResourceWarning tests/test_phase2_pipeline.py::test_health_endpoint_exposes_model_status tests/test_tiers_analytics.py tests/test_dashboard_evals.py tests/test_runtime_observability.py` on locked Python 3.13.18 gave 34 passes and 16 warnings before the fix, including 15 SQLite-related warnings. Traces pointed at unmanaged fixture connections. Explicit closure was added to test transactions and the pipeline fixture. Cache schema initialization now closes the connection if it fails, and database service construction precedes cache allocation.
 - The same targeted command passed 35 tests after adding the initialization-failure regression. The sole remaining warning was the existing Starlette TestClient deprecation. Logs at `/tmp/sg-4a-lifecycle-before.log` and `/tmp/sg-4a-lifecycle-after.log`. Ruff, mypy and diff integrity passed. This targeted run did not remeasure production latency or relaunch the repository-wide audit.
 - Next action: freeze dataset provenance and eligibility, implement hash-verified preparation and split manifests, and reserve the held-out and subject-disjoint sets before fitting models.
+
+## Phase 4A checkpoint 2 — verified public outcomes and frozen splits
+
+- The SQLite lifecycle checkpoint is `2a3ec5e`. Phase 3 performance, load shedding, Docker and live checks remain tracked in [Phase 3 follow-ups](docs/audit/PHASE3_FOLLOWUPS.md).
+- Registered the constrained cost–quality question, fixed hypotheses, baselines, uncertainty and evaluation gates in [the research protocol](docs/research/LEARNED_ROUTING_PROTOCOL.md). Reviewed RouterBench, RouteLLM, LLMRouterBench and RouterArena from their primary sources. RouterBench data license could not be established. The selected MIT/CC-BY-4.0 dataset has recorded exact-match outcomes for the Qwen3.5-9B and Qwen3.5-27B runs. Model weight revisions are unreported. Tokenizer revisions and December 10, 2026 public list-price estimates are pinned separately.
+- [Dataset preparation](research/routing/README.md) verifies source hashes, validates and joins both outcomes, estimates costs by retokenizing recorded text, and groups source and lexical matches with a history-only shift holdout. The published manifests contain IDs and stats. Prompt, reference and label files are kept out of Git. No live provider calls were made.
+- Ran `TOKENIZERS_PARALLELISM=false python -m research.routing.prepare --raw <verified directory> --output <separate directory>` twice on the locked 3.12.16 environment. `cmp` passed for every split, the dataset manifest, and the compressed partition manifest. Verified 11,759 paired requests and 11,506 groups with zero group crossings. Splits contain 6,678 train, 1,787 validation, 1,170 calibration, 1,743 test and 381 history rows. Held-out score distributions were not used.
+- `python -m pytest -q tests/test_routing_dataset.py tests/test_runtime_observability.py tests/test_inference_runtime.py tests/test_evaluation_integrity.py tests/test_request_cache_contract.py` passed 48 tests. Logs at `/tmp/sg-4a-targeted.log` and `/tmp/sg-4a-prepare-final-{a,b}.log`. Ruff, mypy, lock consistency and diff check passed. Prepared files at `/tmp/sg-4a-dataset-final-a` can be regenerated from the repo.
+- Next action: Phase 4B. Fit engineered, frozen-embedding and combined logistic predictors on training groups, use validation for regularization, and leave calibration and both holdouts unopened for model selection.

@@ -1,0 +1,271 @@
+{
+  "dataset": "gililior/mmlu-prox-eval-predictions",
+  "files": [
+    {
+      "path": "Qwen__Qwen3.5-27B/tokenizer.json",
+      "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "size": 12807982,
+      "url": "https://huggingface.co/Qwen/Qwen3.5-27B/resolve/81a287ca484a5e71148f5beb7f367bb5286d70f9/tokenizer.json"
+    },
+    {
+      "path": "Qwen__Qwen3.5-9B/tokenizer.json",
+      "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "size": 12807982,
+      "url": "https://huggingface.co/Qwen/Qwen3.5-9B/resolve/c202236235762e1c871ad0ccb60c8ee5ba337b9a/tokenizer.json"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/results_2026-03-14T22-01-28.211367.json",
+      "sha256": "698b1e456846acb83cbb68fa0248840008d232fc606748052f61b0ce10831d24",
+      "size": 48849,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/results_2026-03-14T22-01-28.211367.json"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_biology_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "73dd48c93b48e4039cd9d54a991447735cdd1338896d743a009e50b7c12a499e",
+      "size": 5904595,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_biology_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_business_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "b9d1a94ed477fd54d1b416729262b6c76f8007f8332f676c68559daf791e5dde",
+      "size": 5198522,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_business_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_chemistry_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "58b150ad8f197d2c9444adf54b71541e6910289e458d8ecac48fe71ac01b89f9",
+      "size": 7543504,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_chemistry_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_computer_science_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "51f79df65d6b3d41b431572c439cef0a1b47fdd3494f18af62204b70e757a5ed",
+      "size": 3085473,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_computer_science_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_economics_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "70ee3859f35fbdfe291748521499b643b4c263a385db108655b2ac1ecc222c9d",
+      "size": 5748703,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_economics_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_engineering_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "bad4a149638775ddfc5a6311f300af4058b1639ae18ddb902383c57bfc5fdb6d",
+      "size": 5444656,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_engineering_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_health_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "44dfa94666b96f869e878b3be828ee789d2d6899079021b3e17072a1ae4037f7",
+      "size": 4597594,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_health_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_history_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "7722b6ee8791c03c315ad413c94ab7c15ffcb71f74974ca3fee71e8c8ec7bf45",
+      "size": 4748194,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_history_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_law_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "388a6a425b7d4de45fb3dd72f742d5ae8f0e4e5635b4e27fce9281b3123cf678",
+      "size": 9518114,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_law_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_math_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "3427f64517507262602848b1c9ce6aafad6e35dae7005ddc4f6755a954854acc",
+      "size": 9112525,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_math_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_other_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "c0c76cd4591847cfbb00438dce05e085341316c292977e9fefa5de52b5c0410e",
+      "size": 5007960,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_other_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_philosophy_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "747c7180c10543bd5a9f8cd322805fd56e560e15819218c40e04884e248141af",
+      "size": 2829683,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_philosophy_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_physics_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "cfbdb5eb18aa8004f4907a7caa6efae52815df3b8df098ff18c8a3bdfe570811",
+      "size": 8719477,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_physics_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_psychology_2026-03-14T22-01-28.211367.jsonl",
+      "sha256": "c65f3808f513bee2f58c851db32a8fa1cada3a47caafc2c601e22259c8949f79",
+      "size": 5706486,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_psychology_2026-03-14T22-01-28.211367.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/results_2026-03-20T00-26-30.299154.json",
+      "sha256": "118172f7c01105405eae5b7ada80c997b6155e13e85e5543e9aa2cd222e64c67",
+      "size": 48823,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/results_2026-03-20T00-26-30.299154.json"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_biology_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "9a4b6afb02a1f6039a5f6d21fb395e81e920721a0f3d7258df05d9af59a8ea74",
+      "size": 5770730,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_biology_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_business_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "09c487931358fe8e01eb745ea7569527ca65e5e22269a8db149fb1485a1eaba5",
+      "size": 5077856,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_business_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_chemistry_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "e35668292d890e53aa59071045c72ed74491cb5c7548719ad7a95bdea004540a",
+      "size": 7353213,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_chemistry_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_computer_science_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "d019ef204335d0a478cbf8c5ac5b34b393878201745371164ad7f7a98bf0c3f4",
+      "size": 2966382,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_computer_science_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_economics_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "626e34b4e360b4edf8f5d74b096afb563737da1f08b735d2f236333a6937adb7",
+      "size": 5590747,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_economics_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_engineering_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "4533d44b8939b5cbeb6203cf077474dae835b32762e7e8980945bb9376f97724",
+      "size": 5376945,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_engineering_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_health_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "2062eca94d10b936c582dfb2452cece64955867576909ebb41a8df04bc6f506e",
+      "size": 4250921,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_health_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_history_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "cc9e38343a5d6d0b846b03de98c5fc62bf5d66ec2e9b783ecf76e5a9f8ceff16",
+      "size": 4720124,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_history_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_law_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "6efae81acdf73a93e05fbc01b9306a0abf5b37b64bdd961d4ddf14821ab408df",
+      "size": 9437124,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_law_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_math_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "337c87417647bf297b84c36e93324760c9dd4fec255b2cb15ebfbd881f828128",
+      "size": 8935933,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_math_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_other_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "b1ca9423e7fd180a74b2ad6c6339b722361ac718e5cbce66bf573f7bdc2d2df5",
+      "size": 4920038,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_other_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_philosophy_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "db8a97c7d030fb4daa43f03318bcf0ae549a1dbdd7bb565d86454ed2d7d9e8a5",
+      "size": 2752694,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_philosophy_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_physics_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "0a65810282cc5f1f17e7f7ac6b9fbfa97a54cc2f2fb5b31984922c8e2fa5ceba",
+      "size": 8036643,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_physics_2026-03-20T00-26-30.299154.jsonl"
+    },
+    {
+      "path": "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_psychology_2026-03-20T00-26-30.299154.jsonl",
+      "sha256": "69c76cd98a9726d1636fa85f6669c3aeb0ca6119fcd663dda8e1a183f6f9ed2a",
+      "size": 5660291,
+      "url": "https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/resolve/7ed529332cc75dfa3700ee35cbfb802d54f779a3/mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_psychology_2026-03-20T00-26-30.299154.jsonl"
+    }
+  ],
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "models": {
+    "Qwen/Qwen3.5-27B": {
+      "price_ns_per_token": {
+        "input": 260,
+        "output": 2600
+      },
+      "run": "mmlu_prox_en/Qwen__Qwen3.5-27B/results_2026-03-14T22-01-28.211367.json",
+      "samples": [
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_biology_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_business_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_chemistry_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_computer_science_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_economics_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_engineering_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_health_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_history_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_law_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_math_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_other_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_philosophy_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_physics_2026-03-14T22-01-28.211367.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-27B/samples_mmlu_prox_en_psychology_2026-03-14T22-01-28.211367.jsonl"
+      ],
+      "tokenizer": "Qwen__Qwen3.5-27B/tokenizer.json",
+      "tokenizer_revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+      "weights_revision": null
+    },
+    "Qwen/Qwen3.5-9B": {
+      "price_ns_per_token": {
+        "input": 85,
+        "output": 125
+      },
+      "run": "mmlu_prox_en/Qwen__Qwen3.5-9B/results_2026-03-20T00-26-30.299154.json",
+      "samples": [
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_biology_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_business_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_chemistry_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_computer_science_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_economics_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_engineering_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_health_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_history_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_law_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_math_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_other_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_philosophy_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_physics_2026-03-20T00-26-30.299154.jsonl",
+        "mmlu_prox_en/Qwen__Qwen3.5-9B/samples_mmlu_prox_en_psychology_2026-03-20T00-26-30.299154.jsonl"
+      ],
+      "tokenizer": "Qwen__Qwen3.5-9B/tokenizer.json",
+      "tokenizer_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "weights_revision": null
+    }
+  },
+  "partition": {
+    "holdout_subject": "history",
+    "near_duplicate_threshold": 0.85,
+    "seed": 8624170
+  },
+  "price_scenario": {
+    "as_of": "2026-12-10",
+    "id": "openrouter-list-2026-12-10",
+    "price_source": "https://openrouter.ai/api/v1/models"
+  },
+  "prompt_license": "MIT",
+  "prompt_source": "li-lab/MMLU-ProX",
+  "revision": "7ed529332cc75dfa3700ee35cbfb802d54f779a3",
+  "roles": {
+    "cheap": "Qwen/Qwen3.5-9B",
+    "strong": "Qwen/Qwen3.5-27B"
+  },
+  "schema_version": 1
+}
