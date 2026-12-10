@@ -188,3 +188,71 @@ cmp research/routing/artifacts/mmlu-prox-en-v1/policy/policy.json \
 
 The parity report compares serialized numerical predictions and individual
 decisions to the frozen reference. Timing fields are environment-specific.
+
+## Phase 4A-R forensics and learnability
+
+The [learnability report](../../docs/research/LEARNED_ROUTING_LEARNABILITY.md)
+documents the paired categories, exact oracle, feature diagnostics, price
+sensitivity and the future experiment design. The historical study is
+immutable. Its scalar reconciliation reads the already-observed test
+solely to reproduce the frozen baseline. Run developmental analysis on
+a separate directory that contains only the historical train and
+validation files and the manifest.
+
+```bash
+evidence=research/routing/artifacts/phase4ar
+mkdir "$scratch/development-only"
+cp "$scratch/prepared/"{dataset_manifest.json,train.jsonl,validation.jsonl} \
+  "$scratch/development-only/"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+
+uv run --locked --no-sync python -m research.routing.reconcile_baseline \
+  --dataset "$scratch/prepared" --output "$scratch/historical-replay.json"
+uv run --locked --no-sync python -m research.routing.phase4ar \
+  --dataset "$scratch/development-only" --output "$scratch/development.json" \
+  --folds "$scratch/nested-folds.json.gz"
+cmp "$evidence/development.json" "$scratch/development.json"
+cmp "$evidence/nested-folds.json.gz" "$scratch/nested-folds.json.gz"
+MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/plots/bin/python" \
+  -m research.routing.plot_phase4ar --development "$scratch/development.json" \
+  --output "$scratch/frontiers.svg"
+cmp "$evidence/frontiers.svg" "$scratch/frontiers.svg"
+```
+
+To compare the archived prediction records against the independent
+MMLU-ProX English release, install the optional Parquet reader into an
+isolated target directory and fetch the two pinned public files. The
+audit verifies their digests before it opens them.
+
+```bash
+uv pip install --python 3.12.16 --target "$scratch/audit-deps" \
+  --require-hashes --only-binary :all: -r research/routing/requirements-audit.txt
+mkdir "$scratch/upstream"
+upstream=https://huggingface.co/datasets/li-lab/MMLU-ProX/resolve/8e6106a6c6ce1c5027e66cc338143cf997b2aa09/en
+for split in test validation; do
+  curl -fsSL "$upstream/$split-00000-of-00001.parquet" \
+    -o "$scratch/upstream/$split.parquet"
+done
+PYTHONPATH="$scratch/audit-deps" uv run --locked --no-sync \
+  python -m research.routing.audit_corpus --raw "$scratch/raw" \
+  --prepared "$scratch/prepared" --upstream "$scratch/upstream" \
+  --output "$scratch/data-audit.json"
+cmp "$evidence/data-audit.json" "$scratch/data-audit.json"
+```
+
+Run the embedding probe with the verified BGE snapshot and with
+`HF_HUB_OFFLINE=1`. Use a distinct cache path per configuration to
+measure cold and warm passes. A repeat that reuses the cache path
+measures resume or warm behavior. The probe records its starting and
+ending entry counts. The study used `(workers, batch size)` of
+`(1, 8), (1, 32), (2, 8), (4, 8)` in separate processes.
+
+```bash
+uv run --locked --no-sync python -m research.routing.profile_embedding_probe \
+  --dataset "$scratch/development-only" --cache "$scratch/probe-1-8" \
+  --workers 1 --batch-size 8 --output "$scratch/probe-1-8.json"
+```
+
+The [revised protocol](../../docs/research/LEARNED_ROUTING_PROTOCOL.md#phase-4b-r-experiment-specification)
+requires independent paired evidence for promotion. The nested manifest
+supports only exploratory development.

@@ -1,0 +1,1824 @@
+{
+  "by_subject": {
+    "biology": {
+      "A_both_correct": 90,
+      "B_cheap_only": 5,
+      "C_strong_only": 9,
+      "D_both_fail": 12
+    },
+    "business": {
+      "A_both_correct": 70,
+      "B_cheap_only": 7,
+      "C_strong_only": 11,
+      "D_both_fail": 31
+    },
+    "chemistry": {
+      "A_both_correct": 83,
+      "B_cheap_only": 23,
+      "C_strong_only": 21,
+      "D_both_fail": 31
+    },
+    "computer science": {
+      "A_both_correct": 33,
+      "B_cheap_only": 5,
+      "C_strong_only": 11,
+      "D_both_fail": 14
+    },
+    "economics": {
+      "A_both_correct": 106,
+      "B_cheap_only": 6,
+      "C_strong_only": 12,
+      "D_both_fail": 21
+    },
+    "engineering": {
+      "A_both_correct": 47,
+      "B_cheap_only": 15,
+      "C_strong_only": 31,
+      "D_both_fail": 60
+    },
+    "health": {
+      "A_both_correct": 70,
+      "B_cheap_only": 7,
+      "C_strong_only": 14,
+      "D_both_fail": 28
+    },
+    "law": {
+      "A_both_correct": 55,
+      "B_cheap_only": 14,
+      "C_strong_only": 31,
+      "D_both_fail": 40
+    },
+    "math": {
+      "A_both_correct": 126,
+      "B_cheap_only": 12,
+      "C_strong_only": 22,
+      "D_both_fail": 41
+    },
+    "other": {
+      "A_both_correct": 81,
+      "B_cheap_only": 8,
+      "C_strong_only": 23,
+      "D_both_fail": 32
+    },
+    "philosophy": {
+      "A_both_correct": 55,
+      "B_cheap_only": 5,
+      "C_strong_only": 12,
+      "D_both_fail": 17
+    },
+    "physics": {
+      "A_both_correct": 94,
+      "B_cheap_only": 39,
+      "C_strong_only": 26,
+      "D_both_fail": 49
+    },
+    "psychology": {
+      "A_both_correct": 90,
+      "B_cheap_only": 3,
+      "C_strong_only": 21,
+      "D_both_fail": 18
+    }
+  },
+  "counts": {
+    "train": 6678,
+    "train_missing": {
+      "cheap_only": 0,
+      "neither": 0,
+      "strong_only": 0
+    },
+    "validation": 1787,
+    "validation_groups": 1762,
+    "validation_missing": {
+      "cheap_only": 0,
+      "neither": 0,
+      "strong_only": 0
+    }
+  },
+  "dataset_manifest_sha256": "2d4f7cb284191151a8dcc81e97f870457f7160c9c0881dcbb2bed7a60e0791ab",
+  "feature_signal": {
+    "benefit_by_training_quantile": [
+      {
+        "expected_benefit": -0.023143605208096343,
+        "lower_inclusive": null,
+        "observed_outcomes": {
+          "A_both_correct": 136,
+          "B_cheap_only": 61,
+          "C_strong_only": 54,
+          "D_both_fail": 103
+        },
+        "upper_exclusive": 0.02067871426369865
+      },
+      {
+        "expected_benefit": 0.03409593465824957,
+        "lower_inclusive": 0.02067871426369865,
+        "observed_outcomes": {
+          "A_both_correct": 186,
+          "B_cheap_only": 28,
+          "C_strong_only": 47,
+          "D_both_fail": 78
+        },
+        "upper_exclusive": 0.04378766986471209
+      },
+      {
+        "expected_benefit": 0.05708943261407189,
+        "lower_inclusive": 0.04378766986471209,
+        "observed_outcomes": {
+          "A_both_correct": 228,
+          "B_cheap_only": 22,
+          "C_strong_only": 50,
+          "D_both_fail": 70
+        },
+        "upper_exclusive": 0.06835586628910284
+      },
+      {
+        "expected_benefit": 0.07581397612679575,
+        "lower_inclusive": 0.06835586628910284,
+        "observed_outcomes": {
+          "A_both_correct": 238,
+          "B_cheap_only": 21,
+          "C_strong_only": 50,
+          "D_both_fail": 79
+        },
+        "upper_exclusive": 0.0827703502666602
+      },
+      {
+        "expected_benefit": 0.09408220775668166,
+        "lower_inclusive": 0.0827703502666602,
+        "observed_outcomes": {
+          "A_both_correct": 212,
+          "B_cheap_only": 17,
+          "C_strong_only": 43,
+          "D_both_fail": 64
+        },
+        "upper_exclusive": null
+      }
+    ],
+    "cheap_probability_quantiles": [
+      0.5033412833544858,
+      0.6762550721479774,
+      0.7436057954826369
+    ],
+    "features": {
+      "choice_chars": {
+        "standardized_train_validation_mean_shift": -0.04202483179960915,
+        "train_quantiles_05_50_95": [
+          29.0,
+          198.0,
+          1060.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.0005984399319814387,
+          "net_benefit": 0.0022367796837764746,
+          "strong_pass": 0.003087287999297148
+        },
+        "validation_pearson": {
+          "cheap_pass": 0.007878522050582582,
+          "net_benefit": 0.030037503764853347,
+          "strong_pass": 0.038637510064997535
+        },
+        "validation_quantiles_05_50_95": [
+          30.0,
+          191.0,
+          1001.3999999999996
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.09018992961659117,
+          "business": 0.1070652690081214,
+          "chemistry": -0.08766188079077068,
+          "computer science": -0.008602278656971324,
+          "economics": 0.01683788322362247,
+          "engineering": -0.125576451666319,
+          "health": -0.01936989073835991,
+          "law": 0.18152635869563918,
+          "math": 0.0485763401413602,
+          "other": -0.04173586844778169,
+          "philosophy": -0.19996299922420174,
+          "physics": 0.09235424484912387,
+          "psychology": -0.20251744178908207
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": 0.8118968013295618,
+          "business": -0.5457584387125392,
+          "chemistry": -0.4868280957770259,
+          "computer science": -0.22677506018819746,
+          "economics": 0.4039896052104889,
+          "engineering": -0.1788663624482253,
+          "health": -0.13388480189717614,
+          "law": 1.2588266808025481,
+          "math": -0.7278963557711288,
+          "other": -0.10647455699987013,
+          "philosophy": -0.19199095572171046,
+          "physics": -0.4688696032069892,
+          "psychology": 0.6748791186023466
+        }
+      },
+      "choice_length_spread": {
+        "standardized_train_validation_mean_shift": -0.05201231367211889,
+        "train_quantiles_05_50_95": [
+          0.0,
+          9.0,
+          104.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.004062053849723032,
+          "net_benefit": 0.00798943917638533,
+          "strong_pass": 0.00644578861820904
+        },
+        "validation_pearson": {
+          "cheap_pass": 0.04932042103610145,
+          "net_benefit": 0.020671297823253835,
+          "strong_pass": 0.07232065343106825
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          9.0,
+          95.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.1223613614235288,
+          "business": -0.037331896143492416,
+          "chemistry": -0.019084092708854822,
+          "computer science": -0.15284039669677413,
+          "economics": -0.05054278611874723,
+          "engineering": -0.03581523329194224,
+          "health": -0.09808005653798123,
+          "law": 0.09668777362210028,
+          "math": 0.16034468980383987,
+          "other": -0.11536584344878001,
+          "philosophy": -0.0851836255001939,
+          "physics": 0.014924215565520798,
+          "psychology": -0.14499303616909123
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": 1.0400751693166697,
+          "business": -0.5341043452829378,
+          "chemistry": -0.5857870813245071,
+          "computer science": -0.12844785301878991,
+          "economics": 0.24109286592619653,
+          "engineering": -0.5614870720447589,
+          "health": -0.038396804304393024,
+          "law": 1.0134417446165789,
+          "math": -0.5113389564138179,
+          "other": 0.009863665286174243,
+          "philosophy": 0.051246010154010584,
+          "physics": -0.4693941326792004,
+          "psychology": 0.651937036343948
+        }
+      },
+      "choices": {
+        "standardized_train_validation_mean_shift": 0.00829407840842981,
+        "train_quantiles_05_50_95": [
+          5.0,
+          10.0,
+          10.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.0003374420833593336,
+          "net_benefit": 0.0002523295414484212,
+          "strong_pass": 0.00046673231171118126
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.020640448888047076,
+          "net_benefit": -0.0017228661762783693,
+          "strong_pass": -0.023247411814030047
+        },
+        "validation_quantiles_05_50_95": [
+          5.0,
+          10.0,
+          10.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.03421978188722735,
+          "business": 0.015101545354135534,
+          "chemistry": -0.07001633089458534,
+          "computer science": -0.10298526623323188,
+          "economics": -0.025801835387672636,
+          "engineering": 0.1432506040784781,
+          "health": 0.08925524581259872,
+          "law": 0.1310553017849278,
+          "math": -0.037212635480516426,
+          "other": 0.11979479358913486,
+          "philosophy": -0.22737892267386808,
+          "physics": -0.11267138818801359,
+          "psychology": 0.0632782213631924
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.008195490660928948,
+          "business": 0.2788511850030902,
+          "chemistry": 0.22378724615212778,
+          "computer science": -0.595346138585577,
+          "economics": -0.22847728950900453,
+          "engineering": 0.13666233544433443,
+          "health": -0.4246188183353124,
+          "law": -0.1054425106968691,
+          "math": 0.3096021812931393,
+          "other": -0.32121518175323477,
+          "philosophy": -0.5872119931199108,
+          "physics": 0.31841211740271524,
+          "psychology": 0.19804319323871386
+        }
+      },
+      "code_signals": {
+        "standardized_train_validation_mean_shift": -0.024820386190231514,
+        "train_quantiles_05_50_95": [
+          0.0,
+          0.0,
+          10.149999999999636
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.0,
+          "net_benefit": 0.0,
+          "strong_pass": 0.0
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.051738167671977524,
+          "net_benefit": -0.01283224559862767,
+          "strong_pass": -0.06689780629362799
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          0.0,
+          8.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.12264948331498711,
+          "business": -0.020832420252077082,
+          "chemistry": -0.06172947093760021,
+          "computer science": 0.31090573212793177,
+          "economics": -0.014137904771999752,
+          "engineering": 0.07096865007293506,
+          "health": 0.013254818427475988,
+          "law": -0.03484707679423668,
+          "math": 0.09442901064488261,
+          "other": 0.0030316813806268842,
+          "philosophy": -0.03670995853678272,
+          "physics": 0.015143546586536926,
+          "psychology": 0.13725943711178384
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.22022575357444144,
+          "business": -0.20001377722826705,
+          "chemistry": 0.9400560723643616,
+          "computer science": -0.010672532460102734,
+          "economics": -0.19861508798779048,
+          "engineering": -0.1338286990093725,
+          "health": -0.20755963469940394,
+          "law": -0.2196560284543075,
+          "math": 0.2105097803155884,
+          "other": -0.21360124169479885,
+          "philosophy": -0.17406279656931165,
+          "physics": 0.24447957113093965,
+          "psychology": -0.22716069397824581
+        }
+      },
+      "digit_chars": {
+        "standardized_train_validation_mean_shift": -0.02202787306498749,
+        "train_quantiles_05_50_95": [
+          0.0,
+          13.0,
+          94.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.00850754628107088,
+          "net_benefit": 0.01706897449702022,
+          "strong_pass": 0.02391480386546956
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.10260408600183059,
+          "net_benefit": -0.07170655739762066,
+          "strong_pass": -0.1795308316548957
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          12.0,
+          94.69999999999982
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.0463535257943852,
+          "business": 0.023492348918299138,
+          "chemistry": -0.1684320429954241,
+          "computer science": -0.03658511672124409,
+          "economics": -0.07363452004128616,
+          "engineering": -0.12870705904691068,
+          "health": -0.034123700496151134,
+          "law": 0.04100574319041203,
+          "math": 0.002973889389593012,
+          "other": 0.011929114081710317,
+          "philosophy": -0.1779675103208779,
+          "physics": -0.08184599099570615,
+          "psychology": -0.04226418137421906
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.5804597994041392,
+          "business": 0.5262624247601055,
+          "chemistry": 0.6800352848482119,
+          "computer science": -0.17252800807035515,
+          "economics": -0.4902589465707483,
+          "engineering": 1.390775239476991,
+          "health": -0.5450533816584973,
+          "law": -0.5595850261838982,
+          "math": 0.20256753406142186,
+          "other": -0.3341914487665365,
+          "philosophy": -0.6746064951092244,
+          "physics": 0.3046359576075775,
+          "psychology": -0.6106653952995033
+        }
+      },
+      "heuristic_complexity": {
+        "standardized_train_validation_mean_shift": -0.05072926835143973,
+        "train_quantiles_05_50_95": [
+          0.0,
+          15.0,
+          35.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.00011151438758421131,
+          "net_benefit": 0.0017336592044237833,
+          "strong_pass": 0.0011247330657731657
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.022484547744952853,
+          "net_benefit": -0.0019023157794840846,
+          "strong_pass": -0.02535028254917597
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          15.0,
+          35.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": -0.025313372386048565,
+          "business": 0.0019657382615448074,
+          "chemistry": -0.171268689008185,
+          "computer science": -0.133653218507901,
+          "economics": -0.018179442614415398,
+          "engineering": -0.1120928875525921,
+          "health": -0.04876119821356226,
+          "law": 0.10686772188273584,
+          "math": -0.016171961189353844,
+          "other": -0.07120389949390869,
+          "philosophy": -0.19195554463975803,
+          "physics": 0.02937592449656487,
+          "psychology": -0.11654552990462498
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": 0.3613625577868563,
+          "business": -0.4663654779317264,
+          "chemistry": -0.34990656348569,
+          "computer science": -0.09967767979328475,
+          "economics": 0.15934068454424635,
+          "engineering": -0.05098228142748097,
+          "health": -0.09664474207362184,
+          "law": 1.8215889653450554,
+          "math": -0.6351651177951633,
+          "other": -0.232796464866195,
+          "philosophy": -0.3537879651585712,
+          "physics": -0.4240522074506208,
+          "psychology": 0.2968164791195599
+        }
+      },
+      "line_breaks": {
+        "standardized_train_validation_mean_shift": 0.019452184792563363,
+        "train_quantiles_05_50_95": [
+          5.0,
+          10.0,
+          10.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.0005555466487552983,
+          "net_benefit": 0.0005433975474132182,
+          "strong_pass": 0.0008115258692760873
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.028587584675196356,
+          "net_benefit": -0.021116064108581193,
+          "strong_pass": -0.051172963084589934
+        },
+        "validation_quantiles_05_50_95": [
+          6.0,
+          10.0,
+          10.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.03421978188722735,
+          "business": 0.015101545354135534,
+          "chemistry": -0.08068768085123668,
+          "computer science": -0.19653625197171795,
+          "economics": -0.09739316522400514,
+          "engineering": 0.1847575595016361,
+          "health": 0.009008562203073103,
+          "law": 0.1310553017849278,
+          "math": -0.034106909323709064,
+          "other": 0.11979479358913486,
+          "philosophy": -0.16774454856559504,
+          "physics": -0.11474704417853125,
+          "psychology": 0.0632782213631924
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.07720436105682926,
+          "business": 0.17559197613322827,
+          "chemistry": 0.1387185382238215,
+          "computer science": -0.030557011625173183,
+          "economics": -0.08512473937151298,
+          "engineering": 0.0684917059808036,
+          "health": -0.28600365803658545,
+          "law": -0.1616064890950389,
+          "math": 0.3912794874278412,
+          "other": -0.34571687266526474,
+          "philosophy": -0.3530135400961169,
+          "physics": 0.22301855537905124,
+          "psychology": 0.09988184385818473
+        }
+      },
+      "math_symbols": {
+        "standardized_train_validation_mean_shift": 0.00018017502566487317,
+        "train_quantiles_05_50_95": [
+          0.0,
+          0.0,
+          20.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.002002425566630118,
+          "net_benefit": 0.010325815606502288,
+          "strong_pass": 0.015510483456719126
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.02731630723225515,
+          "net_benefit": -0.06971008871708392,
+          "strong_pass": -0.09907781258093921
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          0.0,
+          20.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": -0.01855790016761008,
+          "business": -0.10677868034666205,
+          "chemistry": -0.029005112698535795,
+          "computer science": 0.008514532206610402,
+          "economics": 0.19985789756513547,
+          "engineering": -0.13182289873604686,
+          "health": 0.13867504905630723,
+          "law": null,
+          "math": -0.10249845998379416,
+          "other": 0.0048136577392959385,
+          "philosophy": -0.019502314942774705,
+          "physics": -0.09009609607519882,
+          "psychology": -0.029489815894179573
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.1831880113497316,
+          "business": -0.26669268914346145,
+          "chemistry": 0.8739898649651912,
+          "computer science": -0.223212805135008,
+          "economics": -0.31737844877987137,
+          "engineering": 1.2118087583984212,
+          "health": -0.3348142320693512,
+          "law": -0.34289921974413273,
+          "math": -0.029170455102881486,
+          "other": -0.28638711855263915,
+          "philosophy": -0.33282068419895133,
+          "physics": 0.30162530071200633,
+          "psychology": -0.3302480214253621
+        }
+      },
+      "question_chars": {
+        "standardized_train_validation_mean_shift": -0.015625862552339814,
+        "train_quantiles_05_50_95": [
+          44.0,
+          157.0,
+          745.1499999999996
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.014831129685804585,
+          "net_benefit": 0.0224923294341415,
+          "strong_pass": 0.022906549249690995
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.10102390635497639,
+          "net_benefit": -0.002118175936630181,
+          "strong_pass": -0.10738672679136026
+        },
+        "validation_quantiles_05_50_95": [
+          44.0,
+          157.0,
+          696.0999999999995
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.030828906929677217,
+          "business": -0.034690478008337855,
+          "chemistry": -0.14901440218023973,
+          "computer science": -0.2454064814908605,
+          "economics": -0.034497103711580566,
+          "engineering": -0.1091970137037639,
+          "health": 0.05689029173863063,
+          "law": 0.04934960275853771,
+          "math": 0.008398267337661075,
+          "other": 0.05759780042573964,
+          "philosophy": -0.1076171839470099,
+          "physics": -0.13869658380772212,
+          "psychology": 0.05457682539642397
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": -0.375945330056911,
+          "business": -0.012715463633960804,
+          "chemistry": 0.010264219148468548,
+          "computer science": -0.18769623103400493,
+          "economics": -0.37514934908617126,
+          "engineering": 0.17700711466698096,
+          "health": 0.094129670029902,
+          "law": 3.2364891379435723,
+          "math": -0.27295132214483375,
+          "other": -0.4172224271259419,
+          "philosophy": -0.46813714779545756,
+          "physics": -0.09260070692145143,
+          "psychology": -0.4645826691441895
+        }
+      },
+      "question_marks": {
+        "standardized_train_validation_mean_shift": -0.031678564323427666,
+        "train_quantiles_05_50_95": [
+          0.0,
+          1.0,
+          1.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.002900866092108618,
+          "net_benefit": 0.0009096857330939748,
+          "strong_pass": 0.0007981528053548157
+        },
+        "validation_pearson": {
+          "cheap_pass": 0.06249380452659552,
+          "net_benefit": -0.03660765354459886,
+          "strong_pass": 0.02801628315329179
+        },
+        "validation_quantiles_05_50_95": [
+          0.0,
+          1.0,
+          1.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": -0.04118143945004537,
+          "business": 0.011898983600419017,
+          "chemistry": -0.04684323081537476,
+          "computer science": -0.17205002896152785,
+          "economics": -0.07552764494883722,
+          "engineering": -0.040217243586207825,
+          "health": -0.045898060847892906,
+          "law": -0.015089669330390052,
+          "math": 0.004425204759652898,
+          "other": -0.037500709564191485,
+          "philosophy": 0.15746530385475774,
+          "physics": -0.013572596438736097,
+          "psychology": -0.1482853818162099
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": 0.21619555963870188,
+          "business": 0.15253125921685445,
+          "chemistry": -0.2715930668157316,
+          "computer science": 0.22742382981285753,
+          "economics": 0.1693715089073745,
+          "engineering": -0.787384675468613,
+          "health": 0.2119800561604515,
+          "law": 0.1512392440775032,
+          "math": -0.00505520118531824,
+          "other": 0.35825712173699986,
+          "philosophy": -0.4936461244437396,
+          "physics": 0.0676853142743626,
+          "psychology": -0.3334528124029946
+        }
+      },
+      "turns": {
+        "standardized_train_validation_mean_shift": null,
+        "train_quantiles_05_50_95": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.0,
+          "net_benefit": 0.0,
+          "strong_pass": 0.0
+        },
+        "validation_pearson": {
+          "cheap_pass": null,
+          "net_benefit": null,
+          "strong_pass": null
+        },
+        "validation_quantiles_05_50_95": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": null,
+          "business": null,
+          "chemistry": null,
+          "computer science": null,
+          "economics": null,
+          "engineering": null,
+          "health": null,
+          "law": null,
+          "math": null,
+          "other": null,
+          "philosophy": null,
+          "physics": null,
+          "psychology": null
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": null,
+          "business": null,
+          "chemistry": null,
+          "computer science": null,
+          "economics": null,
+          "engineering": null,
+          "health": null,
+          "law": null,
+          "math": null,
+          "other": null,
+          "philosophy": null,
+          "physics": null,
+          "psychology": null
+        }
+      },
+      "words": {
+        "standardized_train_validation_mean_shift": -0.04459170082069073,
+        "train_quantiles_05_50_95": [
+          32.0,
+          83.0,
+          285.0
+        ],
+        "validation_information_bits": {
+          "cheap_pass": 0.004589848031959297,
+          "net_benefit": 0.007420464614983288,
+          "strong_pass": 0.0036065181923523003
+        },
+        "validation_pearson": {
+          "cheap_pass": -0.06322942308364926,
+          "net_benefit": 0.015172046926472513,
+          "strong_pass": -0.05049839757893849
+        },
+        "validation_quantiles_05_50_95": [
+          33.0,
+          79.0,
+          258.09999999999945
+        ],
+        "validation_subject_pearson_with_benefit": {
+          "biology": 0.12552359591789147,
+          "business": 0.022418697997034814,
+          "chemistry": -0.14255308531448435,
+          "computer science": -0.08692969594299103,
+          "economics": 0.020844371128219977,
+          "engineering": -0.16845729455495032,
+          "health": 0.031179586384874346,
+          "law": 0.1281901576713667,
+          "math": 0.0456076426923393,
+          "other": -0.027317677847244322,
+          "philosophy": -0.21698967648035913,
+          "physics": -0.0032834236899424,
+          "psychology": -0.1753263186829937
+        },
+        "validation_subject_standardized_shift_vs_other_training_subjects": {
+          "biology": 0.2711367033559655,
+          "business": -0.42294322251959193,
+          "chemistry": -0.32176986539870817,
+          "computer science": -0.2081123137021733,
+          "economics": 0.02250624778737561,
+          "engineering": 0.10782878686157392,
+          "health": -0.15896431332286518,
+          "law": 2.6114456398014734,
+          "math": -0.6078721474352445,
+          "other": -0.37214558322789004,
+          "philosophy": -0.40545814043797807,
+          "physics": -0.2904483417421467,
+          "psychology": 0.051921331167306566
+        }
+      }
+    },
+    "incremental_probability_quantiles": [
+      -0.040235905745153,
+      0.05874517434496296,
+      0.09772754576324934
+    ],
+    "ranks": {
+      "cheap_error": {
+        "direction_auroc_on_disagreements": 0.41795026955660686,
+        "strong_only_auroc": 0.5600039310264229,
+        "strong_only_average_precision": 0.1618226061710823,
+        "strong_only_prevalence": 0.1365416899832121
+      },
+      "incremental": {
+        "direction_auroc_on_disagreements": 0.621575530861481,
+        "strong_only_auroc": 0.4818163466952817,
+        "strong_only_average_precision": 0.13499880273639384,
+        "strong_only_prevalence": 0.1365416899832121
+      },
+      "incremental_by_subject": {
+        "biology": {
+          "direction_auroc_on_disagreements": 0.5111111111111111,
+          "strong_only_auroc": 0.44548286604361376,
+          "strong_only_average_precision": 0.07823011451099426,
+          "strong_only_prevalence": 0.07758620689655173
+        },
+        "business": {
+          "direction_auroc_on_disagreements": 0.48051948051948057,
+          "strong_only_auroc": 0.40572390572390576,
+          "strong_only_average_precision": 0.08662604447056757,
+          "strong_only_prevalence": 0.09243697478991597
+        },
+        "chemistry": {
+          "direction_auroc_on_disagreements": 0.6832298136645962,
+          "strong_only_auroc": 0.47862356621480706,
+          "strong_only_average_precision": 0.1409431321063411,
+          "strong_only_prevalence": 0.13291139240506328
+        },
+        "computer science": {
+          "direction_auroc_on_disagreements": 0.6545454545454545,
+          "strong_only_auroc": 0.5087412587412588,
+          "strong_only_average_precision": 0.1920802513551424,
+          "strong_only_prevalence": 0.1746031746031746
+        },
+        "economics": {
+          "direction_auroc_on_disagreements": 0.6944444444444444,
+          "strong_only_auroc": 0.3627819548872181,
+          "strong_only_average_precision": 0.06854564689124602,
+          "strong_only_prevalence": 0.08275862068965517
+        },
+        "engineering": {
+          "direction_auroc_on_disagreements": 0.6774193548387095,
+          "strong_only_auroc": 0.5423056583818086,
+          "strong_only_average_precision": 0.23293457840100634,
+          "strong_only_prevalence": 0.20261437908496732
+        },
+        "health": {
+          "direction_auroc_on_disagreements": 0.5918367346938775,
+          "strong_only_auroc": 0.5802721088435372,
+          "strong_only_average_precision": 0.16340953802559802,
+          "strong_only_prevalence": 0.11764705882352941
+        },
+        "law": {
+          "direction_auroc_on_disagreements": 0.5806451612903226,
+          "strong_only_auroc": 0.4894939331163066,
+          "strong_only_average_precision": 0.24517817663743327,
+          "strong_only_prevalence": 0.22142857142857142
+        },
+        "math": {
+          "direction_auroc_on_disagreements": 0.4810606060606061,
+          "strong_only_auroc": 0.4913661757237176,
+          "strong_only_average_precision": 0.1294970959590778,
+          "strong_only_prevalence": 0.10945273631840796
+        },
+        "other": {
+          "direction_auroc_on_disagreements": 0.47282608695652173,
+          "strong_only_auroc": 0.4110671936758893,
+          "strong_only_average_precision": 0.1558794076205619,
+          "strong_only_prevalence": 0.1597222222222222
+        },
+        "philosophy": {
+          "direction_auroc_on_disagreements": 0.33333333333333337,
+          "strong_only_auroc": 0.34090909090909094,
+          "strong_only_average_precision": 0.11542521104026078,
+          "strong_only_prevalence": 0.1348314606741573
+        },
+        "physics": {
+          "direction_auroc_on_disagreements": 0.5266272189349113,
+          "strong_only_auroc": 0.42476754015215556,
+          "strong_only_average_precision": 0.11328850971173057,
+          "strong_only_prevalence": 0.125
+        },
+        "psychology": {
+          "direction_auroc_on_disagreements": 0.46031746031746035,
+          "strong_only_auroc": 0.5006435006435006,
+          "strong_only_average_precision": 0.16272374299662717,
+          "strong_only_prevalence": 0.1590909090909091
+        }
+      },
+      "subject_prior": {
+        "direction_auroc_on_disagreements": 0.6300473099350864,
+        "strong_only_auroc": 0.5652191812840645,
+        "strong_only_average_precision": 0.17035333085479606,
+        "strong_only_prevalence": 0.1365416899832121
+      }
+    },
+    "strong_probability_quantiles": [
+      0.4927668546672218,
+      0.7269458511327613,
+      0.8176548543269436
+    ],
+    "train_feature_pairs_abs_pearson_at_least_0_6": [
+      {
+        "field": "words",
+        "other": "question_chars",
+        "train_pearson": 0.7051957161498865
+      },
+      {
+        "field": "words",
+        "other": "choice_chars",
+        "train_pearson": 0.8179901138875713
+      },
+      {
+        "field": "choice_length_spread",
+        "other": "choice_chars",
+        "train_pearson": 0.7377460112202282
+      },
+      {
+        "field": "line_breaks",
+        "other": "choices",
+        "train_pearson": 0.8604492854120143
+      },
+      {
+        "field": "heuristic_complexity",
+        "other": "choice_chars",
+        "train_pearson": 0.7320120666977438
+      },
+      {
+        "field": "heuristic_complexity",
+        "other": "words",
+        "train_pearson": 0.8107647517807063
+      }
+    ],
+    "train_standardized_matrix_rank": 11,
+    "validation_rows_in_repeated_feature_vectors": 0,
+    "validation_rows_in_ties_with_disagreeing_benefit": 0
+  },
+  "frozen_plan_sha256": "fd2aa360d4a5403d1f9350ed22180b6187f264e3d9eaf77b0d4440980e960d71",
+  "oracle_frontier": {
+    "cost_ns_total_by_successive_accepted": [
+      237954385,
+      238194960,
+      238440035,
+      238687185,
+      238934510,
+      239190685,
+      239451460,
+      239716710,
+      239982035,
+      240249835,
+      240525685,
+      240810010,
+      241095585,
+      241382410,
+      241670385,
+      241959960,
+      242251035,
+      242543410,
+      242842635,
+      243142010,
+      243441860,
+      243741835,
+      244048035,
+      244354460,
+      244663010,
+      244973110,
+      245283210,
+      245594485,
+      245912460,
+      246230810,
+      246550060,
+      246869660,
+      247189960,
+      247510260,
+      247833385,
+      248158235,
+      248484485,
+      248810885,
+      249139010,
+      249467160,
+      249797385,
+      250130885,
+      250465760,
+      250801010,
+      251137985,
+      251481660,
+      251826785,
+      252172310,
+      252518560,
+      252871610,
+      253226035,
+      253580910,
+      253941860,
+      254305360,
+      254669585,
+      255035610,
+      255406760,
+      255778160,
+      256151885,
+      256526485,
+      256901810,
+      257277210,
+      257655435,
+      258034685,
+      258414735,
+      258795460,
+      259179035,
+      259564485,
+      259950835,
+      260337235,
+      260725935,
+      261118860,
+      261514385,
+      261910685,
+      262310410,
+      262710985,
+      263113460,
+      263520735,
+      263929485,
+      264344385,
+      264759910,
+      265176835,
+      265595585,
+      266018560,
+      266442285,
+      266867135,
+      267293185,
+      267733860,
+      268174860,
+      268616135,
+      269057860,
+      269499785,
+      269953785,
+      270410960,
+      270871335,
+      271335685,
+      271802510,
+      272269710,
+      272738885,
+      273208285,
+      273679585,
+      274152760,
+      274631185,
+      275114860,
+      275602310,
+      276099160,
+      276596910,
+      277095685,
+      277594660,
+      278093810,
+      278594460,
+      279100085,
+      279608860,
+      280121560,
+      280635135,
+      281152835,
+      281673585,
+      282196635,
+      282720960,
+      283248535,
+      283785835,
+      284329035,
+      284874535,
+      285420585,
+      285974385,
+      286528785,
+      287085385,
+      287642460,
+      288200860,
+      288760285,
+      289332235,
+      289906260,
+      290482835,
+      291064760,
+      291655585,
+      292259035,
+      292863685,
+      293470960,
+      294079910,
+      294694685,
+      295317760,
+      295945310,
+      296575285,
+      297218610,
+      297878035,
+      298537610,
+      299199910,
+      299870035,
+      300542735,
+      301221060,
+      301899685,
+      302589235,
+      303279585,
+      303974460,
+      304672710,
+      305375835,
+      306100010,
+      306829935,
+      307562060,
+      308294360,
+      309051735,
+      309810435,
+      310580360,
+      311373085,
+      312177185,
+      312988310,
+      313809510,
+      314635060,
+      315465385,
+      316326185,
+      317214085,
+      318106985,
+      319015960,
+      319926910,
+      320853310,
+      321784335,
+      322724035,
+      323665135,
+      324608935,
+      325553060,
+      326504185,
+      327462910,
+      328422410,
+      329387985,
+      330362085,
+      331338635,
+      332336735,
+      333352010,
+      334387735,
+      335458285,
+      336531260,
+      337605660,
+      338692485,
+      339781360,
+      340885910,
+      341998310,
+      343111110,
+      344230985,
+      345367560,
+      346510010,
+      347653260,
+      348823860,
+      349995385,
+      351198435,
+      352417810,
+      353641860,
+      354880610,
+      356141110,
+      357420135,
+      358700035,
+      359981035,
+      361272235,
+      362577060,
+      363905835,
+      365263485,
+      366639285,
+      368018535,
+      369412585,
+      370812710,
+      372262335,
+      373724735,
+      375210310,
+      376701160,
+      378196210,
+      379702635,
+      381211660,
+      382727360,
+      384246035,
+      385769110,
+      387293985,
+      388821760,
+      390350560,
+      391881385,
+      393417910,
+      394962460,
+      396507110,
+      398052510,
+      399600585,
+      401151410,
+      402714560,
+      404281610,
+      405858235,
+      407448135,
+      409039260,
+      410670735
+    ],
+    "first_accepted": 1149
+  },
+  "original_weights_sha256": "0bc33117884be9e87212c50f50d581028226c5133e4a8f2e86f418c1e920748f",
+  "outcomes": {
+    "train": {
+      "A_both_correct": 3836,
+      "B_cheap_only": 534,
+      "C_strong_only": 848,
+      "D_both_fail": 1460
+    },
+    "validation": {
+      "A_both_correct": 1000,
+      "B_cheap_only": 149,
+      "C_strong_only": 244,
+      "D_both_fail": 394
+    }
+  },
+  "policy": {
+    "fixed_cheap_0": {
+      "cheap_share": 0.0,
+      "cost_usd_per_1000": 0.8630946614437605,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0012398313183279743,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.0,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.0,
+          0.0
+        ],
+        "quality_delta": 0.0
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.0,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.0,
+          0.0
+        ],
+        "usd_per_1000_delta": 0.0
+      },
+      "quality": 0.6961387800783436,
+      "quality_delta_vs_strong_paired_group_95": [
+        0.0,
+        0.0
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.0,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.0,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": -0.0
+    },
+    "fixed_cheap_0.1": {
+      "cheap_share": 0.1,
+      "cost_usd_per_1000": 0.7901010534415221,
+      "cost_usd_per_1000_seed_only_sd": 0.00611327650053344,
+      "cost_usd_per_accepted": 0.0011437104759011746,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.0999999999999999,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -8.881784197001252e-16,
+          8.881784197001252e-16
+        ],
+        "quality_delta": -5.9021369524001045e-18
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.10000000000000021,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.3658518760450989e-14,
+          1.3877787807814457e-14
+        ],
+        "usd_per_1000_delta": 1.5277215543107218e-16
+      },
+      "quality": 0.6908226077224399,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.007442686376919585,
+        -0.003103985141503794
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.00833799664241746,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.013654168998321208,
+      "quality_seed_only_sd": 0.003328074023771518,
+      "same_share_quality_advantage": -0.0
+    },
+    "fixed_cheap_0.25": {
+      "cheap_share": 0.25,
+      "cost_usd_per_1000": 0.6806106414381646,
+      "cost_usd_per_1000_seed_only_sd": 0.008823754583033987,
+      "cost_usd_per_accepted": 0.0009967229799221473,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.2499999999999998,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -2.220446049250313e-16,
+          2.220446049250313e-16
+        ],
+        "quality_delta": -1.4118532867714986e-17
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.25000000000000155,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -2.7755575615628914e-15,
+          2.3314683517128287e-15
+        ],
+        "usd_per_1000_delta": 1.1343907222513001e-15
+      },
+      "quality": 0.6828483491885842,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.0186067159422993,
+        -0.007759962853759548
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.02084499160604365,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.03413542249580302,
+      "quality_seed_only_sd": 0.0048036610837687175,
+      "same_share_quality_advantage": -0.0
+    },
+    "fixed_cheap_0.5": {
+      "cheap_share": 0.5,
+      "cost_usd_per_1000": 0.49812662143256853,
+      "cost_usd_per_1000_seed_only_sd": 0.010188794167555732,
+      "cost_usd_per_accepted": 0.0007439634538236522,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.5,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ],
+        "quality_delta": 0.0
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.500000000000001,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.8332557694122897e-15,
+          1.9984014443252818e-15
+        ],
+        "usd_per_1000_delta": 7.312437045236762e-16
+      },
+      "quality": 0.6695579182988248,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.037213431884598705,
+        -0.015519925707519203
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.0416899832120873,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.06827084499160604,
+      "quality_seed_only_sd": 0.005546790039619197,
+      "same_share_quality_advantage": -0.0
+    },
+    "fixed_cheap_0.75": {
+      "cheap_share": 0.75,
+      "cost_usd_per_1000": 0.3156426014269726,
+      "cost_usd_per_1000_seed_only_sd": 0.008823754583033987,
+      "cost_usd_per_accepted": 0.00048096638563206143,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.7499999999999999,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.1102230246251565e-16,
+          1.1102230246251565e-16
+        ],
+        "quality_delta": -5.9021369524001045e-18
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.7500000000000006,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.4432899320127035e-15,
+          1.5543122344752192e-15
+        ],
+        "usd_per_1000_delta": 4.0536808505444823e-16
+      },
+      "quality": 0.6562674874090655,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.05582014782689801,
+        -0.02327988856127886
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.06253497481813095,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.10240626748740907,
+      "quality_seed_only_sd": 0.0048036610837687175,
+      "same_share_quality_advantage": -0.0
+    },
+    "fixed_cheap_0.9": {
+      "cheap_share": 0.9000000000000002,
+      "cost_usd_per_1000": 0.20615218942361496,
+      "cost_usd_per_1000_seed_only_sd": 0.006113276500533439,
+      "cost_usd_per_accepted": 0.0003179921989641777,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.9000000000000001,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -6.661338147750939e-16,
+          1.1102230246251565e-15
+        ],
+        "quality_delta": 5.9021369524001045e-18
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.8999999999999998,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -1.4911682999496634e-14,
+          1.024597073850939e-14
+        ],
+        "usd_per_1000_delta": -1.6227770231230604e-16
+      },
+      "quality": 0.6482932288752099,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.06698417739227738,
+        -0.027935866273534615
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.07504196978175715,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.12288752098489089,
+      "quality_seed_only_sd": 0.0033280740237715176,
+      "same_share_quality_advantage": 1.1804273904800209e-17
+    },
+    "fixed_cheap_1": {
+      "cheap_share": 1.0,
+      "cost_usd_per_1000": 0.1331585814213766,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.00020709694081810266,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 1.0,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.0,
+          0.0
+        ],
+        "quality_delta": 0.0
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 1.0,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -2.7755575615628914e-17,
+          8.326672684688674e-17
+        ],
+        "usd_per_1000_delta": 0.0
+      },
+      "quality": 0.6429770565193061,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.07442686376919731,
+        -0.031039851415038407
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.0833799664241746,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.1365416899832121,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": -0.0
+    },
+    "frozen_cheap_probability_at_25pct_quota": {
+      "cheap_share": 0.2501398992725238,
+      "cost_usd_per_1000": 0.7368123307218801,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0010730917970660145,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.17300464270516375,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -0.008329364202537307,
+          0.007750026436599553
+        ],
+        "quality_delta": -0.0003159255416952731
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.17894736842105344,
+        "feasible_draws": 1973,
+        "paired_group_95_if_feasible": [
+          -0.10197884439272314,
+          0.12696765224032003
+        ],
+        "usd_per_1000_delta": 0.004337809913704825
+      },
+      "quality": 0.6866256295467263,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.018018525853926114,
+        -0.0005605302659179468
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.013430330162283156,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.02294348069390039,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.003784717644594157
+    },
+    "frozen_incremental_score_at_25pct_quota": {
+      "cheap_share": 0.2501398992725238,
+      "cost_usd_per_1000": 0.5975531393396755,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0008556309775641026,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.3637873635400267,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.010828860280324745,
+          0.032045798846768905
+        ],
+        "quality_delta": 0.0215779516151665
+      },
+      "known_corpus_matched_quality_mixture": null,
+      "quality": 0.6983771684387241,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.010162366046249323,
+        0.014461115879296476
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.03917179630665921,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.03693340794627868,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.01553625653659192
+    },
+    "gateway_heuristic": {
+      "cheap_share": 0.9944040290990487,
+      "cost_usd_per_1000": 0.13575634303301623,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0002104046704249783,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.9964411108277317,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.0003751570278663546,
+          0.004268135668795636
+        ],
+        "quality_delta": 0.0020491916780271454
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.957894736842106,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -0.06708850122837065,
+          -0.004572594325425981
+        ],
+        "usd_per_1000_delta": -0.028136389126144412
+      },
+      "quality": 0.6452154448796866,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.07219472645234068,
+        -0.028664582411287887
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.0833799664241746,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.13430330162283155,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.0019408969022997337
+    },
+    "original_calibrated_operating_point": {
+      "cheap_share": 0.28091773922775604,
+      "cost_usd_per_1000": 0.7187484107442641,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0010459311156351791,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.19775190547516147,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -0.006755491005109052,
+          0.009977904171838844
+        ],
+        "quality_delta": 0.001559278690621348
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.16842105263157997,
+        "feasible_draws": 1957,
+        "paired_group_95_if_feasible": [
+          -0.1296259414356439,
+          0.10285816501339233
+        ],
+        "usd_per_1000_delta": -0.021409647748357276
+      },
+      "quality": 0.6871852266368215,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.0179780336446708,
+        0.0
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.01566871852266368,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.024622271964185788,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.005980517754133642
+    },
+    "seeded_fixed_25": {
+      "cheap_share": 0.2540570789031897,
+      "cost_usd_per_1000": 0.6755736066032457,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0009767395105177996,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.2569006519512836,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -0.0008473275886153041,
+          0.019630918576497673
+        ],
+        "quality_delta": 0.009180504720409587
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.08421052631578999,
+        "feasible_draws": 1561,
+        "paired_group_95_if_feasible": [
+          -0.18862869492470968,
+          0.018401058101645718
+        ],
+        "usd_per_1000_delta": -0.12605275336494529
+      },
+      "quality": 0.6916620033575825,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.01610418721989777,
+        0.007254666924381497
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.028539451594851706,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.03301622831561276,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.009029335476106896
+    },
+    "seeded_random_50": {
+      "cheap_share": 0.5131505316172356,
+      "cost_usd_per_1000": 0.48546631785114713,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0007247521386800334,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.5173444003220572,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          -0.010149101224256326,
+          0.012102814775769117
+        ],
+        "quality_delta": 0.001201856760266052
+      },
+      "known_corpus_matched_quality_mixture": {
+        "cheap_share": 0.4947368421052643,
+        "feasible_draws": 1999,
+        "paired_group_95_if_feasible": [
+          -0.19552293076798874,
+          0.14111147885792275
+        ],
+        "usd_per_1000_delta": -0.016502072423643613
+      },
+      "quality": 0.6698377168438724,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.04364918400968553,
+        -0.009571802891192586
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.049244543928371576,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.07554560716284275,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.0009789034715374251
+    },
+    "subject_prior_at_25pct_quota": {
+      "cheap_share": 0.2501398992725238,
+      "cost_usd_per_1000": 0.6104409541130387,
+      "cost_usd_per_1000_seed_only_sd": 0.0,
+      "cost_usd_per_accepted": 0.0008699026993620415,
+      "known_corpus_matched_cost_mixture": {
+        "cheap_share": 0.34613127675915684,
+        "feasible_draws": 2000,
+        "paired_group_95_if_feasible": [
+          0.01354440082362753,
+          0.03415925778114672
+        ],
+        "quality_delta": 0.023996906151158317
+      },
+      "known_corpus_matched_quality_mixture": null,
+      "quality": 0.7017347509792949,
+      "quality_delta_vs_strong_paired_group_95": [
+        -0.006737882391536143,
+        0.017867362885189475
+      ],
+      "quality_gains_from_cheap_only_cases_vs_strong": 0.03693340794627868,
+      "quality_losses_from_strong_only_cases_vs_strong": 0.03133743704532736,
+      "quality_seed_only_sd": 0.0,
+      "same_share_quality_advantage": 0.01889383907716271
+    }
+  },
+  "prices": {
+    "cheap_output_rate_x4": {
+      "cheap_cheaper_on_fraction_of_rows": 1.0,
+      "cheap_to_strong_mean_cost_ratio": 0.2126025065540243,
+      "fixed_25_cost_usd_per_1000": 0.6931950181869041,
+      "fixed_25_cost_usd_per_accepted": 0.00101515222085638,
+      "fixed_25_vs_strong_cost_ratio": 0.803150626638506,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.7873974934459758,
+      "price_ns_per_token": [
+        [
+          85,
+          500
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "cheap_rate_x0.5": {
+      "cheap_cheaper_on_fraction_of_rows": 1.0,
+      "cheap_to_strong_mean_cost_ratio": 0.0771401952589031,
+      "fixed_25_cost_usd_per_1000": 0.6639658187604912,
+      "fixed_25_cost_usd_per_accepted": 0.0009723474026838745,
+      "fixed_25_vs_strong_cost_ratio": 0.7692850488147258,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.9228598047410969,
+      "price_ns_per_token": [
+        [
+          42.5,
+          62.5
+        ],
+        [
+          260.0,
+          2600.0
+        ]
+      ]
+    },
+    "cheap_rate_x1": {
+      "cheap_cheaper_on_fraction_of_rows": 1.0,
+      "cheap_to_strong_mean_cost_ratio": 0.1542803905178062,
+      "fixed_25_cost_usd_per_1000": 0.6806106414381633,
+      "fixed_25_cost_usd_per_accepted": 0.0009967229799221452,
+      "fixed_25_vs_strong_cost_ratio": 0.7885700976294515,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.8457196094821938,
+      "price_ns_per_token": [
+        [
+          85,
+          125
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "cheap_rate_x2": {
+      "cheap_cheaper_on_fraction_of_rows": 1.0,
+      "cheap_to_strong_mean_cost_ratio": 0.3085607810356124,
+      "fixed_25_cost_usd_per_1000": 0.7139002867935076,
+      "fixed_25_cost_usd_per_accepted": 0.001045474134398687,
+      "fixed_25_vs_strong_cost_ratio": 0.8271401952589031,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.6914392189643876,
+      "price_ns_per_token": [
+        [
+          170,
+          250
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "cheap_rate_x4": {
+      "cheap_cheaper_on_fraction_of_rows": 0.851147174034695,
+      "cheap_to_strong_mean_cost_ratio": 0.6171215620712248,
+      "fixed_25_cost_usd_per_1000": 0.7804795775041959,
+      "fixed_25_cost_usd_per_accepted": 0.0011429764433517706,
+      "fixed_25_vs_strong_cost_ratio": 0.9042803905178062,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.3828784379287752,
+      "price_ns_per_token": [
+        [
+          340,
+          500
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "cheap_rate_x6": {
+      "cheap_cheaper_on_fraction_of_rows": 0.36877448237269167,
+      "cheap_to_strong_mean_cost_ratio": 0.9256823431068352,
+      "fixed_25_cost_usd_per_1000": 0.847058868214884,
+      "fixed_25_cost_usd_per_accepted": 0.0012404787523048535,
+      "fixed_25_vs_strong_cost_ratio": 0.9814205857767089,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.07431765689316483,
+      "price_ns_per_token": [
+        [
+          510,
+          750
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "cheap_rate_x8": {
+      "cheap_cheaper_on_fraction_of_rows": 0.24118634583100168,
+      "cheap_to_strong_mean_cost_ratio": 1.2342431241424496,
+      "fixed_25_cost_usd_per_1000": 0.9136381589255729,
+      "fixed_25_cost_usd_per_accepted": 0.0013379810612579378,
+      "fixed_25_vs_strong_cost_ratio": 1.0585607810356126,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.0,
+      "price_ns_per_token": [
+        [
+          680,
+          1000
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    },
+    "same_tariff_both_models": {
+      "cheap_cheaper_on_fraction_of_rows": 0.6653609401231113,
+      "cheap_to_strong_mean_cost_ratio": 0.8168174728882596,
+      "fixed_25_cost_usd_per_1000": 0.8235686961387789,
+      "fixed_25_cost_usd_per_accepted": 0.0012060784757221862,
+      "fixed_25_vs_strong_cost_ratio": 0.954204368222065,
+      "max_unconditional_cascade_share_for_lower_direct_cost": 0.18318252711174043,
+      "price_ns_per_token": [
+        [
+          260,
+          2600
+        ],
+        [
+          260,
+          2600
+        ]
+      ]
+    }
+  },
+  "sample_design": {
+    "effective_n_perfect_within_group_dependence": 1717.7885960193653,
+    "illustrative_margin": 0.02,
+    "illustrative_row_requirements": {
+      "frozen_incremental_score_at_25pct_quota": {
+        "cluster_variance_per_row": 0.07501315794356773,
+        "required_rows_if_true_loss_one_point": 4638,
+        "required_rows_if_true_loss_zero": 1160
+      },
+      "seeded_fixed_25": {
+        "cluster_variance_per_row": 0.06159596670973552,
+        "required_rows_if_true_loss_one_point": 3809,
+        "required_rows_if_true_loss_zero": 953
+      }
+    }
+  },
+  "schema_version": 1,
+  "scope": "historical_development_descriptive_no_new_fit",
+  "seed": 4001709
+}

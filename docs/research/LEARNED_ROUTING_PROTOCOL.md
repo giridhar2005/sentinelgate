@@ -169,3 +169,129 @@ The English multiple-choice score, one generation per candidate, dated
 cost scenario and absence of production failure labels limit external
 validity. Inputs come from the published benchmark and carry no
 SentinelGate telemetry or live provider requests.
+
+## Phase 4B-R experiment specification
+
+This prospective design follows the [Phase 4A-R diagnosis](LEARNED_ROUTING_LEARNABILITY.md).
+It does not amend the preceding experiment or reopen its frozen test and
+history partitions. Those partitions are permanently excluded from
+feature work, threshold fitting and further promotion claims.
+
+### Data isolation and feasibility
+
+Prefer a separately licensed, dated English multiple-choice workload
+with the same registered candidate pair, named weight/tokenizer and
+runtime revisions, scoring rubric, attempt statuses and separate
+usage/cost fields. Record authorization, exact dataset revision, publication
+and sampling dates, provenance hashes, source coverage, rubric decisions,
+software and token-price scenario before scoring. Test group overlap
+against all used prompts by source lineage, normalized text and 0.70
+shingle linkage. Review near matches and source templates without seeing
+outcomes. Report prior evaluation exposure and likely contamination
+separately. Use a locked external cohort to confirm a fixed model and
+threshold, with no label access during development. If a new outcome is
+unavailable, record its status and report missingness by candidate and
+slice, bounds under favorable and unfavorable outcome assignments, and
+execution reliability on the full eligible denominator.
+
+No adequately sized, authorized external pair was obtained in Phase
+4A-R. GPQA is gated under a CC BY 4.0 card and useful as a possible science
+slice, with no verified matching paired replay in this study. MMLU-Redux
+re-audits an ancestral benchmark and is unsuitable as a presumed
+independent corpus. SPROUT's public card gives no explicit license, uses a
+different set of candidates and an evaluation target that needs separate
+review. RouterBench's data terms remain unresolved. Do not acquire,
+redistribute or generate additional outcomes without appropriate
+authorization. [GPQA dataset card](https://huggingface.co/datasets/Idavidrein/gpqa) ·
+[MMLU-Redux dataset card](https://huggingface.co/datasets/edinburgh-dawg/mmlu-redux) ·
+[SPROUT dataset card](https://huggingface.co/datasets/CARROT-LLM-Routing/SPROUT) ·
+[RouterBench dataset card](https://huggingface.co/datasets/withmartian/routerbench)
+
+The fallback is exploratory nested validation in original train and
+validation only, using the [frozen nested manifest][nested]. The 0.70
+lexical rule reconnects those development groups before assigning five
+outer folds and four inner folds per outer split. Original group IDs
+remain linked. Each assignment is derived purely from text and stable
+identifiers. For each outer iteration reserve one of the four inner
+folds solely for calibration using a frozen rotation and use the three
+remaining folds for grouped inner selection. Fit baselines and transforms
+inside the inner training data, refit the selected recipe on the three
+development folds, fit calibration on the reserved fourth, then run the
+outer predictions once. Freeze the final threshold using only inner
+out-of-fold predictions and record outer-fold variability. Reserve a
+subject-disjoint sensitivity analysis by holding out all nested groups
+touching each eligible subject. Report if a subject is unavailable as a
+request-time attribute. No outer or subject slice is an untouched
+external test. A later iteration on nested results requires fresh data
+for any confirmatory claim.
+
+### Ordered experiments and decision gates
+
+1. Reproduce the frozen development diagnosis and retain the same
+   deterministic model pair. Establish strong controls first. Compute
+   the exact expected frontier of fixed mixtures. Include 0%, 10%, 25%,
+   50%, 75%, 90% and 100% cheap plus a continuous match selected in
+   development. Use announced seed realizations for operating variance,
+   with no cherry-picking. Compare the existing complexity heuristic,
+   cheap-correctness policy, and a fixed shrinkage subject prior when
+   the subject field is genuinely available before routing. Report the
+   oracle separately.
+2. Fit one regularized signed-difference model with the current cheap
+   feature set inside nested validation. Compare it with the reuse of
+   frozen marginal differences. Include an intercept-only signed
+   difference and the subject prior as controls. Freeze a small
+   regularization grid, feature set, tie rule and threshold search
+   before executing. Use a training-only output-cost model only if
+   it improves nested cost error versus the fixed mean and the inputs
+   are observable before selection. Treat multiclass paired labels
+   and BGE as later ablations conditional on credible incremental
+   signal. No new embedding model run is the first experiment.
+3. Register the primary operating point and one primary strongest simple
+   comparator before external replay. Choose that comparator on
+   development at the candidate's target cost, including the
+   subject prior when eligible. Keep quality and cost comparisons paired
+   on the same requests. Require *both* quality non-inferiority to
+   always-strong and cost improvement. The one-sided 95% lower bound on
+   `E[Yπ − Ys]` must exceed −0.02 and the lower bound on
+   `E[Yπ − .97 Ys]` must exceed zero. The absolute margin tolerates at
+   most 20 additional wrong answers per 1,000 for this benchmark.
+   The relative margin protects at least 97% of accepted answers.
+   These preserve the original intended tolerance and require explicit
+   workload-owner ratification before a production study. High-risk
+   workloads require independent margins or exclusion from the eligible
+   population before data collection.
+4. Require at least 10% lower mean estimated cost than always-strong and
+   a one-sided paired upper ratio below 1. Against the frozen simple
+   comparator, require at least +1 percentage point of quality on point
+   estimate, a paired one-sided lower bound above zero, and a paired
+   upper cost ratio no greater than 1.02. The 1-point and 2% limits
+   define a minimum benefit worth maintaining an additional policy.
+   Report a separate quality-matched cost contrast, cost per accepted
+   answer, coverage, abstention, escalation, attempt counts and
+   predeclared price sensitivity. These are secondary measurements.
+5. Keep the historical 5-point worst-subject guard. Predeclare
+   confirmatory subjects and use simultaneous one-sided lower bounds
+   via Bonferroni at family level 5%. Size the fresh study by
+   simulation with paired development residuals, using at least 5,000
+   independent groups as an initial planning floor and at least 200
+   per supported confirmatory subject, increasing both where power
+   is inadequate. Replace that floor only before seeing fresh
+   outcomes and with documented power justification. Smaller or
+   missing slices remain unresolved. Report calibration of signed
+   benefit by predeclared bins, calibration relative to a constant
+   benefit, performance on disagreement, and cost/quality jointly.
+   Use the existing 2 ms p95 policy-overhead budget under
+   representative concurrency for any later serving evaluation.
+
+Use a joint group bootstrap that respects the broader source and
+question group boundaries, checks stability over seed and replicate
+count, and resamples all policies together. The primary gates are an
+intersection. Separate superiority claims for extra policies or
+secondary slices require multiplicity adjustment or clear
+exploratory labeling. Before external replay fix cohort and scorer
+digests, register approved exclusions, and verify the execution and
+accounting safety model. If the subject prior matches the learned
+policy, the measured differences fail the margin, or no sufficiently
+powered fresh cohort exists, keep learned routing offline.
+
+[nested]: ../../research/routing/artifacts/phase4ar/nested-folds.json.gz

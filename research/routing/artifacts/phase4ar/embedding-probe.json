@@ -1,0 +1,326 @@
+{
+  "resume_run": {
+    "batch_size": 8,
+    "cache_entries_after": 4,
+    "cache_entries_before": 4,
+    "embedding_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+    "onnxruntime": "1.32.0",
+    "passes": [
+      {
+        "cpu_s": 0.0016090000000000826,
+        "wall_s": 0.0022129999997559935
+      },
+      {
+        "cpu_s": 0.0009630000000000472,
+        "wall_s": 0.0006703340040985495
+      }
+    ],
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "process_peak_bytes": 318439424,
+    "process_peak_bytes_before_model": 87162880,
+    "python": "3.12.16",
+    "repeat_exact": true,
+    "request_ids": [
+      "029f0a71657d2831abbccf2b7cece9f0995f0cf9de5924eddb2c0ef44408ab7d",
+      "04f00dfe26e392418ad16db3cb80f5f436ee16eb56bc7448f5b9eccffadeef00",
+      "071a02dbb807f05b53feb07b8346cf931dd794a209abab17c186795ad9e81ccd",
+      "07404c480c875ea4463ae43c35c334e432b1504c8b98c22086ae962e840f6eb7",
+      "088152f26119f6442144bbd1c0f8aae029662226449290046ce8bdb6f7a2550a",
+      "09d10a17c475baf6d18e6c427d0dec61a3c961d668a7517b7dfe3cb4a9f0b2fc",
+      "0a3cdcf1aee98db02b9147e936047e07acc46f12187653041d06c64015c1ff6b",
+      "0d79c177e1f77105b7f5776d4434aa04deaae3e2fcf93f80f6d449ca0f745b4b",
+      "0e2d1f2b88948060457f0e17b8af3287ad76f9f67458add10a48889a86345d46",
+      "100442393e0b94bf57ed25bf3834b144485e4b87e683ea0f53c3110bda8ee483",
+      "1071de3ee8ad2ca9efc893ec642b4240771318ecab63457778b52f5944fbef9c",
+      "13982d98629998b4f9b9ca38b2f6699895c58d7ad06a14518f9a0b201b2ecaf0",
+      "15bca3b962da061dd47c45c8e6869a957e1054d5f8b34cf9624065f3671227b4",
+      "1b643be1510317f5f07be23931c82b649118d93f1a16f82753f456321452efaf",
+      "1bcb141b669201624a4823371b3ed63f6b3ce8744aae439b196525e9cea7fa1d",
+      "1ccd8afa68453678c403827a699fd090ac991b9a0656ee08e98f6c843522ea32",
+      "1d0f1da8d641a8a04ffcc97b3aefd82c36e17d9eaf615719f10ac589140a888e",
+      "1d48a912874a1b95c214ba3b5209e87c8b267e383b8255f4a742a9340d5680e6",
+      "1e93fe3e1b34d5a969ef83209cd196aa08af193a34733d6a42400b6aeb6a2e50",
+      "1fda3463c2d786ee124008b9e98288a2ac9b30efc9d568569cedf1544bb91850",
+      "26d0229264702e4b341f4ac253ff5695b56471630defc9712b5a1f00de8e2954",
+      "2798605e474a4dbc459e2e9617cfcc2489fdb3d51949bf4e705b445f6b4918a7",
+      "27ad9ecf7bdf5dd14a991bd8ee77ebdcf3a22e3252d5a29391c274718796ff3e",
+      "2a4c3ea69dd21da3e1d8933116acf92a13752f7b28492fd25596be24f888b26b",
+      "2b3d1c82b78158891993e9f3d58a3a863c4e056be119103aefd8cf0098d0016c",
+      "2c1852a2f8c933ac3b458461cc9b312ff19ba4937ed14473f99f20eb8bbe59aa",
+      "2d58899cfe83a80a623fd4516a9e24fb2e72e09e81d718221edf96299d00849a",
+      "2e5743532ee93ac2278397e6774ae35954b28f1e3c50c80e237b399ee4b8fa1b",
+      "2f47d5869de0d4d4eb92a9044bfc30484c09bd1b41705554ffd7a06ef0103c31",
+      "2fb9161d7226d01bad1eaeed6422e6247570139e2f07346db4bf3192840d0bd5",
+      "3158cbb3593659eed4d5c1be193aedeba1ebb0b53f34b747f8429fc07912cf51",
+      "315a7715abbcd00afc739a2d55bad28e322a94c670305d4797c92bdf50e5b65c"
+    ],
+    "schema_version": 1,
+    "startup_wall_s": 0.47808266698848456,
+    "threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "TOKENIZERS_PARALLELISM": "false"
+    },
+    "workers": 4
+  },
+  "runs": [
+    {
+      "batch_size": 32,
+      "cache_entries_after": 1,
+      "cache_entries_before": 0,
+      "embedding_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+      "onnxruntime": "1.32.0",
+      "passes": [
+        {
+          "cpu_s": 11.693437,
+          "wall_s": 11.864657790982164
+        },
+        {
+          "cpu_s": 0.0009150000000008873,
+          "wall_s": 0.0009509589872322977
+        }
+      ],
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "process_peak_bytes": 783269888,
+      "process_peak_bytes_before_model": 87015424,
+      "python": "3.12.16",
+      "repeat_exact": true,
+      "request_ids": [
+        "029f0a71657d2831abbccf2b7cece9f0995f0cf9de5924eddb2c0ef44408ab7d",
+        "04f00dfe26e392418ad16db3cb80f5f436ee16eb56bc7448f5b9eccffadeef00",
+        "071a02dbb807f05b53feb07b8346cf931dd794a209abab17c186795ad9e81ccd",
+        "07404c480c875ea4463ae43c35c334e432b1504c8b98c22086ae962e840f6eb7",
+        "088152f26119f6442144bbd1c0f8aae029662226449290046ce8bdb6f7a2550a",
+        "09d10a17c475baf6d18e6c427d0dec61a3c961d668a7517b7dfe3cb4a9f0b2fc",
+        "0a3cdcf1aee98db02b9147e936047e07acc46f12187653041d06c64015c1ff6b",
+        "0d79c177e1f77105b7f5776d4434aa04deaae3e2fcf93f80f6d449ca0f745b4b",
+        "0e2d1f2b88948060457f0e17b8af3287ad76f9f67458add10a48889a86345d46",
+        "100442393e0b94bf57ed25bf3834b144485e4b87e683ea0f53c3110bda8ee483",
+        "1071de3ee8ad2ca9efc893ec642b4240771318ecab63457778b52f5944fbef9c",
+        "13982d98629998b4f9b9ca38b2f6699895c58d7ad06a14518f9a0b201b2ecaf0",
+        "15bca3b962da061dd47c45c8e6869a957e1054d5f8b34cf9624065f3671227b4",
+        "1b643be1510317f5f07be23931c82b649118d93f1a16f82753f456321452efaf",
+        "1bcb141b669201624a4823371b3ed63f6b3ce8744aae439b196525e9cea7fa1d",
+        "1ccd8afa68453678c403827a699fd090ac991b9a0656ee08e98f6c843522ea32",
+        "1d0f1da8d641a8a04ffcc97b3aefd82c36e17d9eaf615719f10ac589140a888e",
+        "1d48a912874a1b95c214ba3b5209e87c8b267e383b8255f4a742a9340d5680e6",
+        "1e93fe3e1b34d5a969ef83209cd196aa08af193a34733d6a42400b6aeb6a2e50",
+        "1fda3463c2d786ee124008b9e98288a2ac9b30efc9d568569cedf1544bb91850",
+        "26d0229264702e4b341f4ac253ff5695b56471630defc9712b5a1f00de8e2954",
+        "2798605e474a4dbc459e2e9617cfcc2489fdb3d51949bf4e705b445f6b4918a7",
+        "27ad9ecf7bdf5dd14a991bd8ee77ebdcf3a22e3252d5a29391c274718796ff3e",
+        "2a4c3ea69dd21da3e1d8933116acf92a13752f7b28492fd25596be24f888b26b",
+        "2b3d1c82b78158891993e9f3d58a3a863c4e056be119103aefd8cf0098d0016c",
+        "2c1852a2f8c933ac3b458461cc9b312ff19ba4937ed14473f99f20eb8bbe59aa",
+        "2d58899cfe83a80a623fd4516a9e24fb2e72e09e81d718221edf96299d00849a",
+        "2e5743532ee93ac2278397e6774ae35954b28f1e3c50c80e237b399ee4b8fa1b",
+        "2f47d5869de0d4d4eb92a9044bfc30484c09bd1b41705554ffd7a06ef0103c31",
+        "2fb9161d7226d01bad1eaeed6422e6247570139e2f07346db4bf3192840d0bd5",
+        "3158cbb3593659eed4d5c1be193aedeba1ebb0b53f34b747f8429fc07912cf51",
+        "315a7715abbcd00afc739a2d55bad28e322a94c670305d4797c92bdf50e5b65c"
+      ],
+      "schema_version": 1,
+      "startup_wall_s": 0.25970399999641813,
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false"
+      },
+      "workers": 1
+    },
+    {
+      "batch_size": 8,
+      "cache_entries_after": 4,
+      "cache_entries_before": 0,
+      "embedding_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+      "onnxruntime": "1.32.0",
+      "passes": [
+        {
+          "cpu_s": 4.334925,
+          "wall_s": 4.337488082994241
+        },
+        {
+          "cpu_s": 0.00044299999999974915,
+          "wall_s": 0.00044249999336898327
+        }
+      ],
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "process_peak_bytes": 472956928,
+      "process_peak_bytes_before_model": 86933504,
+      "python": "3.12.16",
+      "repeat_exact": true,
+      "request_ids": [
+        "029f0a71657d2831abbccf2b7cece9f0995f0cf9de5924eddb2c0ef44408ab7d",
+        "04f00dfe26e392418ad16db3cb80f5f436ee16eb56bc7448f5b9eccffadeef00",
+        "071a02dbb807f05b53feb07b8346cf931dd794a209abab17c186795ad9e81ccd",
+        "07404c480c875ea4463ae43c35c334e432b1504c8b98c22086ae962e840f6eb7",
+        "088152f26119f6442144bbd1c0f8aae029662226449290046ce8bdb6f7a2550a",
+        "09d10a17c475baf6d18e6c427d0dec61a3c961d668a7517b7dfe3cb4a9f0b2fc",
+        "0a3cdcf1aee98db02b9147e936047e07acc46f12187653041d06c64015c1ff6b",
+        "0d79c177e1f77105b7f5776d4434aa04deaae3e2fcf93f80f6d449ca0f745b4b",
+        "0e2d1f2b88948060457f0e17b8af3287ad76f9f67458add10a48889a86345d46",
+        "100442393e0b94bf57ed25bf3834b144485e4b87e683ea0f53c3110bda8ee483",
+        "1071de3ee8ad2ca9efc893ec642b4240771318ecab63457778b52f5944fbef9c",
+        "13982d98629998b4f9b9ca38b2f6699895c58d7ad06a14518f9a0b201b2ecaf0",
+        "15bca3b962da061dd47c45c8e6869a957e1054d5f8b34cf9624065f3671227b4",
+        "1b643be1510317f5f07be23931c82b649118d93f1a16f82753f456321452efaf",
+        "1bcb141b669201624a4823371b3ed63f6b3ce8744aae439b196525e9cea7fa1d",
+        "1ccd8afa68453678c403827a699fd090ac991b9a0656ee08e98f6c843522ea32",
+        "1d0f1da8d641a8a04ffcc97b3aefd82c36e17d9eaf615719f10ac589140a888e",
+        "1d48a912874a1b95c214ba3b5209e87c8b267e383b8255f4a742a9340d5680e6",
+        "1e93fe3e1b34d5a969ef83209cd196aa08af193a34733d6a42400b6aeb6a2e50",
+        "1fda3463c2d786ee124008b9e98288a2ac9b30efc9d568569cedf1544bb91850",
+        "26d0229264702e4b341f4ac253ff5695b56471630defc9712b5a1f00de8e2954",
+        "2798605e474a4dbc459e2e9617cfcc2489fdb3d51949bf4e705b445f6b4918a7",
+        "27ad9ecf7bdf5dd14a991bd8ee77ebdcf3a22e3252d5a29391c274718796ff3e",
+        "2a4c3ea69dd21da3e1d8933116acf92a13752f7b28492fd25596be24f888b26b",
+        "2b3d1c82b78158891993e9f3d58a3a863c4e056be119103aefd8cf0098d0016c",
+        "2c1852a2f8c933ac3b458461cc9b312ff19ba4937ed14473f99f20eb8bbe59aa",
+        "2d58899cfe83a80a623fd4516a9e24fb2e72e09e81d718221edf96299d00849a",
+        "2e5743532ee93ac2278397e6774ae35954b28f1e3c50c80e237b399ee4b8fa1b",
+        "2f47d5869de0d4d4eb92a9044bfc30484c09bd1b41705554ffd7a06ef0103c31",
+        "2fb9161d7226d01bad1eaeed6422e6247570139e2f07346db4bf3192840d0bd5",
+        "3158cbb3593659eed4d5c1be193aedeba1ebb0b53f34b747f8429fc07912cf51",
+        "315a7715abbcd00afc739a2d55bad28e322a94c670305d4797c92bdf50e5b65c"
+      ],
+      "schema_version": 1,
+      "startup_wall_s": 0.449705749982968,
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false"
+      },
+      "workers": 1
+    },
+    {
+      "batch_size": 8,
+      "cache_entries_after": 4,
+      "cache_entries_before": 0,
+      "embedding_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+      "onnxruntime": "1.32.0",
+      "passes": [
+        {
+          "cpu_s": 4.398368,
+          "wall_s": 3.241214791982202
+        },
+        {
+          "cpu_s": 0.0009660000000000224,
+          "wall_s": 0.0007301250007003546
+        }
+      ],
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "process_peak_bytes": 529268736,
+      "process_peak_bytes_before_model": 87130112,
+      "python": "3.12.16",
+      "repeat_exact": true,
+      "request_ids": [
+        "029f0a71657d2831abbccf2b7cece9f0995f0cf9de5924eddb2c0ef44408ab7d",
+        "04f00dfe26e392418ad16db3cb80f5f436ee16eb56bc7448f5b9eccffadeef00",
+        "071a02dbb807f05b53feb07b8346cf931dd794a209abab17c186795ad9e81ccd",
+        "07404c480c875ea4463ae43c35c334e432b1504c8b98c22086ae962e840f6eb7",
+        "088152f26119f6442144bbd1c0f8aae029662226449290046ce8bdb6f7a2550a",
+        "09d10a17c475baf6d18e6c427d0dec61a3c961d668a7517b7dfe3cb4a9f0b2fc",
+        "0a3cdcf1aee98db02b9147e936047e07acc46f12187653041d06c64015c1ff6b",
+        "0d79c177e1f77105b7f5776d4434aa04deaae3e2fcf93f80f6d449ca0f745b4b",
+        "0e2d1f2b88948060457f0e17b8af3287ad76f9f67458add10a48889a86345d46",
+        "100442393e0b94bf57ed25bf3834b144485e4b87e683ea0f53c3110bda8ee483",
+        "1071de3ee8ad2ca9efc893ec642b4240771318ecab63457778b52f5944fbef9c",
+        "13982d98629998b4f9b9ca38b2f6699895c58d7ad06a14518f9a0b201b2ecaf0",
+        "15bca3b962da061dd47c45c8e6869a957e1054d5f8b34cf9624065f3671227b4",
+        "1b643be1510317f5f07be23931c82b649118d93f1a16f82753f456321452efaf",
+        "1bcb141b669201624a4823371b3ed63f6b3ce8744aae439b196525e9cea7fa1d",
+        "1ccd8afa68453678c403827a699fd090ac991b9a0656ee08e98f6c843522ea32",
+        "1d0f1da8d641a8a04ffcc97b3aefd82c36e17d9eaf615719f10ac589140a888e",
+        "1d48a912874a1b95c214ba3b5209e87c8b267e383b8255f4a742a9340d5680e6",
+        "1e93fe3e1b34d5a969ef83209cd196aa08af193a34733d6a42400b6aeb6a2e50",
+        "1fda3463c2d786ee124008b9e98288a2ac9b30efc9d568569cedf1544bb91850",
+        "26d0229264702e4b341f4ac253ff5695b56471630defc9712b5a1f00de8e2954",
+        "2798605e474a4dbc459e2e9617cfcc2489fdb3d51949bf4e705b445f6b4918a7",
+        "27ad9ecf7bdf5dd14a991bd8ee77ebdcf3a22e3252d5a29391c274718796ff3e",
+        "2a4c3ea69dd21da3e1d8933116acf92a13752f7b28492fd25596be24f888b26b",
+        "2b3d1c82b78158891993e9f3d58a3a863c4e056be119103aefd8cf0098d0016c",
+        "2c1852a2f8c933ac3b458461cc9b312ff19ba4937ed14473f99f20eb8bbe59aa",
+        "2d58899cfe83a80a623fd4516a9e24fb2e72e09e81d718221edf96299d00849a",
+        "2e5743532ee93ac2278397e6774ae35954b28f1e3c50c80e237b399ee4b8fa1b",
+        "2f47d5869de0d4d4eb92a9044bfc30484c09bd1b41705554ffd7a06ef0103c31",
+        "2fb9161d7226d01bad1eaeed6422e6247570139e2f07346db4bf3192840d0bd5",
+        "3158cbb3593659eed4d5c1be193aedeba1ebb0b53f34b747f8429fc07912cf51",
+        "315a7715abbcd00afc739a2d55bad28e322a94c670305d4797c92bdf50e5b65c"
+      ],
+      "schema_version": 1,
+      "startup_wall_s": 0.3155979579896666,
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false"
+      },
+      "workers": 2
+    },
+    {
+      "batch_size": 8,
+      "cache_entries_after": 4,
+      "cache_entries_before": 0,
+      "embedding_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+      "onnxruntime": "1.32.0",
+      "passes": [
+        {
+          "cpu_s": 4.622248,
+          "wall_s": 2.778209334006533
+        },
+        {
+          "cpu_s": 0.0013639999999996988,
+          "wall_s": 0.0009965419885702431
+        }
+      ],
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "process_peak_bytes": 530317312,
+      "process_peak_bytes_before_model": 87048192,
+      "python": "3.12.16",
+      "repeat_exact": true,
+      "request_ids": [
+        "029f0a71657d2831abbccf2b7cece9f0995f0cf9de5924eddb2c0ef44408ab7d",
+        "04f00dfe26e392418ad16db3cb80f5f436ee16eb56bc7448f5b9eccffadeef00",
+        "071a02dbb807f05b53feb07b8346cf931dd794a209abab17c186795ad9e81ccd",
+        "07404c480c875ea4463ae43c35c334e432b1504c8b98c22086ae962e840f6eb7",
+        "088152f26119f6442144bbd1c0f8aae029662226449290046ce8bdb6f7a2550a",
+        "09d10a17c475baf6d18e6c427d0dec61a3c961d668a7517b7dfe3cb4a9f0b2fc",
+        "0a3cdcf1aee98db02b9147e936047e07acc46f12187653041d06c64015c1ff6b",
+        "0d79c177e1f77105b7f5776d4434aa04deaae3e2fcf93f80f6d449ca0f745b4b",
+        "0e2d1f2b88948060457f0e17b8af3287ad76f9f67458add10a48889a86345d46",
+        "100442393e0b94bf57ed25bf3834b144485e4b87e683ea0f53c3110bda8ee483",
+        "1071de3ee8ad2ca9efc893ec642b4240771318ecab63457778b52f5944fbef9c",
+        "13982d98629998b4f9b9ca38b2f6699895c58d7ad06a14518f9a0b201b2ecaf0",
+        "15bca3b962da061dd47c45c8e6869a957e1054d5f8b34cf9624065f3671227b4",
+        "1b643be1510317f5f07be23931c82b649118d93f1a16f82753f456321452efaf",
+        "1bcb141b669201624a4823371b3ed63f6b3ce8744aae439b196525e9cea7fa1d",
+        "1ccd8afa68453678c403827a699fd090ac991b9a0656ee08e98f6c843522ea32",
+        "1d0f1da8d641a8a04ffcc97b3aefd82c36e17d9eaf615719f10ac589140a888e",
+        "1d48a912874a1b95c214ba3b5209e87c8b267e383b8255f4a742a9340d5680e6",
+        "1e93fe3e1b34d5a969ef83209cd196aa08af193a34733d6a42400b6aeb6a2e50",
+        "1fda3463c2d786ee124008b9e98288a2ac9b30efc9d568569cedf1544bb91850",
+        "26d0229264702e4b341f4ac253ff5695b56471630defc9712b5a1f00de8e2954",
+        "2798605e474a4dbc459e2e9617cfcc2489fdb3d51949bf4e705b445f6b4918a7",
+        "27ad9ecf7bdf5dd14a991bd8ee77ebdcf3a22e3252d5a29391c274718796ff3e",
+        "2a4c3ea69dd21da3e1d8933116acf92a13752f7b28492fd25596be24f888b26b",
+        "2b3d1c82b78158891993e9f3d58a3a863c4e056be119103aefd8cf0098d0016c",
+        "2c1852a2f8c933ac3b458461cc9b312ff19ba4937ed14473f99f20eb8bbe59aa",
+        "2d58899cfe83a80a623fd4516a9e24fb2e72e09e81d718221edf96299d00849a",
+        "2e5743532ee93ac2278397e6774ae35954b28f1e3c50c80e237b399ee4b8fa1b",
+        "2f47d5869de0d4d4eb92a9044bfc30484c09bd1b41705554ffd7a06ef0103c31",
+        "2fb9161d7226d01bad1eaeed6422e6247570139e2f07346db4bf3192840d0bd5",
+        "3158cbb3593659eed4d5c1be193aedeba1ebb0b53f34b747f8429fc07912cf51",
+        "315a7715abbcd00afc739a2d55bad28e322a94c670305d4797c92bdf50e5b65c"
+      ],
+      "schema_version": 1,
+      "startup_wall_s": 0.2592434580146801,
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false"
+      },
+      "workers": 4
+    }
+  ],
+  "schema_version": 1,
+  "scope": "separate_development_only_processes"
+}
