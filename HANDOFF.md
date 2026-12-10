@@ -3,7 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
-- Phase 3C implementation checkpoints: `9a9d409`, `3273f59`, and `f0c2738`. Phase 3D verification and benchmark evidence are in progress. The checkpoints below preserve earlier recovery details.
+- Phase 3C and 3D local gates passed. Runtime candidate `c57ddb0` is the measured and verified source. Benchmark artifacts and operating limits are in [the runtime lab](docs/RUNTIME_LAB.md).
 - Phase 3 began from clean checkpoint `dbd4f58`. Its invariants are in [docs/INFERENCE_RUNTIME.md](docs/INFERENCE_RUNTIME.md).
 - Phase 2B is complete and verified locally. It began from the clean Phase 2A handoff at `57e1310`.
 - Phase 2A implementation and verification are archived below. Phase 3 is the next roadmap phase.
@@ -185,3 +185,11 @@
 - Ruff lint and format checks, mypy and actionlint passed. Node 24.23.0 and npm 11.21.3 passed `npm ci --no-audit --no-fund`, the low-severity blocking audit with zero findings, and the TypeScript/Vite build. npm issued its existing optional fsevents warning.
 - Repeated `bash scripts/build_distributions.sh <output>` builds at the candidate's commit epoch. Both wheel and source archives matched byte-for-byte. `bash scripts/test_package_acceptance.sh <wheel>` passed from a clean hash-locked environment, including readiness, dashboard and demo completion. The wheel audit found zero vulnerabilities across 43 auditable third-party packages. PyPI skipped the unpublished local SentinelGate distribution. Log at `/tmp/sg-3d-final-wheel.log`.
 - The sequential benchmark lab is running with baseline `0d39f2d` and candidate `c57ddb0`, using 200 samples per ordinary trial, 900 sustained samples, three repeated trials, concurrency 1/10/50/100 and a fixed seed. Next action: inspect both raw artifacts, verify path classifications and recovery, and generate the comparison report. Docker, container scans and live-provider runs remain pending.
+
+## Phase 3D checkpoint 3 — benchmark evidence and decision
+
+- Ran `PYTHONPATH=<archive> python benchmarks/runtime_lab.py --commit <sha> --samples 200 --sustained-samples 900 --trials 3 --output <artifact>` serially against `0d39f2d` and `c57ddb0`, using the same lock, pinned BGE, Mac14,2, Python 3.12.16, seeded order and thread limits. Both 120-trial runs finished with 32,400 measured requests. Progress logs at `/tmp/sg-3d-{baseline,candidate}-lab.log`.
+- Verified trial dimensions, configuration and sample denominators, expected response classifications, no upstream attempts on exact or semantic hits, visible streaming TTFT, and 96/96 recovery probes per revision. Every request at concurrency 1, 10 and 50 passed. All failures were HTTP 503 at concurrency 100. Neither run timed out.
+- Generated [the comparison](benchmarks/artifacts/phase3d/comparison.md) with `python benchmarks/runtime_lab.py --compare <baseline.json.gz> <candidate.json.gz> --output <comparison.md>`. Raw results and `SHA256SUMS` are next to the comparison. Semantic and embedding latency improved at concurrency 10. Exact-hit, streaming and sustained p95 regressed at that concurrency. The direct mock control also varied and the run does not isolate causes.
+- `python benchmarks/bench_hedging.py` and the historical benchmark documentation generator passed in scratch. This separate hedging workload is a simulation. The clean wheel SHA-256 is `4bfff1168d2f511840933e8381024273ccfbbf938b652ffbf5f2360b1a525214`. The normalized source archive SHA-256 is `620a593e6f00c9947240661b5798ab59279c03d86ffc4f1c90ecdd7764c7e867`.
+- **GO for Phase 4 offline dataset engineering.** The next task is to choose an explicitly authorized workload, define the fixed model pair and version its corpus and grouped holdout under [ADR 0001](docs/adr/0001-learned-inference-routing.md). Live routing rollout and release verification remain pending. Docker is unavailable on this host. Linux image builds, their blocking container scans and live-provider behavior were not verified.

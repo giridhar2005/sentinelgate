@@ -179,9 +179,10 @@ All performance metrics below derive from real HTTP benchmarking over loopback s
 
 ### Live Gateway Latency & Throughput
 
+See the [Phase 3 runtime lab](docs/RUNTIME_LAB.md) for current paired measurements and raw artifacts. The table below is historical.
+
 | Systems Dimension | Measured Telemetry | Benchmark Methodology |
 | :--- | :--- | :--- |
-| **Test Suite Verification** | **216 / 216 Tests Passed (87% Coverage)** | `pytest -v --cov=sentinelgate` |
 | **Direct Mock Upstream Latency** | **0.63 ms** (p50) / **1.30 ms** (p99) | Raw in-process ASGI mock provider (1,395 req/s) |
 | **Gateway Proxy Latency (Cache Miss)** | **7.52 ms** (p50) / **13.32 ms** (p99) | Full pipeline proxy with auth & telemetry |
 | **Net Gateway Overhead** | **+6.89 ms** (p50) / **+12.02 ms** (p99) | Gateway end-to-end minus mock baseline |

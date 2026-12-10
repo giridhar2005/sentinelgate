@@ -116,3 +116,13 @@ operator-managed history. Inference does not depend on metric writes. Startup
 cancellation and shutdown close transports, stop the telemetry worker, drain
 bounded workers and close the cache. An already-started SQLite reservation or
 settlement can delay cancellation while its durable outcome is made known.
+
+## Regression coverage
+
+| Invariant | Executable coverage |
+| --- | --- |
+| An authenticated request owns its dispatch, deadline and cache scope. | [Inference lifecycle](../tests/test_inference_runtime.py), [tenant isolation](../tests/test_tenant_privacy.py) |
+| Every paid attempt has one durable reservation and a reconciled terminal state or explicitly unknown charge. | [Atomic accounting](../tests/test_atomic_accounting.py) |
+| A cache hit preserves effective request semantics and uses a compatible vector space. | [Cache contract](../tests/test_request_cache_contract.py), [pinned embeddings](../tests/test_embeddings.py) |
+| An interrupted response cannot masquerade as a completed stream or a valid judgment. | [Provider contracts](../tests/test_provider_contracts.py), [evaluation integrity](../tests/test_evaluation_integrity.py) |
+| Telemetry failures are bounded and visible. Shutdown owns cancellation and closes resources. | [Runtime observability](../tests/test_runtime_observability.py), [inference lifecycle](../tests/test_inference_runtime.py) |

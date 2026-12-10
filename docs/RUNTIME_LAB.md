@@ -50,3 +50,37 @@ Percentiles apply to complete wall-clock samples across all outcomes. Status
 zero represents failure before an HTTP status. Queue and worker peaks are
 sampled and can miss short spikes. HTTP streaming TTFT is measured at first
 visible content. Upstream TTFT is taken from the gateway timing header.
+
+## Recorded comparison
+
+The paired run completed 120 trials and 32,400 measured requests per revision.
+Every request at concurrency 1, 10 and 50 returned HTTP 200. All unsuccessful
+requests were HTTP 503 at concurrency 100, above the admission limit. No
+timeouts were observed. All 96 post-overload probes per revision succeeded.
+Both exact-hit and semantic-hit trials produced zero upstream requests.
+The baseline returned 2,247 successful semantic hits from 2,400 requests,
+and the candidate returned 2,400. The semantic path was opt-in on the
+candidate and served a single verified paraphrase family.
+
+| Concurrency 10 workload | Baseline median trial p95 | Candidate median trial p95 |
+| --- | ---: | ---: |
+| Direct mock control | 20.48 ms | 22.97 ms |
+| Gateway cache miss | 119.37 ms | 104.23 ms |
+| Exact cache hit | 44.90 ms | 73.41 ms |
+| Semantic cache hit | 147.53 ms | 65.70 ms |
+| Embeddings endpoint | 66.56 ms | 42.86 ms |
+| Streaming completion | 74.68 ms | 100.94 ms |
+| Streaming client TTFT | 68.28 ms | 94.20 ms |
+| Sustained mixed load | 77.14 ms | 96.30 ms |
+
+Exact-hit p95 at concurrency 1 was 5.62 ms on the baseline and 5.49 ms
+on the candidate. At concurrency 10, the individual exact-hit p95 values were
+32.3, 62.0 and 44.9 ms on the baseline and 36.0, 73.4 and 99.1 ms on the
+candidate. Host and event-loop contention varied across trials. These
+measurements show workload-dependent tradeoffs and do not identify the cause
+of the exact-hit or streaming regressions.
+
+[Generated comparison](../benchmarks/artifacts/phase3d/comparison.md) ·
+[Baseline raw JSON](../benchmarks/artifacts/phase3d/baseline.json.gz) ·
+[Candidate raw JSON](../benchmarks/artifacts/phase3d/candidate.json.gz) ·
+[Artifact checksums](../benchmarks/artifacts/phase3d/SHA256SUMS)

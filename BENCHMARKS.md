@@ -1,5 +1,7 @@
 # SentinelGate Systems Performance Benchmarks
 
+The [Phase 3 runtime lab](docs/RUNTIME_LAB.md) reports paired measurements and includes raw artifacts. The results below are historical.
+
 > **Methodology Notice:** All HTTP metrics below are captured using a real HTTP harness (`benchmarks/bench.py`) executing against an in-process Uvicorn gateway over loopback sockets (`127.0.0.1`) with `httpx.AsyncClient` connection pooling. Tail latency hedging metrics derive from a controlled mock provider simulation (`benchmarks/bench_hedging.py`). Every number below matches the raw committed JSON artifacts exactly.
 
 ### Test Runner & Environment
