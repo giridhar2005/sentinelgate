@@ -174,9 +174,10 @@ def initial(builder: Builder) -> None:
                 f"original_validation_{label}",
                 features,
                 "L2 binary logistic correctness",
-                {"candidate_models": list(metric) if isinstance(metric, dict) else []},
+                {"candidate_models": list(metric)},
                 (path,),
                 "inconclusive",
+                effect={"per_model_validation_metrics": metric},
                 rows=d["paired_validation_rows"],
                 computation={
                     "measurement_id": f"original-validation-{label}",
@@ -339,6 +340,9 @@ def signed_and_representations(builder: Builder) -> None:
                     "whole_process_peak_bytes": perf["peak_process_bytes"],
                     "max_fit_matrix_bytes": t["maximum_fit_matrix_bytes"],
                     "separate_encoder_source_requests": len(ep["request_ids"]) if embed else None,
+                    "separate_encoder_p50_p95_ms": ep["single_online_encoder_ms_p50_p95"]
+                    if embed
+                    else None,
                 },
                 limit="Compare only to engineered within this cohort. Separate encoder and feature p95s cannot be added. Matrix bytes are a training quantity.",
             )
@@ -398,6 +402,36 @@ def nonlinear_allocation_uncertainty(builder: Builder) -> None:
             },
             limit="No nonlinear challenger met the joint quality criteria. The subject result uses privileged information.",
         )
+    for baseline in ("always_cheap", "always_strong", "expected_mixture", "heuristic"):
+        row = r["policies"][baseline]
+        builder.add(
+            f"4B-R.3/control/{baseline}",
+            "full",
+            "published deterministic rule" if baseline == "heuristic" else "none",
+            "Baseline evaluated on the same eligible requests",
+            {"policy": baseline, "registered_primary_cheap_share": r["primary_cheap_share"]},
+            (phase / "results.json",),
+            "supported_development_evidence",
+            value=row["grid"][2],
+            effect={"to_e0": row["matched_to_ridge"]},
+            limit="The mixture is evaluated analytically. The online heuristic is a different fixed rule and may be infeasible at the matched budget.",
+        )
+    oracle = r["oracle"]
+    builder.add(
+        "4B-R.3/control/hindsight-oracle",
+        "full",
+        "observed paired outcomes and prices",
+        "Hindsight optimal quality and cost envelope",
+        {"can_serve": False, "objective": "minimum cost at retrospectively attainable quality"},
+        (phase / "results.json",),
+        "supported_development_evidence",
+        value={
+            "quality": oracle["max_quality"],
+            "estimated_usd_per_1000": oracle["estimated_usd_per_1000_at_max_quality"],
+        },
+        effect={"quality_at_fixed_cost": oracle["expected_quality_at_fixed_25_cost"]},
+        limit="Non-deployable reference. Uses outcome and price information revealed after inference.",
+    )
     phase = ARTIFACTS / "phase4br4"
     r = read_json(phase / "results.json")
     resources = read_json(phase / "resources.json")
@@ -413,7 +447,14 @@ def nonlinear_allocation_uncertainty(builder: Builder) -> None:
             (phase / "results.json", phase / "resources.json", phase / "resources-repeat.json"),
             "negative_result",
             value=row["grid"][4],
-            effect={"to_e0": row["vs_ridge"], "cost_prediction": r["cost_metrics"]},
+            effect={
+                "to_e0": row["vs_ridge"],
+                "cost_prediction": r["cost_metrics"],
+                "comparison_by_price_scenario": {
+                    scenario: summary["policies"][name]["vs_ridge"]
+                    for scenario, summary in r["scenarios"].items()
+                },
+            },
             computation={
                 "measurement_id": "r4-stage-and-worker-waves",
                 "initial": resources["summary"].get(name),
@@ -446,6 +487,7 @@ def nonlinear_allocation_uncertainty(builder: Builder) -> None:
             )
     phase = ARTIFACTS / "phase4br5"
     r = read_json(phase / "results.json")
+    uncertainty_plan = read_json(phase / "plan.json")
     initial, repeat = (
         read_json(phase / name)["summary"] for name in ("resources.json", "resources-repeat.json")
     )
@@ -529,7 +571,7 @@ def nonlinear_allocation_uncertainty(builder: Builder) -> None:
         "full",
         "engineered signed and paired-probability features",
         "Conditional variance and parameter uncertainty",
-        {"gaussian_penalty": 0.1, "group_bootstrap_draws": 32},
+        {"group_bootstrap_draws": uncertainty_plan["parameter_bootstrap_draws"]},
         (phase / "results.json", phase / "plan.json"),
         "supported_development_evidence",
         effect=r["uncertainty_quantiles_05_50_95"],
@@ -540,7 +582,10 @@ def nonlinear_allocation_uncertainty(builder: Builder) -> None:
         "full",
         "Mahalanobis and coordinate ranges",
         "Detect visible feature changes",
-        {"ridge_covariance_regularization": 0.1, "padded_probe_newlines": 256},
+        {
+            "ridge_covariance_regularization": uncertainty_plan["ood_regularization"],
+            "padded_probe_newlines": uncertainty_plan["ood_newlines"],
+        },
         (phase / "results.json", phase / "plan.json"),
         "negative_result",
         effect=r["ood_rates"],
@@ -555,11 +600,12 @@ def comparable_pareto(rows: Sequence[Claim]) -> dict[str, Any]:
         "r4-stage-and-worker-waves",
         "r5-stage-and-worker-waves",
     ):
-        comparable = []
+        comparable: list[tuple[str, list[float]]] = []
         for row in rows:
             c = row.computation
             if (
                 c.get("measurement_id") != profile
+                or row.cohort != "full"
                 or row.quality is None
                 or row.estimated_usd_per_1000 is None
                 or not (c.get("initial") and c.get("repeat"))
@@ -595,7 +641,9 @@ def comparable_pareto(rows: Sequence[Claim]) -> dict[str, Any]:
                     [-row.quality, row.estimated_usd_per_1000, p95, peak, first[artifact_key]],
                 )
             )
-        keep = nondominated(np.asarray([x[1] for x in comparable]).reshape(-1, 5))
+        objectives = np.asarray([x[1] for x in comparable]).reshape(-1, 5)
+        keep = nondominated(objectives)
+        core = nondominated(objectives[:, :3])
         finals[profile] = {
             "columns": [
                 "negative_quality",
@@ -605,8 +653,12 @@ def comparable_pareto(rows: Sequence[Claim]) -> dict[str, Any]:
                 "artifact_bytes",
             ],
             "rows": {
-                name: {"values": values, "nondominated": bool(qualified)}
-                for (name, values), qualified in zip(comparable, keep, strict=True)
+                name: {
+                    "values": values,
+                    "nondominated": bool(qualified),
+                    "nondominated_quality_cost_latency": bool(practical),
+                }
+                for (name, values), qualified, practical in zip(comparable, keep, core, strict=True)
             },
             "limits": "Within recorded measurement protocol only. This descriptive dominance check does not replace uncertainty, risk or generalization gates.",
         }

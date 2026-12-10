@@ -28,6 +28,7 @@ from research.routing.consolidation import (
     plan,
     protect_frozen,
     read_json,
+    reconstruct_mixture,
     verify_manifest,
 )
 from research.routing.dataset import SourceManifest, file_sha256
@@ -566,11 +567,7 @@ def run(dataset: Path, output: Path) -> None:
         for name, keys in groupings.items()
     }
     r1 = read_json(ARTIFACTS / "phase4br1/results.json")
-    mixture_mark = (baseline["estimated_usd_per_1000"] - prices[:, 0].mean()) / (
-        prices[:, 1] - prices[:, 0]
-    ).mean()
-    analytical = float(baseline["quality"] - np.mean(paired[:, 0] + mixture_mark * delta))
-    compare(analytical, r1["primary_policies"]["ridge"]["matched_cost_mixture"]["difference"])
+    mixture_audit = reconstruct_mixture(paired, prices, a["ridge"][:, anchor], groups, r1)
     output.mkdir(parents=True, exist_ok=True)
     publish_same(
         output / "models.json",
@@ -591,7 +588,7 @@ def run(dataset: Path, output: Path) -> None:
                 },
                 "missing_pairs": missing,
                 "primary_ridge": baseline,
-                "primary_ridge_minus_matched_analytic_mixture": analytical,
+                "primary_ridge_minus_matched_analytic_mixture": mixture_audit,
                 "effective_sample": eff,
                 "archive_statistical_audit": audits,
                 "ablation": summarize_ablation(

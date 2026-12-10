@@ -482,3 +482,47 @@ folds. Probability maps, policy decisions and fits reproduce
 byte-for-byte on the recorded environment. For reproducible figure
 bytes, render from the archived profile. New timing depends on the host
 and scheduler. The scorer and its fallback are offline research code.
+
+## Phase 4B-R.6 research consolidation
+
+The [generalization report](../../docs/research/GENERALIZATION.md)
+includes the ablation, archive comparisons, whole-group uncertainty,
+generalization checks and resource limits. The [acquisition checklist](../../docs/research/PAIRED_DATA_ACQUISITION.md)
+is a companion to the frozen independent evaluation. Neither
+reproduction nor preparation requires fresh prompts or model calls.
+
+Use the existing hash-locked R.3 numerical overlay and plot
+environment. Prepare the pinned R.1 development directory with only
+`dataset_manifest.json`, `train.jsonl` and `validation.jsonl`. The
+archived aggregate historical report supplies old held-out metrics.
+The R.6 replay never opens original held-out row files.
+
+```bash
+archive=research/routing/artifacts/phase4br6
+study="$scratch/development-only"
+run="$scratch/consolidation"
+mkdir -p "$run"
+export PYTHONPATH="$scratch/nonlinear-deps"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+uv run --locked --no-sync python -m research.routing.generalization \
+  --dataset "$study" --output "$run"
+uv run --locked --no-sync python -m research.routing.evidence_ledger \
+  --diagnostics "$archive/results.json" --output "$run/ledger.json"
+env -u PYTHONPATH MPLCONFIGDIR="$scratch/mpl-cache" "$scratch/nonlinear-plots/bin/python" \
+  -m research.routing.plot_generalization --evidence "$run/results.json" \
+  --output "$run/generalization.svg"
+uv run --locked --no-sync python -m pytest -q tests/test_routing_generalization.py
+
+(cd "$archive" && shasum -a 256 -c SHA256SUMS)
+for file in models.json results.json ledger.json generalization.svg; do
+  cmp "$archive/$file" "$run/$file" || exit
+done
+```
+
+Evidence rows point to content-addressed paths inside this repository.
+Use the archived diagnostics path when assembling the canonical ledger
+so that the machine-readable path remains portable. Replay writes are
+atomic, idempotent for identical bytes and reject changed output in an
+existing directory. Both historical benchmark repetitions are preserved,
+since independently repeated timing distributions vary across hosts and
+schedulers.

@@ -184,6 +184,72 @@ def envelope_summary(quality: np.ndarray, cost: np.ndarray) -> dict[str, Any]:
     }
 
 
+def analytic_mixture_deltas(means: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Match the analytic two-action line on either axis, keeping infeasible points."""
+    if means.ndim != 2 or means.shape[1] != 6 or not np.isfinite(means).all():
+        raise ValueError("Need six finite columns of aligned action and policy means.")
+    qc, qs, cc, cs, q, c = means.T
+
+    def mix(target: np.ndarray, low: np.ndarray, high: np.ndarray) -> np.ndarray:
+        weight = np.divide(
+            target - low, high - low, out=np.full(len(target), np.nan), where=high != low
+        )
+        # The historical analytic mixture chooses all-strong on an identical-axis tie.
+        on_flat_line = (low == high) & (target == low)
+        weight = np.where(on_flat_line, 1.0, weight)
+        return np.where((weight >= -1e-12) & (weight <= 1 + 1e-12), weight.clip(0, 1), np.nan)
+
+    w = mix(c, cc, cs)
+    x = mix(q, qc, qs)
+    return q - (qc + w * (qs - qc)), c - (cc + x * (cs - cc))
+
+
+def reconstruct_mixture(
+    paired: np.ndarray,
+    prices: np.ndarray,
+    probability: np.ndarray,
+    groups: tuple[str, ...],
+    archive: dict[str, Any],
+) -> dict[str, Any]:
+    """Verify the original ridge claim under the original analytic-mixture estimator."""
+    policy = np.column_stack((paired[:, 0], prices[:, 0])) + probability[:, None] * np.column_stack(
+        (paired[:, 1] - paired[:, 0], prices[:, 1] - prices[:, 0])
+    )
+    columns = np.column_stack((paired, prices, policy))
+    q, c = analytic_mixture_deltas(columns.mean(axis=0, keepdims=True))
+    comparisons = archive["primary_policies"]["ridge"]
+    cost_match, quality_match = (
+        comparisons["matched_cost_mixture"],
+        comparisons["matched_quality_mixture"],
+    )
+    compare(float(q[0]), cost_match["difference"])
+    compare(
+        float(c[0]) if np.isfinite(c[0]) else None, quality_match and quality_match["difference"]
+    )
+    draws = independent_bootstrap(
+        groups, columns, archive["bootstrap_seed"], archive["bootstrap_replicates"]
+    )
+    summary = envelope_summary(*analytic_mixture_deltas(draws))
+    if summary["quality_feasible"] != cost_match["feasible_draws"]:
+        raise ValueError("The archived analytic mixture matched-cost feasibility changed.")
+    np.testing.assert_allclose(
+        summary["quality_delta_paired_95_if_feasible"],
+        cost_match["paired_group_95_if_feasible"],
+        atol=2e-12,
+        rtol=0,
+    )
+    joint = summary.pop("fraction_all_draws_reaches_quality_and_cost_at_most_e0")
+    reach = summary.pop("fraction_all_draws_reaches_quality")
+    return {
+        "seed": archive["bootstrap_seed"],
+        "quality_delta_at_matched_cost": float(q[0]),
+        "cost_delta_at_matched_quality": float(c[0]) if np.isfinite(c[0]) else None,
+        "fraction_all_draws_mixture_reaches_ridge_quality": reach,
+        "fraction_all_draws_ridge_cost_at_most_quality_matched_mixture": joint,
+        **summary,
+    }
+
+
 def compare_procedures(
     candidate: np.ndarray,
     reference: np.ndarray,

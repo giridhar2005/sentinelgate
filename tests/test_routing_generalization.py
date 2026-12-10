@@ -11,6 +11,7 @@ from research.routing import phase4ar
 from research.routing.consolidation import (
     CohortIdentity,
     align,
+    analytic_mixture_deltas,
     archived_grid,
     effective_size,
     envelope_summary,
@@ -86,6 +87,20 @@ def test_group_size_and_cluster_variance_match_hand_calculation() -> None:
     assert evidence["variance_equivalent_rows"] == pytest.approx(8 / 3)
     with pytest.raises(ValueError, match="finite"):
         effective_size(("a", "b"), np.array([0, np.nan]))
+
+
+def test_analytic_mixture_handles_reversed_endpoints_and_unreachable_targets() -> None:
+    quality, cost = analytic_mixture_deltas(
+        np.array(
+            [
+                [0.75, 0.50, 3, 1, 0.70, 2],
+                [0.75, 0.75, 1, 3, 0.75, 2],
+                [0.25, 0.50, 1, 3, 0.75, 2],
+            ]
+        )
+    )
+    np.testing.assert_allclose(quality, [0.075, 0.0, 0.375])
+    np.testing.assert_allclose(cost, [-0.6, -1.0, np.nan], equal_nan=True)
 
 
 @given(st.lists(st.floats(-100, 100, allow_nan=False), min_size=2, max_size=40))
@@ -198,7 +213,7 @@ def test_ledger_checks_hashes_and_forbids_duplicate_or_promoted_claims(tmp_path:
     claim = Claim(
         experiment_id="test",
         dataset_revision="pinned",
-        cohort="dev",
+        cohort="full",
         requests=2,
         groups=2,
         representation="engineered",
@@ -247,7 +262,10 @@ def test_ledger_checks_hashes_and_forbids_duplicate_or_promoted_claims(tmp_path:
     )
     worse = timed.model_copy(update={"experiment_id": "worse", "quality": 0.4})
     alien = claim.model_copy(update={"experiment_id": "new", "quality": 0.8})
-    scope = comparable_pareto((timed, worse, alien))["r5-stage-and-worker-waves"]["rows"]
+    small = timed.model_copy(update={"experiment_id": "small", "cohort": "dense_matched"})
+    scope = comparable_pareto((timed, worse, alien, small))["r5-stage-and-worker-waves"]["rows"]
     assert scope["test"]["nondominated"]
+    assert scope["test"]["nondominated_quality_cost_latency"]
     assert not scope["worse"]["nondominated"]
     assert "new" not in scope
+    assert "small" not in scope
