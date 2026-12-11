@@ -35,6 +35,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.main import create_app
+from sentinelgate.services import cache as cache_module
 from sentinelgate.services.discovery import ProviderDiscovery
 
 SUITE = (
@@ -261,7 +262,16 @@ class CacheCallProfile:
         self.reset()
         original_lookup = cache.lookup_request
         original_vector = cache._request_vector
+        original_normalized = cache_module.normalized_vector
+        self._original_normalized = original_normalized
         vector_accepts_identity = len(inspect.signature(original_vector).parameters) > 1
+
+        def normalized(vector):
+            with self.lock:
+                self.embedding_outputs += 1
+            return original_normalized(vector)
+
+        cache_module.normalized_vector = normalized
 
         def lookup(key):
             started = time.perf_counter_ns()
@@ -294,7 +304,6 @@ class CacheCallProfile:
             with self.lock:
                 self.vector_ms.append(elapsed_ms)
                 self.memo_hits += int(hit)
-                self.memo_misses += int(identity is not None and not hit)
             return result
 
         cache.lookup_request = lookup
@@ -305,7 +314,7 @@ class CacheCallProfile:
             self.lookup_ms = []
             self.vector_ms = []
             self.memo_hits = 0
-            self.memo_misses = 0
+            self.embedding_outputs = 0
 
     def summary(self):
         with self.lock:
@@ -313,8 +322,11 @@ class CacheCallProfile:
                 "lookup_ms": percentiles(self.lookup_ms),
                 "embedding_or_memo_access_ms": percentiles(self.vector_ms),
                 "memo_hits": self.memo_hits,
-                "memo_misses": self.memo_misses,
+                "embedding_output_count": self.embedding_outputs,
             }
+
+    def restore(self):
+        cache_module.normalized_vector = self._original_normalized
 
 
 async def trial(client, base, workload, count, concurrency, start, app, counts):
@@ -473,6 +485,7 @@ async def run(args):
                                 sequence += len(recovery)
                                 result["recovery"] = recovery
                             all_trials.append(result)
+    cache_profile.restore()
     settings_config["providers"]["openai"]["base_url"] = "http://loopback/primary/v1"
     settings_config["providers"]["groq"]["base_url"] = "http://loopback/secondary/v1"
     for provider in settings_config["providers"].values():
