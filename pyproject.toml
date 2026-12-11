@@ -83,8 +83,8 @@ filterwarnings = [
     "ignore:.*NotOpenSSLWarning.*",
     "ignore:.*LibreSSL.*",
     "ignore::urllib3.exceptions.NotOpenSSLWarning",
-    "ignore::DeprecationWarning",
 ]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.mypy]
 python_version = "3.11"

@@ -266,11 +266,10 @@ sentinelgate/
 │   ├── budget.py              # Daily budget limits
 │   ├── cache.py               # In-process exact and optional semantic cache
 │   ├── discovery.py           # Local models & provider auto-discovery
-│   ├── evals.py               # Background parity evals
+│   ├── evals.py               # Bounded telemetry and evaluation storage/export
 │   ├── gateway_pipeline.py    # Unified request execution pipeline
 │   ├── guardrails.py          # PII masking & prompt injection inspector
 │   ├── router/                # Smart router, hedging, failover, providers
-│   ├── streaming_redactor.py  # Sliding-window streaming secret redactor
 │   └── telemetry_queue.py     # Asynchronous batch trace queue
 ├── static/                    # Dashboard CSS and JS assets
 └── templates/                 # Obsidian HUD HTML template
@@ -284,7 +283,7 @@ sentinelgate/
 - **[Security & Threat Model](docs/SECURITY.md):** Threat boundaries, test corpus evaluation, evasion analysis, and disclosure policy.
 - **[System Architecture (RFC)](ARCHITECTURE.md):** In-process request lifecycle, SQLite WAL storage model, and concurrency design.
 - **[Client & IDE Integrations](docs/INTEGRATIONS.md):** Setup instructions for Cursor, Cline, Claude Code CLI, Ollama, and SDKs.
-- **[Configuration Reference](docs/CONFIGURATION.md):** Configuration schema, rate limits, virtual keys, and routing options.
+- **[Configuration Reference](docs/CONFIGURATION.md):** Supported configuration schema, rate limits, virtual keys, and runtime limits.
 
 ---
 

@@ -60,3 +60,7 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 Performance work must use repeated identical workload arms, report p50/p95/p99 and errors, retain queue and resource measures, and avoid trading security or accounting invariants for latency. Phase 4C-R independent routing validation and Phase 5B response-level cache labels remain blockers; Phase 6 does not authorize learned model training or activation.
 
 Phase 5B remains blocked until response-level correctness labels, source rights, model provenance, grouped partitions and owner-ratified risk gates exist. Phase 4C-R remains blocked until authorized compatible paired evaluation data and required owner decisions are available. Phase 6 performance work does not authorize cache-verifier training, semantic-cache expansion or learned routing promotion.
+
+## Phase X — maximum hardening audit
+
+- **X.1 · Source, architecture, and correctness audit — complete.** Re-inventoried first-party, research, frontend, tests, CI, deployment, and configuration files; independently checked frozen research hashes; bounded attacker-controlled authentication state and aggregate request-body buffering; removed blanket deprecation-warning suppression; and recorded the issue register, evidence, verification limits, and X.2 backlog in [the Phase X.1 review](docs/audit/PHASE_X1_REVIEW.md). Phase 4C-R and Phase 5B remain scientific blockers. Phase 6E is paused pending explicit continuation after this hardening checkpoint.

@@ -26,19 +26,11 @@ data:
       block_secrets: false
       secret_action: "redact"
       prompt_injection_block: true
-      max_repair_attempts: 1
       prompt_optimization: true
       context_compaction: true
 
     budget:
-      enabled: true
       daily_limit_usd: 50.0
-
-    evals:
-      enabled: true
-      sample_rate: 0.05
-      cheaper_fallback_model: "groq/llama-3.1-8b-instant"
-      judge_model: "openai/gpt-4o-mini"
 
     providers:
       openai:

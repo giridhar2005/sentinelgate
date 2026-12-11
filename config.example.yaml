@@ -24,24 +24,17 @@ guardrails:
   block_secrets: false
   # Block jailbreak attempts and system prompt exfiltration probes with HTTP 400
   prompt_injection_block: true
-  # Retries if an LLM returns malformed JSON when json_object mode was requested
-  max_repair_attempts: 1
   # Strip duplicate whitespace and newlines outside code fences
   prompt_optimization: true
   # Prune filler conversational turns in multi-turn chats
   context_compaction: true
 
 budget:
-  # Halt upstream calls with HTTP 429 when the daily limit is reached
-  enabled: true
+  # Always enforced: upstream attempts are denied when this daily limit is reached.
   daily_limit_usd: 10.0
 
-evals:
-  # Fraction of requests sampled for background parity evaluation (0.0 to 1.0)
-  enabled: true
-  sample_rate: 0.10
-  cheaper_fallback_model: "groq/llama-3.1-8b-instant"
-  judge_model: "gemini/gemini-1.5-flash"
+# The legacy evals.enabled and evals.sample_rate fields are accepted, but there
+# is no live background evaluation path and this configuration makes no judge calls.
 
 # Upstream model providers and fallback chains
 providers:

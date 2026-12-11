@@ -12,10 +12,9 @@ headers, and the database upgrade steps.
 
 ```yaml
 server:
-  host: "0.0.0.0"
+  host: "127.0.0.1"
   port: 8000
-  workers: 1
-  log_level: "info"
+  max_body_size_bytes: 10485760
 
 cache:
   enabled: true
@@ -24,18 +23,9 @@ cache:
 
 budget:
   daily_limit_usd: 50.0
-  alert_webhook_url: null
-
-routing:
-  hedge_delay_ms: 450
-  auto_route_threshold: 30
-  fallback_model: "llama-3.1-8b-instant"
 
 guardrails:
   secret_action: "redact"  # "redact" or "block"
-  block_shell_commands: true
-  block_sql_mutations: true
-  block_ssrf: true
 
 providers:
   openai:
@@ -51,10 +41,9 @@ providers:
 ## 2. Configuration Parameters
 
 ### `server`
-- `host` (string): Bind interface (default: `"0.0.0.0"`).
+- `host` (string): Bind interface (default: `"127.0.0.1"`).
 - `port` (integer): Listening port (default: `8000`).
-- `workers` (integer): Number of Uvicorn ASGI worker processes (default: `1`).
-- `max_body_size_bytes` (integer): Maximum bytes received for one HTTP request body (default: 10 MiB).
+- `max_body_size_bytes` (integer): Maximum bytes received for one HTTP request body (default: 10 MiB; maximum: 64 MiB). Aggregate in-memory body buffering is bounded to 64 MiB across concurrent requests; temporary excess is rejected with HTTP 503.
 
 ### `mcp_destinations`
 
@@ -86,7 +75,11 @@ disabled. The tenant route `/v1/mcp/inspect` always performs local inspection.
 
 ### `budget`
 - `daily_limit_usd` (float): Global ceiling on daily upstream provider expenditures across all tenants. When exceeded, the gateway responds with HTTP 429 budget exhaustion errors.
-- `alert_webhook_url` (string, optional): HTTP webhook endpoint notified when spend crosses 80% and 100% of the daily limit.
+
+Budget enforcement is always active. The legacy `budget.enabled` field is
+accepted for compatibility but is ignored; `false` does not disable reservations
+or limits. `guardrails.max_repair_attempts` is also compatibility-only because
+automatic JSON repair is not wired into the serving path.
 
 Each virtual key has daily and monthly spending limits. Administrators can
 group keys under additional shared limits by setting `budget_tenant` on
@@ -118,10 +111,21 @@ usage can exceed an estimate and is recorded in full, reducing future
 admission capacity. Historical aggregate spend remains part of the global
 limit. Previous spend without a principal is unavailable to the per-key ledger.
 
-### `routing`
-- `hedge_delay_ms` (integer): Milliseconds to wait before speculatively dispatching a secondary request to a fast fallback provider (default: `450`).
-- `auto_route_threshold` (integer): Prompt complexity threshold (0 to 100). Prompts scoring below this threshold are routed to lightweight, lower-cost models.
-- `fallback_model` (string): Target model ID used for speculative hedging and provider failover.
+### `runtime` and provider fallbacks
+
+`runtime` bounds request deadlines, provider attempts, admitted in-flight work,
+worker threads, and worker capacity. Provider-specific `fallbacks` live under
+each model in `providers`; there is no top-level `routing` configuration block.
+The `auto` model uses the deterministic complexity heuristic and its built-in
+eligible-model ordering.
+
+### `evals`
+
+The `evals.enabled` and `evals.sample_rate` keys are retained for configuration
+compatibility but currently do not enable or sample background model evaluations.
+SentinelGate has no live evaluation caller and does not make judge or fallback
+provider calls from this configuration. Do not interpret these fields as an
+active feature toggle.
 
 ### `guardrails`
 
@@ -131,9 +135,7 @@ OpenAI and Anthropic adapters accept text blocks and function tools. Binary
 and remotely hosted media require a separate validated serving path. Streaming
 responses are bounded and inspected before the gateway emits client events.
 - `secret_action` (string): Action taken when API keys, tokens, or credentials are found in requests/responses (`"redact"` to replace with placeholders or `"block"` to reject with HTTP 400).
-- `block_shell_commands` (boolean): Scans tool-call arguments for destructive shell commands (`rm -rf`, pipe-to-sh, reverse shells).
-- `block_sql_mutations` (boolean): Scans tool-call arguments for destructive SQL statements (`DROP TABLE`, `TRUNCATE`, unconstrained deletions).
-- `block_ssrf` (boolean): Inspects outbound tool call destinations and MCP proxy targets to reject RFC 1918 private IPs, link-local addresses, and loopbacks.
+- Tool, SQL, and URL checks are implemented by the deterministic agent guard. They are not independently configurable in the current schema.
 
 ---
 
