@@ -1,0 +1,1569 @@
+{
+  "body_buffer": {
+    "1048576bytes_c1": [
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 3.224459,
+          "peak_python_bytes": 2101802,
+          "retained_python_bytes_at_downstream_barrier": 2101490
+        },
+        "candidate": {
+          "elapsed_ms": 0.473958,
+          "peak_python_bytes": 2100298,
+          "retained_python_bytes_at_downstream_barrier": 1052354
+        },
+        "trial": 1
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.189041,
+          "peak_python_bytes": 2100746,
+          "retained_python_bytes_at_downstream_barrier": 2100378
+        },
+        "candidate": {
+          "elapsed_ms": 0.20425,
+          "peak_python_bytes": 2100130,
+          "retained_python_bytes_at_downstream_barrier": 1052466
+        },
+        "trial": 2
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.186,
+          "peak_python_bytes": 2100866,
+          "retained_python_bytes_at_downstream_barrier": 2100498
+        },
+        "candidate": {
+          "elapsed_ms": 0.192958,
+          "peak_python_bytes": 2100122,
+          "retained_python_bytes_at_downstream_barrier": 1052178
+        },
+        "trial": 3
+      }
+    ],
+    "1048576bytes_c16": [
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 10.4325,
+          "peak_python_bytes": 33610840,
+          "retained_python_bytes_at_downstream_barrier": 33610528
+        },
+        "candidate": {
+          "elapsed_ms": 2.479542,
+          "peak_python_bytes": 17873120,
+          "retained_python_bytes_at_downstream_barrier": 16825256
+        },
+        "trial": 1
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 2.327167,
+          "peak_python_bytes": 33598848,
+          "retained_python_bytes_at_downstream_barrier": 33598480
+        },
+        "candidate": {
+          "elapsed_ms": 1.636542,
+          "peak_python_bytes": 17871800,
+          "retained_python_bytes_at_downstream_barrier": 16823944
+        },
+        "trial": 2
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 1.567167,
+          "peak_python_bytes": 33598968,
+          "retained_python_bytes_at_downstream_barrier": 33598600
+        },
+        "candidate": {
+          "elapsed_ms": 1.475209,
+          "peak_python_bytes": 17871800,
+          "retained_python_bytes_at_downstream_barrier": 16823824
+        },
+        "trial": 3
+      }
+    ],
+    "1048576bytes_c4": [
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.948541,
+          "peak_python_bytes": 8403888,
+          "retained_python_bytes_at_downstream_barrier": 8403576
+        },
+        "candidate": {
+          "elapsed_ms": 0.463541,
+          "peak_python_bytes": 5255240,
+          "retained_python_bytes_at_downstream_barrier": 4207376
+        },
+        "trial": 1
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.412667,
+          "peak_python_bytes": 8400456,
+          "retained_python_bytes_at_downstream_barrier": 8400088
+        },
+        "candidate": {
+          "elapsed_ms": 0.459,
+          "peak_python_bytes": 5255024,
+          "retained_python_bytes_at_downstream_barrier": 4207168
+        },
+        "trial": 2
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.416,
+          "peak_python_bytes": 8400576,
+          "retained_python_bytes_at_downstream_barrier": 8400208
+        },
+        "candidate": {
+          "elapsed_ms": 0.714125,
+          "peak_python_bytes": 5254896,
+          "retained_python_bytes_at_downstream_barrier": 4206920
+        },
+        "trial": 3
+      }
+    ],
+    "9437184bytes_c1": [
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 1.428375,
+          "peak_python_bytes": 18878066,
+          "retained_python_bytes_at_downstream_barrier": 18877754
+        },
+        "candidate": {
+          "elapsed_ms": 0.862916,
+          "peak_python_bytes": 18877122,
+          "retained_python_bytes_at_downstream_barrier": 9440570
+        },
+        "trial": 1
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.813542,
+          "peak_python_bytes": 18877962,
+          "retained_python_bytes_at_downstream_barrier": 18877594
+        },
+        "candidate": {
+          "elapsed_ms": 0.821625,
+          "peak_python_bytes": 18877122,
+          "retained_python_bytes_at_downstream_barrier": 9440570
+        },
+        "trial": 2
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 0.757166,
+          "peak_python_bytes": 18878122,
+          "retained_python_bytes_at_downstream_barrier": 18877754
+        },
+        "candidate": {
+          "elapsed_ms": 0.833375,
+          "peak_python_bytes": 18877122,
+          "retained_python_bytes_at_downstream_barrier": 9440730
+        },
+        "trial": 3
+      }
+    ],
+    "9437184bytes_c4": [
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 4.261666,
+          "peak_python_bytes": 75509320,
+          "retained_python_bytes_at_downstream_barrier": 75508952
+        },
+        "candidate": {
+          "elapsed_ms": 4.79625,
+          "peak_python_bytes": 47197440,
+          "retained_python_bytes_at_downstream_barrier": 37760856
+        },
+        "trial": 1
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 3.660417,
+          "peak_python_bytes": 75509320,
+          "retained_python_bytes_at_downstream_barrier": 75508952
+        },
+        "candidate": {
+          "elapsed_ms": 3.667167,
+          "peak_python_bytes": 47197440,
+          "retained_python_bytes_at_downstream_barrier": 37760856
+        },
+        "trial": 2
+      },
+      {
+        "baseline_401bbb6": {
+          "elapsed_ms": 3.13825,
+          "peak_python_bytes": 75509320,
+          "retained_python_bytes_at_downstream_barrier": 75508952
+        },
+        "candidate": {
+          "elapsed_ms": 3.249959,
+          "peak_python_bytes": 47197440,
+          "retained_python_bytes_at_downstream_barrier": 37760856
+        },
+        "trial": 3
+      }
+    ]
+  },
+  "canonicalization": [
+    {
+      "input_chars": 32,
+      "shape": "clean",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.001333,
+              "p95_ms": 0.001417,
+              "p99_ms": 0.001417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.001875,
+              "p95_ms": 0.002125,
+              "p99_ms": 0.002125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1751,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.001292,
+              "p95_ms": 0.001333,
+              "p99_ms": 0.001333
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.001834,
+              "p95_ms": 0.001875,
+              "p99_ms": 0.001875
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1751,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.001292,
+              "p95_ms": 0.001333,
+              "p99_ms": 0.001333
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.00175,
+              "p95_ms": 0.001834,
+              "p99_ms": 0.001834
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1751,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 32,
+      "shape": "dirty",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.00275,
+              "p95_ms": 0.002792,
+              "p99_ms": 0.002792
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.002541,
+              "p95_ms": 0.002625,
+              "p99_ms": 0.002625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.00275,
+              "p95_ms": 0.002791,
+              "p99_ms": 0.002791
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.002417,
+              "p95_ms": 0.002458,
+              "p99_ms": 0.002458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.00275,
+              "p95_ms": 0.002792,
+              "p99_ms": 0.002792
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.002417,
+              "p95_ms": 0.002458,
+              "p99_ms": 0.002458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1711,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 4096,
+      "shape": "clean",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.13425,
+              "p95_ms": 0.136417,
+              "p99_ms": 0.136417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.093166,
+              "p95_ms": 0.093333,
+              "p99_ms": 0.093333
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 38930,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.136417,
+              "p95_ms": 0.136708,
+              "p99_ms": 0.136708
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.095667,
+              "p95_ms": 0.095792,
+              "p99_ms": 0.095792
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 38930,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.136333,
+              "p95_ms": 0.136458,
+              "p99_ms": 0.136458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.0955,
+              "p95_ms": 0.095708,
+              "p99_ms": 0.095708
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 38930,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 4096,
+      "shape": "dirty",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.192208,
+              "p95_ms": 0.192583,
+              "p99_ms": 0.192583
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.191875,
+              "p95_ms": 0.19225,
+              "p99_ms": 0.19225
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.192292,
+              "p95_ms": 0.192791,
+              "p99_ms": 0.192791
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.19225,
+              "p95_ms": 0.192834,
+              "p99_ms": 0.192834
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 0.192625,
+              "p95_ms": 0.193125,
+              "p99_ms": 0.193125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 0.192417,
+              "p95_ms": 0.192667,
+              "p99_ms": 0.192667
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 31416,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 65536,
+      "shape": "clean",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 2.18225,
+              "p95_ms": 2.210042,
+              "p99_ms": 2.210042
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 1.486042,
+              "p95_ms": 1.491125,
+              "p99_ms": 1.491125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 630066,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 2.18075,
+              "p95_ms": 2.181458,
+              "p99_ms": 2.181458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 1.519958,
+              "p95_ms": 1.532333,
+              "p99_ms": 1.532333
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 630066,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 2.223084,
+              "p95_ms": 2.26525,
+              "p99_ms": 2.26525
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 1.512417,
+              "p95_ms": 1.525625,
+              "p99_ms": 1.525625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 630066,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 65536,
+      "shape": "dirty",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 3.113125,
+              "p95_ms": 3.141333,
+              "p99_ms": 3.141333
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 3.219542,
+              "p95_ms": 3.323,
+              "p99_ms": 3.323
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 3.065208,
+              "p95_ms": 3.115458,
+              "p99_ms": 3.115458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 3.052708,
+              "p95_ms": 3.111625,
+              "p99_ms": 3.111625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 3.049333,
+              "p95_ms": 3.083542,
+              "p99_ms": 3.083542
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 3.050917,
+              "p95_ms": 3.258917,
+              "p99_ms": 3.258917
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 502730,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 1048576,
+      "shape": "clean",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 34.776208,
+              "p95_ms": 36.866,
+              "p99_ms": 36.866
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 24.499584,
+              "p95_ms": 25.0825,
+              "p99_ms": 25.0825
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 9928746,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 34.709541,
+              "p95_ms": 35.006,
+              "p99_ms": 35.006
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 24.477667,
+              "p95_ms": 24.879666,
+              "p99_ms": 24.879666
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 9928746,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 34.591083,
+              "p95_ms": 34.657667,
+              "p99_ms": 34.657667
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 24.513541,
+              "p95_ms": 25.004458,
+              "p99_ms": 25.004458
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 9928746,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 1048576,
+      "shape": "dirty",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 49.332208,
+              "p95_ms": 49.582209,
+              "p99_ms": 49.582209
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 49.545334,
+              "p95_ms": 49.774417,
+              "p99_ms": 49.774417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 49.261958,
+              "p95_ms": 49.339625,
+              "p99_ms": 49.339625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 48.870334,
+              "p95_ms": 49.202792,
+              "p99_ms": 49.202792
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 49.371167,
+              "p95_ms": 50.008209,
+              "p99_ms": 50.008209
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 49.29475,
+              "p95_ms": 49.406541,
+              "p99_ms": 49.406541
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 8059631,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 9437184,
+      "shape": "clean",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 318.975791,
+              "p95_ms": 319.875958,
+              "p99_ms": 319.875958
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 228.172541,
+              "p95_ms": 230.5015,
+              "p99_ms": 230.5015
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 90222090,
+            "repetitions": 5
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 315.388625,
+              "p95_ms": 317.417959,
+              "p99_ms": 317.417959
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 226.749208,
+              "p95_ms": 228.345417,
+              "p99_ms": 228.345417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 90222090,
+            "repetitions": 5
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 318.949083,
+              "p95_ms": 319.523042,
+              "p99_ms": 319.523042
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1094,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 229.301625,
+              "p95_ms": 229.391583,
+              "p99_ms": 229.391583
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 90222090,
+            "repetitions": 5
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 9437184,
+      "shape": "dirty",
+      "trials": [
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 483.751541,
+              "p95_ms": 500.804417,
+              "p99_ms": 500.804417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 458.394541,
+              "p95_ms": 460.044208,
+              "p99_ms": 460.044208
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "trial": 1
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 450.672791,
+              "p95_ms": 455.226625,
+              "p99_ms": 455.226625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 459.948541,
+              "p95_ms": 468.091625,
+              "p99_ms": 468.091625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "trial": 2
+        },
+        {
+          "fast_candidate": {
+            "latency": {
+              "p50_ms": 462.896583,
+              "p95_ms": 524.475666,
+              "p99_ms": 524.475666
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "reference": {
+            "latency": {
+              "p50_ms": 454.41075,
+              "p95_ms": 492.061833,
+              "p99_ms": 492.061833
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 72147447,
+            "repetitions": 5
+          },
+          "trial": 3
+        }
+      ]
+    }
+  ],
+  "digest": [
+    {
+      "input_chars": 32,
+      "trials": [
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.002209,
+              "p95_ms": 0.002625,
+              "p99_ms": 0.002625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1045,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.006,
+              "p95_ms": 0.007167,
+              "p99_ms": 0.007167
+            },
+            "python_traced_live_delta_bytes": 2536,
+            "python_traced_peak_increment_bytes": 4848,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.002,
+              "p95_ms": 0.002125,
+              "p99_ms": 0.002125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 989,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.005625,
+              "p95_ms": 0.006958,
+              "p99_ms": 0.006958
+            },
+            "python_traced_live_delta_bytes": 2608,
+            "python_traced_peak_increment_bytes": 4920,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.001958,
+              "p95_ms": 0.002041,
+              "p99_ms": 0.002041
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 989,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.005292,
+              "p95_ms": 0.005542,
+              "p99_ms": 0.005542
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 4400,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 4096,
+      "trials": [
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.0095,
+              "p95_ms": 0.009667,
+              "p99_ms": 0.009667
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10133,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.013333,
+              "p95_ms": 0.014083,
+              "p99_ms": 0.014083
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 12430,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.009458,
+              "p95_ms": 0.009542,
+              "p99_ms": 0.009542
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10133,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.013083,
+              "p95_ms": 0.013208,
+              "p99_ms": 0.013208
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 12430,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.009417,
+              "p95_ms": 0.009459,
+              "p99_ms": 0.009459
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10133,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.013208,
+              "p95_ms": 0.013416,
+              "p99_ms": 0.013416
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 12430,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 65536,
+      "trials": [
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.122625,
+              "p95_ms": 0.123583,
+              "p99_ms": 0.123583
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148373,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.12525,
+              "p95_ms": 0.131833,
+              "p99_ms": 0.131833
+            },
+            "python_traced_live_delta_bytes": 2176,
+            "python_traced_peak_increment_bytes": 135398,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.120583,
+              "p95_ms": 0.12275,
+              "p99_ms": 0.12275
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148373,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.124583,
+              "p95_ms": 0.147,
+              "p99_ms": 0.147
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 135310,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 0.122541,
+              "p95_ms": 0.122792,
+              "p99_ms": 0.122792
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148373,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 0.124375,
+              "p95_ms": 0.127584,
+              "p99_ms": 0.127584
+            },
+            "python_traced_live_delta_bytes": 2176,
+            "python_traced_peak_increment_bytes": 135398,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 1048576,
+      "trials": [
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 1.905292,
+              "p95_ms": 1.921208,
+              "p99_ms": 1.921208
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360213,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 1.888708,
+              "p95_ms": 1.911292,
+              "p99_ms": 1.911292
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 2101390,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 1.9015,
+              "p95_ms": 1.910459,
+              "p99_ms": 1.910459
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360213,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 1.891125,
+              "p95_ms": 1.90725,
+              "p99_ms": 1.90725
+            },
+            "python_traced_live_delta_bytes": 2176,
+            "python_traced_peak_increment_bytes": 2101478,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 1.901333,
+              "p95_ms": 1.916666,
+              "p99_ms": 1.916666
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360213,
+            "repetitions": 10
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 1.889625,
+              "p95_ms": 1.918125,
+              "p99_ms": 1.918125
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 2101390,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 9437184,
+      "trials": [
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 18.182208,
+              "p95_ms": 18.247375,
+              "p99_ms": 18.247375
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234581,
+            "repetitions": 5
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 20.111042,
+              "p95_ms": 20.728667,
+              "p99_ms": 20.728667
+            },
+            "python_traced_live_delta_bytes": 2176,
+            "python_traced_peak_increment_bytes": 18878694,
+            "repetitions": 5
+          },
+          "trial": 1
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 18.972958,
+              "p95_ms": 20.349875,
+              "p99_ms": 20.349875
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234581,
+            "repetitions": 5
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 26.289792,
+              "p95_ms": 31.102792,
+              "p99_ms": 31.102792
+            },
+            "python_traced_live_delta_bytes": 2176,
+            "python_traced_peak_increment_bytes": 18878694,
+            "repetitions": 5
+          },
+          "trial": 2
+        },
+        {
+          "reference": {
+            "latency": {
+              "p50_ms": 19.772292,
+              "p95_ms": 19.800833,
+              "p99_ms": 19.800833
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234581,
+            "repetitions": 5
+          },
+          "streaming_candidate": {
+            "latency": {
+              "p50_ms": 18.664166,
+              "p95_ms": 19.09625,
+              "p99_ms": 19.09625
+            },
+            "python_traced_live_delta_bytes": 2088,
+            "python_traced_peak_increment_bytes": 18878606,
+            "repetitions": 5
+          },
+          "trial": 3
+        }
+      ]
+    }
+  ],
+  "environment": {
+    "logical_cpu_count": 8,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "process_peak_rss_bytes": 453181440,
+    "python": "3.12.16"
+  },
+  "evidence_type": "synthetic_phase6d_computational_profile",
+  "limitations": [
+    "Synthetic strings and JSON values; not customer prompts or live traffic.",
+    "tracemalloc excludes native allocations and process RSS is a cumulative high-water mark.",
+    "Body-buffer profile exercises the actual ASGI middleware and an in-script reproduction of the 401bbb6 baseline; it excludes transport and JSON parser copies.",
+    "The digest candidate is diagnostic only and is not wired into production."
+  ],
+  "request_key_build": [
+    {
+      "input_chars": 32,
+      "trials": [
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.002666,
+              "p95_ms": 0.002834,
+              "p99_ms": 0.002834
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1061,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.002666,
+              "p95_ms": 0.002708,
+              "p99_ms": 0.002708
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1061,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.002541,
+              "p95_ms": 0.002625,
+              "p99_ms": 0.002625
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 1061,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 4096,
+      "trials": [
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.010125,
+              "p95_ms": 0.010209,
+              "p99_ms": 0.010209
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10205,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.010083,
+              "p95_ms": 0.010208,
+              "p99_ms": 0.010208
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10205,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.010042,
+              "p95_ms": 0.010125,
+              "p99_ms": 0.010125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 10205,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 65536,
+      "trials": [
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.123417,
+              "p95_ms": 0.12375,
+              "p99_ms": 0.12375
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148445,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.123084,
+              "p95_ms": 0.123417,
+              "p99_ms": 0.123417
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148445,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 0.121333,
+              "p95_ms": 0.123709,
+              "p99_ms": 0.123709
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 148445,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 1048576,
+      "trials": [
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 1.903667,
+              "p95_ms": 1.913583,
+              "p99_ms": 1.913583
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360285,
+            "repetitions": 10
+          },
+          "trial": 1
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 1.882667,
+              "p95_ms": 1.91125,
+              "p99_ms": 1.91125
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360285,
+            "repetitions": 10
+          },
+          "trial": 2
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 1.889875,
+              "p95_ms": 1.959042,
+              "p99_ms": 1.959042
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 2360285,
+            "repetitions": 10
+          },
+          "trial": 3
+        }
+      ]
+    },
+    {
+      "input_chars": 9437184,
+      "trials": [
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 19.78175,
+              "p95_ms": 20.024875,
+              "p99_ms": 20.024875
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234653,
+            "repetitions": 5
+          },
+          "trial": 1
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 19.758584,
+              "p95_ms": 21.650791,
+              "p99_ms": 21.650791
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234653,
+            "repetitions": 5
+          },
+          "trial": 2
+        },
+        {
+          "production_key_build": {
+            "latency": {
+              "p50_ms": 18.784625,
+              "p95_ms": 19.82425,
+              "p99_ms": 19.82425
+            },
+            "python_traced_live_delta_bytes": 0,
+            "python_traced_peak_increment_bytes": 21234653,
+            "repetitions": 5
+          },
+          "trial": 3
+        }
+      ]
+    }
+  ],
+  "schema": 1
+}
