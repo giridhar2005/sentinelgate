@@ -447,6 +447,12 @@ async def run(args):
                                 sequence += n
                                 warmup_count += n
                             settings["failed_primary"] = workload == "failover"
+                            if args.cold_semantic_burst and workload == "semantic_hit":
+                                memo = getattr(app.state.cache, "_embedding_vectors", None)
+                                memo_lock = getattr(app.state.cache, "_embedding_cache_lock", None)
+                                if memo is not None and memo_lock is not None:
+                                    with memo_lock:
+                                        memo.clear()
                             count = (
                                 args.sustained_samples if workload == "sustained" else args.samples
                             )
@@ -484,6 +490,7 @@ async def run(args):
         "python": platform.python_version(),
         "provider": "local HTTP mock",
         "warmup_seconds": args.warmup_seconds,
+        "cold_semantic_burst": args.cold_semantic_burst,
         "configuration": settings_config,
         "sample_fields": SAMPLE_FIELDS,
         "trials": all_trials,
@@ -547,6 +554,11 @@ def main():
     parser.add_argument("--sustained-samples", type=int, default=750)
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--warmup-seconds", type=float, default=0.15)
+    parser.add_argument(
+        "--cold-semantic-burst",
+        action="store_true",
+        help="Clear the candidate query-vector memo after warmup before each semantic trial.",
+    )
     parser.add_argument("--concurrency", nargs="+", type=int, default=[1, 10, 50, 100])
     parser.add_argument("--workloads", nargs="+", choices=SUITE, default=SUITE)
     args = parser.parse_args()

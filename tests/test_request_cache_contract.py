@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event, Lock
 
 import httpx
 import numpy as np
@@ -22,6 +23,25 @@ def request_key(text="original", *, principal="a", model="openai/model", semanti
 
 def completion(text):
     return {"choices": [{"message": {"content": text}, "finish_reason": "stop"}]}
+
+
+def observe_future_waiters(monkeypatch, expected):
+    base_future = cache_module.Future
+    waiter_count = 0
+    waiter_lock = Lock()
+    all_waiting = Event()
+
+    class ObservedFuture(base_future):
+        def result(self, timeout=None):
+            nonlocal waiter_count
+            with waiter_lock:
+                waiter_count += 1
+                if waiter_count >= expected:
+                    all_waiting.set()
+            return super().result(timeout)
+
+    monkeypatch.setattr(cache_module, "Future", ObservedFuture)
+    return all_waiting
 
 
 @given(st.text(max_size=64), st.text(max_size=64))
@@ -196,6 +216,58 @@ def test_concurrent_stores_and_reads_remain_bounded_and_isolated(monkeypatch):
         cache.close()
 
 
+def test_expired_candidate_removed_during_vector_scoring_is_not_reused():
+    cache = SemanticCache(memory_only=True)
+    scoring_started = Event()
+    release_scoring = Event()
+
+    class DelayedEmbedder:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            self.calls += 1
+            if self.calls == 2:
+                scoring_started.set()
+                assert release_scoring.wait(5)
+            yield np.ones(384, dtype=np.float32)
+
+    embedder = DelayedEmbedder()
+    cache.embedding_model = embedder
+    stored = request_key("What is the capital of France?", semantic=True)
+    queried = request_key("Name the capital city of France.", semantic=True)
+    assert cache.store_request(stored, completion("stale candidate"))
+    try:
+        with ThreadPoolExecutor(max_workers=1) as workers:
+            pending = workers.submit(cache.lookup_request, queried)
+            assert scoring_started.wait(3)
+            with cache._connect() as connection:
+                connection.execute(
+                    "DELETE FROM semantic_cache WHERE prompt_hash = ?", (stored.exact_hash,)
+                )
+            release_scoring.set()
+            assert pending.result(timeout=3) is None
+    finally:
+        release_scoring.set()
+        cache.close()
+
+
+def test_response_storage_enforces_byte_limit_for_large_payloads():
+    cache = SemanticCache(memory_only=True)
+    key = request_key("bounded large response")
+    try:
+        assert cache.store_request(key, completion("x" * 60_000))
+        assert not cache.store_request(key, completion("x" * 70_000))
+        with cache._connect() as connection:
+            stored_bytes = connection.execute(
+                "SELECT length(response_json) FROM semantic_cache"
+            ).fetchone()[0]
+        assert stored_bytes <= cache_module._MAX_MEMORY_RESPONSE_BYTES
+        assert cache.lookup_request(key) is not None
+    finally:
+        cache.close()
+
+
 def test_semantic_query_embedding_memo_is_bounded_immutable_and_principal_scoped(monkeypatch):
     monkeypatch.setattr(cache_module, "_MAX_EMBEDDING_CACHE_ENTRIES", 2)
     cache = SemanticCache(memory_only=True)
@@ -238,6 +310,159 @@ def test_semantic_query_embedding_memo_is_bounded_immutable_and_principal_scoped
     finally:
         cache.close()
     assert cache._embedding_vectors == {}
+
+
+def test_concurrent_cold_embedding_requests_are_single_flight(monkeypatch):
+    cache = SemanticCache(memory_only=True)
+    started = Event()
+    release = Event()
+    all_waiting = observe_future_waiters(monkeypatch, 7)
+    calls_lock = Lock()
+
+    class SlowEmbedder:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            with calls_lock:
+                self.calls += 1
+            started.set()
+            assert release.wait(5)
+            yield np.arange(384, dtype=np.float32)
+
+    embedder = SlowEmbedder()
+    cache.embedding_model = embedder
+    key = request_key("Name the capital city of France.", semantic=True)
+    barrier = Barrier(8)
+
+    def calculate(_):
+        barrier.wait(timeout=5)
+        return cache._request_vector(key.semantic_prompt, key)
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as workers:
+            pending = [workers.submit(calculate, index) for index in range(8)]
+            assert started.wait(3)
+            assert all_waiting.wait(3)
+            assert embedder.calls == 1
+            release.set()
+            results = [future.result(timeout=3) for future in pending]
+        assert all(result is results[0] for result in results)
+        assert results[0] is not None and not results[0].flags.writeable
+        assert cache._embedding_inflight == {}
+    finally:
+        release.set()
+        cache.close()
+
+
+def test_single_flight_failure_releases_waiters_and_allows_retry(monkeypatch):
+    cache = SemanticCache(memory_only=True)
+    release = Event()
+    all_waiting = observe_future_waiters(monkeypatch, 5)
+    calls_lock = Lock()
+
+    class FirstCallFails:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            with calls_lock:
+                self.calls += 1
+                call = self.calls
+            assert release.wait(5)
+            if call == 1:
+                raise RuntimeError("controlled embedding failure")
+            yield np.ones(384, dtype=np.float32)
+
+    embedder = FirstCallFails()
+    cache.embedding_model = embedder
+    key = request_key("Name the capital city of France.", semantic=True)
+    barrier = Barrier(6)
+
+    def calculate(_):
+        barrier.wait(timeout=5)
+        return cache._request_vector(key.semantic_prompt, key)
+
+    try:
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            pending = [workers.submit(calculate, index) for index in range(6)]
+            assert all_waiting.wait(3)
+            release.set()
+            failed = [future.result(timeout=3) for future in pending]
+        assert failed == [None] * 6
+        assert embedder.calls == 1
+        assert cache._embedding_inflight == {}
+        retry = cache._request_vector(key.semantic_prompt, key)
+        assert retry is not None
+        assert embedder.calls == 2
+        assert cache._embedding_inflight == {}
+    finally:
+        release.set()
+        cache.close()
+
+
+def test_single_flight_capacity_is_bounded_and_distinct_keys_can_progress(monkeypatch):
+    monkeypatch.setattr(cache_module, "_MAX_INFLIGHT_EMBEDDINGS", 1)
+    cache = SemanticCache(memory_only=True)
+    started = 0
+    started_lock = Lock()
+    both_started = Event()
+
+    class BlockingEmbedder:
+        def embed(self, texts, **kwargs):
+            nonlocal started
+            with started_lock:
+                started += 1
+                if started == 2:
+                    both_started.set()
+            assert both_started.wait(3)
+            yield np.ones(384, dtype=np.float32)
+
+    cache.embedding_model = BlockingEmbedder()
+    france = request_key("Name the capital city of France.", semantic=True)
+    spain = request_key("Name the capital city of Spain.", semantic=True)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            first = workers.submit(cache._request_vector, france.semantic_prompt, france)
+            deadline = time.monotonic() + 2
+            while not cache._embedding_inflight and time.monotonic() < deadline:
+                time.sleep(0.001)
+            second = workers.submit(cache._request_vector, spain.semantic_prompt, spain)
+            assert first.result(timeout=5) is not None
+            assert second.result(timeout=5) is not None
+        assert started == 2
+        assert len(cache._embedding_inflight) == 0
+    finally:
+        cache.close()
+
+
+def test_close_wakes_single_flight_waiters_and_prevents_late_memo_publication(monkeypatch):
+    cache = SemanticCache(memory_only=True)
+    embedding_started = Event()
+    release_embedding = Event()
+    follower_waiting = observe_future_waiters(monkeypatch, 1)
+
+    class HeldEmbedder:
+        def embed(self, texts, **kwargs):
+            embedding_started.set()
+            assert release_embedding.wait(5)
+            yield np.ones(384, dtype=np.float32)
+
+    cache.embedding_model = HeldEmbedder()
+    key = request_key("Name the capital city of France.", semantic=True)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        leader = workers.submit(cache._request_vector, key.semantic_prompt, key)
+        assert embedding_started.wait(3)
+        follower = workers.submit(cache._request_vector, key.semantic_prompt, key)
+        assert follower_waiting.wait(3)
+        try:
+            cache.close()
+            assert follower.result(timeout=2) is None
+        finally:
+            release_embedding.set()
+        assert leader.result(timeout=3) is None
+    assert cache._embedding_vectors == {}
+    assert cache._embedding_inflight == {}
 
 
 def test_semantic_embedding_memo_preserves_exact_and_alternate_query_decisions():

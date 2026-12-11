@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import Future
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
 
@@ -24,6 +25,7 @@ logger = logging.getLogger("sentinelgate.cache")
 
 _MAX_MEMORY_ENTRIES = 1024
 _MAX_EMBEDDING_CACHE_ENTRIES = 64
+_MAX_INFLIGHT_EMBEDDINGS = 64
 _MAX_MEMORY_RESPONSE_BYTES = 64 * 1024
 _MAX_MEMORY_MODEL_CHARS = 1024
 _MAX_CANDIDATES = 64
@@ -112,6 +114,7 @@ class SemanticCache:
         self.exact_match_fallback = exact_match_fallback
         self._embedding_cache_lock = threading.Lock()
         self._embedding_vectors: OrderedDict[tuple[str, ...], np.ndarray] = OrderedDict()
+        self._embedding_inflight: dict[tuple[str, ...], Future[np.ndarray | None]] = {}
         self.embedding_model: Optional[Any] = None
         self.model_status: str = "uninitialized"
         self._init_embedder()
@@ -146,6 +149,11 @@ class SemanticCache:
                 self._memory = None
         with self._embedding_cache_lock:
             self._embedding_vectors.clear()
+            pending = tuple(self._embedding_inflight.values())
+            self._embedding_inflight.clear()
+            for future in pending:
+                if not future.done():
+                    future.set_result(None)
 
     def _request_vector(
         self, text: str | None, identity: RequestCacheKey | None = None
@@ -153,6 +161,8 @@ class SemanticCache:
         if text is None or self.embedding_model is None:
             return None
         cache_identity = None
+        future: Future[np.ndarray | None] | None = None
+        leader = False
         if identity is not None:
             cache_identity = (
                 identity.principal,
@@ -162,29 +172,52 @@ class SemanticCache:
                 self._vector_space,
             )
             with self._embedding_cache_lock:
+                if self._closed:
+                    return None
                 cached = self._embedding_vectors.pop(cache_identity, None)
                 if cached is not None:
                     self._embedding_vectors[cache_identity] = cached
                     return cached
+                future = self._embedding_inflight.get(cache_identity)
+                if future is None and len(self._embedding_inflight) < _MAX_INFLIGHT_EMBEDDINGS:
+                    future = Future()
+                    self._embedding_inflight[cache_identity] = future
+                    leader = True
+            if future is not None and not leader:
+                shared = future.result()
+                if shared is None and not self._closed and self.embedding_model is not None:
+                    event(Event.EMBEDDING_ERROR)
+                    logger.warning("Semantic cache embedding unavailable (shared failure)")
+                return shared
+        vector: np.ndarray | None = None
         try:
             with timed(Stage.EMBEDDING):
                 vector = normalized_vector(
                     next(iter(self.embedding_model.embed([text], parallel=None)))
                 )
             vector.setflags(write=False)
-            if cache_identity is not None:
-                with self._embedding_cache_lock:
-                    cached = self._embedding_vectors.get(cache_identity)
-                    if cached is not None:
-                        return cached
-                    self._embedding_vectors[cache_identity] = vector
-                    while len(self._embedding_vectors) > _MAX_EMBEDDING_CACHE_ENTRIES:
-                        self._embedding_vectors.popitem(last=False)
-            return vector
         except Exception as exc:
             event(Event.EMBEDDING_ERROR)
             logger.warning("Semantic cache embedding unavailable (%s)", type(exc).__name__)
-            return None
+            vector = None
+        finally:
+            if cache_identity is not None:
+                with self._embedding_cache_lock:
+                    if vector is not None and not self._closed:
+                        cached = self._embedding_vectors.get(cache_identity)
+                        if cached is not None:
+                            vector = cached
+                        else:
+                            self._embedding_vectors[cache_identity] = vector
+                            while len(self._embedding_vectors) > _MAX_EMBEDDING_CACHE_ENTRIES:
+                                self._embedding_vectors.popitem(last=False)
+                    if future is not None and leader:
+                        current = self._embedding_inflight.pop(cache_identity, None)
+                        if current is future and not future.done():
+                            future.set_result(None if self._closed else vector)
+                    if self._closed:
+                        vector = None
+        return vector
 
     def lookup_request(self, key: RequestCacheKey) -> CacheMatch | None:
         if self._memory is None:
