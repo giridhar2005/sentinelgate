@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Event, Lock
@@ -255,6 +256,175 @@ def test_concurrent_duplicate_publication_is_atomic_and_leaves_one_entry():
         cache.close()
 
 
+def test_store_failure_rolls_back_duplicate_deletion_and_preserves_published_value():
+    cache = SemanticCache(memory_only=True)
+    key = request_key("rollback identity")
+    assert cache.store_request(key, completion("published value"))
+    try:
+        with cache._connect() as connection:
+            connection.execute(
+                "CREATE TRIGGER reject_cache_insert BEFORE INSERT ON semantic_cache "
+                "BEGIN SELECT RAISE(ABORT, 'injected write failure'); END"
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="injected write failure"):
+            cache.store_request(key, completion("replacement value"))
+        match = cache.lookup_request(key)
+        assert match is not None
+        assert match.response["choices"][0]["message"]["content"] == "published value"
+        with cache._connect() as connection:
+            assert connection.execute("SELECT COUNT(*) FROM semantic_cache").fetchone()[0] == 1
+    finally:
+        cache.close()
+
+
+def test_cache_restart_starts_empty_and_never_persists_to_the_configured_path(tmp_path):
+    cache_path = tmp_path / "must-remain-memory-only.sqlite"
+    key = request_key("restart boundary")
+    first = SemanticCache(db_path=str(cache_path), memory_only=True)
+    try:
+        assert first.store_request(key, completion("before restart"))
+        assert first.lookup_request(key) is not None
+    finally:
+        first.close()
+    second = SemanticCache(db_path=str(cache_path), memory_only=True)
+    try:
+        assert second.lookup_request(key) is None
+        assert not cache_path.exists()
+    finally:
+        second.close()
+
+
+def test_embedding_memo_identity_includes_model_context_and_vector_space():
+    cache = SemanticCache(memory_only=True)
+
+    class CountingEmbedder:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            self.calls += 1
+            yield np.ones(384, dtype=np.float32)
+
+    embedder = CountingEmbedder()
+    cache.embedding_model = embedder
+    base = request_key("Name the capital city of France.", semantic=True)
+    other_model = request_key(
+        "Name the capital city of France.", model="openai/other-model", semantic=True
+    )
+    other_context = RequestCacheKey.build(
+        "a",
+        "openai/model",
+        "different-protocol",
+        [{"role": "user", "content": "Name the capital city of France."}],
+        {},
+        {},
+        semantic=True,
+    )
+    try:
+        assert cache._request_vector(base.semantic_prompt, base) is not None
+        assert cache._request_vector(other_model.semantic_prompt, other_model) is not None
+        assert cache._request_vector(other_context.semantic_prompt, other_context) is not None
+        cache._vector_space = f"{cache._vector_space}:incompatible-test-space"
+        assert cache._request_vector(base.semantic_prompt, base) is not None
+        assert embedder.calls == 4
+        assert len(cache._embedding_vectors) == 4
+    finally:
+        cache.close()
+
+
+@pytest.mark.asyncio
+async def test_bounded_worker_threads_limit_distinct_embedding_bypass(monkeypatch):
+    from sentinelgate.core.runtime import BoundedWorkers
+
+    cache = SemanticCache(memory_only=True)
+    monkeypatch.setattr(cache_module, "_MAX_INFLIGHT_EMBEDDINGS", 1)
+    started = 0
+    peak = 0
+    started_lock = Lock()
+    both_started = Event()
+    release = Event()
+
+    class SlowEmbedder:
+        def embed(self, texts, **kwargs):
+            nonlocal started, peak
+            with started_lock:
+                started += 1
+                peak = max(peak, started)
+                if started == 2:
+                    both_started.set()
+            assert release.wait(5)
+            try:
+                yield np.ones(384, dtype=np.float32)
+            finally:
+                with started_lock:
+                    started -= 1
+
+    cache.embedding_model = SlowEmbedder()
+    france = request_key("Name the capital city of France.", semantic=True)
+    spain = request_key("Name the capital city of Spain.", semantic=True)
+    workers = BoundedWorkers(workers=2, capacity=2)
+    try:
+        first = asyncio.create_task(
+            workers.run(cache._request_vector, france.semantic_prompt, france)
+        )
+        second = asyncio.create_task(
+            workers.run(cache._request_vector, spain.semantic_prompt, spain)
+        )
+        assert await asyncio.to_thread(both_started.wait, 3)
+        assert peak == 2  # map capacity is not a total-work semaphore
+        release.set()
+        assert all(value is not None for value in await asyncio.gather(first, second))
+        assert workers.active == 0
+    finally:
+        release.set()
+        await workers.close()
+        cache.close()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_embedding_waiter_does_not_cancel_leader_or_leak(monkeypatch):
+    from sentinelgate.core.runtime import BoundedWorkers
+
+    cache = SemanticCache(memory_only=True)
+    embedding_started = Event()
+    release_embedding = Event()
+    follower_waiting = observe_future_waiters(monkeypatch, 1)
+
+    class HeldEmbedder:
+        def embed(self, texts, **kwargs):
+            embedding_started.set()
+            assert release_embedding.wait(5)
+            yield np.ones(384, dtype=np.float32)
+
+    cache.embedding_model = HeldEmbedder()
+    key = request_key("Name the capital city of France.", semantic=True)
+    workers = BoundedWorkers(workers=2, capacity=2)
+    try:
+        leader = asyncio.create_task(workers.run(cache._request_vector, key.semantic_prompt, key))
+        assert await asyncio.to_thread(embedding_started.wait, 3)
+        waiter = asyncio.create_task(workers.run(cache._request_vector, key.semantic_prompt, key))
+        assert await asyncio.to_thread(follower_waiting.wait, 3)
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        # Cancellation leaves the worker-owned waiter alive until the shared
+        # computation resolves; the leader still publishes one immutable vector.
+        assert workers.active == 2
+        release_embedding.set()
+        result = await leader
+        assert result is not None and not result.flags.writeable
+        deadline = time.monotonic() + 2
+        while workers.active and time.monotonic() < deadline:
+            await asyncio.sleep(0.001)
+        assert workers.active == 0
+        assert cache._embedding_inflight == {}
+        assert len(cache._embedding_vectors) == 1
+    finally:
+        release_embedding.set()
+        await workers.close()
+        cache.close()
+
+
 def test_expired_candidate_removed_during_vector_scoring_is_not_reused():
     cache = SemanticCache(memory_only=True)
     scoring_started = Event()
@@ -286,6 +456,10 @@ def test_expired_candidate_removed_during_vector_scoring_is_not_reused():
                 )
             release_scoring.set()
             assert pending.result(timeout=3) is None
+        # The query embedding is memoized, but with no live candidate it cannot
+        # make the previously deleted response reusable again.
+        assert cache.lookup_request(queried) is None
+        assert embedder.calls == 2
     finally:
         release_scoring.set()
         cache.close()
@@ -495,7 +669,8 @@ def test_close_wakes_single_flight_waiters_and_prevents_late_memo_publication(mo
         follower = workers.submit(cache._request_vector, key.semantic_prompt, key)
         assert follower_waiting.wait(3)
         try:
-            cache.close()
+            with ThreadPoolExecutor(max_workers=2) as closers:
+                list(closers.map(lambda _: cache.close(), range(2)))
             assert follower.result(timeout=2) is None
         finally:
             release_embedding.set()
