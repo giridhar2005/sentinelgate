@@ -9,6 +9,7 @@ import re
 import sqlite3
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
 
@@ -22,6 +23,7 @@ from sentinelgate.services.guardrails import PIIGuardrail, SecretRedactor
 logger = logging.getLogger("sentinelgate.cache")
 
 _MAX_MEMORY_ENTRIES = 1024
+_MAX_EMBEDDING_CACHE_ENTRIES = 64
 _MAX_MEMORY_RESPONSE_BYTES = 64 * 1024
 _MAX_MEMORY_MODEL_CHARS = 1024
 _MAX_CANDIDATES = 64
@@ -108,6 +110,8 @@ class SemanticCache:
         self.similarity_threshold = similarity_threshold
         self.default_ttl = default_ttl
         self.exact_match_fallback = exact_match_fallback
+        self._embedding_cache_lock = threading.Lock()
+        self._embedding_vectors: OrderedDict[tuple[str, ...], np.ndarray] = OrderedDict()
         self.embedding_model: Optional[Any] = None
         self.model_status: str = "uninitialized"
         self._init_embedder()
@@ -140,15 +144,43 @@ class SemanticCache:
             if self._memory is not None:
                 self._memory.close()
                 self._memory = None
+        with self._embedding_cache_lock:
+            self._embedding_vectors.clear()
 
-    def _request_vector(self, text: str | None) -> Optional[np.ndarray]:
+    def _request_vector(
+        self, text: str | None, identity: RequestCacheKey | None = None
+    ) -> Optional[np.ndarray]:
         if text is None or self.embedding_model is None:
             return None
+        cache_identity = None
+        if identity is not None:
+            cache_identity = (
+                identity.principal,
+                identity.model,
+                identity.context_hash,
+                identity.exact_hash,
+                self._vector_space,
+            )
+            with self._embedding_cache_lock:
+                cached = self._embedding_vectors.pop(cache_identity, None)
+                if cached is not None:
+                    self._embedding_vectors[cache_identity] = cached
+                    return cached
         try:
             with timed(Stage.EMBEDDING):
-                return normalized_vector(
+                vector = normalized_vector(
                     next(iter(self.embedding_model.embed([text], parallel=None)))
                 )
+            vector.setflags(write=False)
+            if cache_identity is not None:
+                with self._embedding_cache_lock:
+                    cached = self._embedding_vectors.get(cache_identity)
+                    if cached is not None:
+                        return cached
+                    self._embedding_vectors[cache_identity] = vector
+                    while len(self._embedding_vectors) > _MAX_EMBEDDING_CACHE_ENTRIES:
+                        self._embedding_vectors.popitem(last=False)
+            return vector
         except Exception as exc:
             event(Event.EMBEDDING_ERROR)
             logger.warning("Semantic cache embedding unavailable (%s)", type(exc).__name__)
@@ -178,7 +210,7 @@ class SemanticCache:
                      AND expires_at > ? ORDER BY id DESC LIMIT ?""",
                 (*scope, self._vector_space, now, _MAX_CANDIDATES),
             ).fetchall()
-        query = self._request_vector(key.semantic_prompt) if candidates else None
+        query = self._request_vector(key.semantic_prompt, key) if candidates else None
         if query is None:
             return None
         best_id = None
@@ -288,7 +320,7 @@ class SemanticCache:
         serialized = json.dumps(stored, ensure_ascii=True)
         if len(serialized) > _MAX_MEMORY_RESPONSE_BYTES or len(key.model) > _MAX_MEMORY_MODEL_CHARS:
             return False
-        vector = self._request_vector(key.semantic_prompt)
+        vector = self._request_vector(key.semantic_prompt, key)
         now = time.monotonic()
         with self._connect() as conn:
             conn.execute(

@@ -196,6 +196,101 @@ def test_concurrent_stores_and_reads_remain_bounded_and_isolated(monkeypatch):
         cache.close()
 
 
+def test_semantic_query_embedding_memo_is_bounded_immutable_and_principal_scoped(monkeypatch):
+    monkeypatch.setattr(cache_module, "_MAX_EMBEDDING_CACHE_ENTRIES", 2)
+    cache = SemanticCache(memory_only=True)
+
+    class CountingEmbedder:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            self.calls += 1
+            yield np.ones(384, dtype=np.float32)
+
+    embedder = CountingEmbedder()
+    cache.embedding_model = embedder
+    france = request_key("Name the capital city of France.", principal="tenant-a", semantic=True)
+    same_text_other_tenant = request_key(
+        "Name the capital city of France.", principal="tenant-b", semantic=True
+    )
+    try:
+        first = cache._request_vector(france.semantic_prompt, france)
+        repeated = cache._request_vector(france.semantic_prompt, france)
+        assert first is repeated
+        assert first is not None and not first.flags.writeable
+        assert embedder.calls == 1
+
+        cache._request_vector(same_text_other_tenant.semantic_prompt, same_text_other_tenant)
+        assert embedder.calls == 2
+
+        spain = request_key("Name the capital city of Spain.", principal="tenant-a", semantic=True)
+        italy = request_key("Name the capital city of Italy.", principal="tenant-a", semantic=True)
+        cache._request_vector(spain.semantic_prompt, spain)
+        cache._request_vector(italy.semantic_prompt, italy)
+        assert len(cache._embedding_vectors) == 2
+        before = embedder.calls
+        cache._request_vector(italy.semantic_prompt, italy)
+        assert embedder.calls == before
+        cache._request_vector(france.semantic_prompt, france)
+        assert embedder.calls == before + 1
+        assert len(cache._embedding_vectors) == 2
+    finally:
+        cache.close()
+    assert cache._embedding_vectors == {}
+
+
+def test_semantic_embedding_memo_preserves_exact_and_alternate_query_decisions():
+    cache = SemanticCache(memory_only=True)
+
+    class CountingEmbedder:
+        def __init__(self):
+            self.calls = 0
+
+        def embed(self, texts, **kwargs):
+            self.calls += 1
+            yield np.ones(384, dtype=np.float32)
+
+    embedder = CountingEmbedder()
+    cache.embedding_model = embedder
+    first = request_key("What is the capital of France?", semantic=True)
+    alternate = request_key("Name the capital city of France.", semantic=True)
+    try:
+        assert cache.store_request(first, completion("Paris."))
+        exact = cache.lookup_request(first)
+        assert exact is not None and exact.kind == "exact"
+        semantic = cache.lookup_request(alternate)
+        assert semantic is not None and semantic.kind == "semantic"
+        calls_after_first_alternate = embedder.calls
+        repeated = cache.lookup_request(alternate)
+        assert repeated is not None and repeated.kind == "semantic"
+        assert repeated.similarity == semantic.similarity
+        assert embedder.calls == calls_after_first_alternate
+    finally:
+        cache.close()
+
+
+def test_concurrent_semantic_embedding_memo_reads_remain_bounded():
+    cache = SemanticCache(memory_only=True)
+
+    class Embedder:
+        def embed(self, texts, **kwargs):
+            yield np.ones(384, dtype=np.float32)
+
+    cache.embedding_model = Embedder()
+    key = request_key("Name the capital city of France.", semantic=True)
+    try:
+        with ThreadPoolExecutor(max_workers=8) as workers:
+            vectors = list(
+                workers.map(lambda _: cache._request_vector(key.semantic_prompt, key), range(32))
+            )
+        assert all(vector is not None for vector in vectors)
+        assert all(np.array_equal(vectors[0], vector) for vector in vectors[1:])
+        assert len(cache._embedding_vectors) == 1
+    finally:
+        cache.close()
+
+
 def test_cache_only_request_never_starts_provider_work(upstream):
     query, calls, _ = upstream
     header = {"Cache-Control": "only-if-cached"}
