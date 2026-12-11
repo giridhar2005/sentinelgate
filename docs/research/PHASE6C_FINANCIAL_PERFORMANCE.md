@@ -27,6 +27,10 @@ FASTEMBED_CACHE_PATH=/private/tmp/fastembed_cache uv run --locked \
 
 uv run --locked python benchmarks/phase6c_memory.py --iterations 1000 \
   --output /tmp/phase6c-memory.json
+
+uv run --locked python benchmarks/phase6c_query_ab.py --workers 4 \
+  --iterations 250 --trials 6 --rows 10000 --seed 63093 \
+  --output /tmp/phase6c-query-ab.json
 ```
 
 The raw paired workload profiles and the memory output are in [`phase6cr`](../../benchmarks/artifacts/phase6cr/); their SHA-256 manifest is alongside them.
@@ -100,7 +104,9 @@ Observed query plans on an initialized disposable database:
 - Per-principal monthly/daily exposure: `idx_attempt_principal(principal_id, day_key)` range search.
 - Finalization lookup: primary-key search on `attempt_id`, then state check.
 
-The schema already has global, principal and tenant indexes. The held-exposure aggregate is necessarily proportional to the number of matching outstanding reservations, \(O(R_d)\), after an index seek; scoped aggregation is \(O(\log N + k)\) for the matching date range; primary-key reserve/finalize lookups are \(O(\log N)\), plus the aggregate and writes. Each admission and settlement has bounded query count and one short transaction, but all writers serialize at the database. No redundant query or temporary sort was found in these operations. Combining the daily and held-spend reads would not remove the serialized writer gate and was not justified by measured evidence.
+The schema already has global, principal and tenant indexes. The held-exposure aggregate is necessarily proportional to the number of matching outstanding reservations, \(O(R_d)\), after an index seek; scoped aggregation is \(O(\log N + k)\) for the matching date range; primary-key reserve/finalize lookups are \(O(\log N)\), plus the aggregate and writes. Each admission and settlement has bounded query count and one short transaction, but all writers serialize at the database. No redundant query or temporary sort was found in these operations.
+
+We directly compared the current two-`SELECT` global-spend read with one statement containing equivalent scalar subqueries on a disposable 10,000-row ledger (100 reserved rows), four concurrent workers, 250 transactions/worker/trial and six paired trials per arm, with fresh database copies and reversed execution order. The current arm's median transaction p50/p95/p99 was 0.0100/0.0107/0.0126 ms and median throughput 38,534 checks/s; the combined arm measured 0.0093/0.0101/0.0118 ms and 38,588 checks/s. The roughly 0.6-microsecond p95 difference and 0.14% throughput difference are below a persuasive benefit threshold in this harness. The combined statement also does not remove `BEGIN IMMEDIATE`, inserts, scoped quota reads, or settlement work. We rejected the production query change; the reproducible runner and six paired trial outputs are in [`phase6cr`](../../benchmarks/artifacts/phase6cr/).
 
 The accounting memory run performed 1,000 synthetic reserve/finalize pairs in a fresh model-free process and disposable database. Python traced peak growth was 6,113 bytes; after the final iteration, traced live bytes were 1,508. RSS high-water grew from 75.84 MiB to 75.99 MiB. SQLite occupied 409,600 bytes (100 × 4 KiB pages) before cleanup. These figures show little retained Python state for this sequential path; they do not measure native SQLite allocations exactly, live RSS, ONNX model memory, concurrent queue retention, or production payload memory. Runtime matrix RSS was around 324–329 MiB, dominated by process baseline and initialized ONNX/model/runtime state; the high-water values are noisy and not a measured cache/accounting delta.
 

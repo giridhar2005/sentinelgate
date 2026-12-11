@@ -1,0 +1,171 @@
+{
+  "arms": [
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.02614616695791483,
+      "latency_ms": {
+        "p50": 0.010083,
+        "p95": 0.011417,
+        "p99": 0.019041
+      },
+      "throughput_transactions_per_second": 38246.52392106313,
+      "transactions": 1000,
+      "trial": 1
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.02593400003388524,
+      "latency_ms": {
+        "p50": 0.009125,
+        "p95": 0.009917,
+        "p99": 0.011833
+      },
+      "throughput_transactions_per_second": 38559.42001594065,
+      "transactions": 1000,
+      "trial": 1
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.0258296660031192,
+      "latency_ms": {
+        "p50": 0.009125,
+        "p95": 0.010042,
+        "p99": 0.011458
+      },
+      "throughput_transactions_per_second": 38715.173470661204,
+      "transactions": 1000,
+      "trial": 2
+    },
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.025861083006020635,
+      "latency_ms": {
+        "p50": 0.009959,
+        "p95": 0.010666,
+        "p99": 0.012459
+      },
+      "throughput_transactions_per_second": 38668.14084186626,
+      "transactions": 1000,
+      "trial": 2
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.02608654199866578,
+      "latency_ms": {
+        "p50": 0.009708,
+        "p95": 0.0105,
+        "p99": 0.0125
+      },
+      "throughput_transactions_per_second": 38333.94246163964,
+      "transactions": 1000,
+      "trial": 3
+    },
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.025951499992515892,
+      "latency_ms": {
+        "p50": 0.009833,
+        "p95": 0.010708,
+        "p99": 0.013125
+      },
+      "throughput_transactions_per_second": 38533.41811796575,
+      "transactions": 1000,
+      "trial": 3
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.025896042003296316,
+      "latency_ms": {
+        "p50": 0.009333,
+        "p95": 0.010166,
+        "p99": 0.012709
+      },
+      "throughput_transactions_per_second": 38615.93983639313,
+      "transactions": 1000,
+      "trial": 4
+    },
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.025889042008202523,
+      "latency_ms": {
+        "p50": 0.009708,
+        "p95": 0.010625,
+        "p99": 0.012042
+      },
+      "throughput_transactions_per_second": 38626.380987105134,
+      "transactions": 1000,
+      "trial": 4
+    },
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.02595029101939872,
+      "latency_ms": {
+        "p50": 0.01,
+        "p95": 0.011,
+        "p99": 0.01275
+      },
+      "throughput_transactions_per_second": 38535.213314273286,
+      "transactions": 1000,
+      "trial": 5
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.02596633299253881,
+      "latency_ms": {
+        "p50": 0.009292,
+        "p95": 0.010416,
+        "p99": 0.011708
+      },
+      "throughput_transactions_per_second": 38511.406300124894,
+      "transactions": 1000,
+      "trial": 5
+    },
+    {
+      "arm": "combined_scalar_subqueries",
+      "duration_seconds": 0.025728125008754432,
+      "latency_ms": {
+        "p50": 0.009333,
+        "p95": 0.010041,
+        "p99": 0.0115
+      },
+      "throughput_transactions_per_second": 38867.97034994711,
+      "transactions": 1000,
+      "trial": 6
+    },
+    {
+      "arm": "current_two_selects",
+      "duration_seconds": 0.026043833990115672,
+      "latency_ms": {
+        "p50": 0.010083,
+        "p95": 0.010584,
+        "p99": 0.012084
+      },
+      "throughput_transactions_per_second": 38396.80441748809,
+      "transactions": 1000,
+      "trial": 6
+    }
+  ],
+  "configuration": {
+    "ledger_rows": 10000,
+    "production_database_touched": false,
+    "provider_calls": 0,
+    "reserved_rows": 100,
+    "transactions_per_worker_per_trial": 250,
+    "trials_per_arm": 6,
+    "workers": 4
+  },
+  "environment": {
+    "logical_cpu_count": 8,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "process_peak_rss_bytes": 133513216,
+    "python": "3.12.16"
+  },
+  "evidence_type": "synthetic_sql_query_candidate_ab",
+  "limitations": [
+    "Synthetic read-only budget checks run in BEGIN IMMEDIATE transactions on disposable database copies.",
+    "The combined statement preserves the two selected values but is not wired into production.",
+    "This isolates SQL call count and SQLite writer admission, not complete gateway latency."
+  ],
+  "schema": 1,
+  "seed": 63093
+}
