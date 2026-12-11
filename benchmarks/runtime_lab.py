@@ -34,6 +34,8 @@ import yaml
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from sentinelgate.core.runtime_metrics import _BUCKETS
+from sentinelgate.core.security import verify_auth
 from sentinelgate.main import create_app
 from sentinelgate.services import cache as cache_module
 from sentinelgate.services.discovery import ProviderDiscovery
@@ -347,19 +349,25 @@ def percentiles(values):
 
 
 class CacheCallProfile:
-    """Benchmark-only timing for key construction, lookup, and embedding; stores no text."""
+    """Benchmark-only stage timing; stores no request or response text."""
 
-    def __init__(self, cache, pipeline):
+    def __init__(self, app, cache, pipeline):
+        self.app = app
         self.cache = cache
         self.pipeline = pipeline
         self.lock = threading.Lock()
         self.reset()
         original_lookup = cache.lookup_request
         original_vector = cache._request_vector
+        original_execute_chat = pipeline.execute_chat
+        self._original_execute_chat = original_execute_chat
         original_cache_key = pipeline._cache_key
         self._original_cache_key = original_cache_key
         original_normalized = cache_module.normalized_vector
         self._original_normalized = original_normalized
+        self._had_auth_override = verify_auth in app.dependency_overrides
+        self._original_auth_override = app.dependency_overrides.get(verify_auth)
+        self._original_verify_auth = verify_auth
         vector_accepts_identity = len(inspect.signature(original_vector).parameters) > 1
 
         def normalized(vector):
@@ -405,6 +413,16 @@ class CacheCallProfile:
         cache.lookup_request = lookup
         cache._request_vector = request_vector
 
+        async def verify_auth_timed(request: Request):
+            started = time.perf_counter_ns()
+            result = await verify_auth(request)
+            elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            with self.lock:
+                self.authentication_ms.append(elapsed_ms)
+            return result
+
+        app.dependency_overrides[verify_auth] = verify_auth_timed
+
         def cache_key(*args, **kwargs):
             started = time.perf_counter_ns()
             result = original_cache_key(*args, **kwargs)
@@ -415,11 +433,24 @@ class CacheCallProfile:
 
         pipeline._cache_key = cache_key
 
+        async def execute_chat(*args, **kwargs):
+            started = time.perf_counter_ns()
+            try:
+                return await original_execute_chat(*args, **kwargs)
+            finally:
+                elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+                with self.lock:
+                    self.pipeline_execute_ms.append(elapsed_ms)
+
+        pipeline.execute_chat = execute_chat
+
     def reset(self):
         with self.lock:
             self.lookup_ms = []
             self.vector_ms = []
             self.cache_key_ms = []
+            self.authentication_ms = []
+            self.pipeline_execute_ms = []
             self.memo_hits = 0
             self.embedding_outputs = 0
 
@@ -428,6 +459,8 @@ class CacheCallProfile:
             return {
                 "lookup_ms": percentiles(self.lookup_ms),
                 "cache_key_ms": percentiles(self.cache_key_ms),
+                "authentication_ms": percentiles(self.authentication_ms),
+                "pipeline_execute_ms": percentiles(self.pipeline_execute_ms),
                 "embedding_or_memo_access_ms": percentiles(self.vector_ms),
                 "memo_hits": self.memo_hits,
                 "embedding_output_count": self.embedding_outputs,
@@ -436,12 +469,59 @@ class CacheCallProfile:
     def restore(self):
         cache_module.normalized_vector = self._original_normalized
         self.pipeline._cache_key = self._original_cache_key
+        self.pipeline.execute_chat = self._original_execute_chat
+        if self._had_auth_override:
+            self.app.dependency_overrides[verify_auth] = self._original_auth_override
+        else:
+            self.app.dependency_overrides.pop(verify_auth, None)
+
+
+def stage_snapshot(metrics):
+    with metrics._lock:
+        return {
+            "buckets": {stage: tuple(counts) for stage, counts in metrics._buckets.items()},
+            "seconds": dict(metrics._seconds),
+        }
+
+
+def stage_delta(before, after):
+    output = {}
+    bounds = (*_BUCKETS, None)
+    for stage, after_buckets in after["buckets"].items():
+        before_buckets = before["buckets"][stage]
+        counts = [after_buckets[i] - before_buckets[i] for i in range(len(bounds))]
+        count = sum(counts)
+        if not count:
+            continue
+        row = {
+            "count": count,
+            "sum_ms": (after["seconds"][stage] - before["seconds"][stage]) * 1000,
+            "bucket_upper_bounds_ms": [
+                bound * 1000 if bound is not None else None for bound in bounds
+            ],
+            "bucket_counts": counts,
+        }
+        for name, q in (
+            ("p50_upper_bound_ms", 0.50),
+            ("p95_upper_bound_ms", 0.95),
+            ("p99_upper_bound_ms", 0.99),
+        ):
+            target = max(1, int(np.ceil(count * q)))
+            cumulative = 0
+            for upper, amount in zip(row["bucket_upper_bounds_ms"], counts, strict=True):
+                cumulative += amount
+                if cumulative >= target:
+                    row[name] = upper
+                    break
+        output[stage] = row
+    return output
 
 
 async def trial(client, base, workload, count, concurrency, start, app, counts, tenant_tokens=()):
     peak_queue = peak_workers = 0
     lag = []
     prior = counts.copy()
+    stages_before = stage_snapshot(app.state.runtime_metrics)
     started = time.monotonic()
     cpu = time.process_time()
 
@@ -464,6 +544,9 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
     usage = resource.getrusage(resource.RUSAGE_SELF)
     statuses = Counter(sample[1] for sample in samples)
     errors = count - sum(amount for status, amount in statuses.items() if 200 <= status < 300)
+    pipeline_residual = [
+        max(0.0, sample[0] - sample[6]) for sample in samples if sample[6] is not None
+    ]
     return {
         "duration_seconds": elapsed,
         "throughput_rps": count / elapsed,
@@ -476,6 +559,8 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
         "pipeline_latency_ms": percentiles(
             [sample[6] for sample in samples if sample[6] is not None]
         ),
+        "http_minus_pipeline_ms": percentiles(pipeline_residual),
+        "runtime_stages": stage_delta(stages_before, stage_snapshot(app.state.runtime_metrics)),
         "process_cpu_pct": (time.process_time() - cpu) / elapsed * 100,
         "process_peak_rss_bytes": usage.ru_maxrss * (1 if platform.system() == "Darwin" else 1024),
         "event_loop_lag_ms": percentiles(lag),
@@ -505,9 +590,11 @@ async def run(args):
             config_path = Path(scratch) / "config.yaml"
             settings_config = config(upstream)
             config_path.write_text(yaml.safe_dump(settings_config))
+            app_init_started = time.perf_counter_ns()
             app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
+            app_initialization_ms = (time.perf_counter_ns() - app_init_started) / 1_000_000
             embedder = app.state.cache.embedding_model
-            cache_profile = CacheCallProfile(app.state.cache, app.state.pipeline)
+            cache_profile = CacheCallProfile(app, app.state.cache, app.state.pipeline)
             if embedder is None:
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
@@ -650,6 +737,7 @@ async def run(args):
         else None,
         "python": platform.python_version(),
         "provider": "local HTTP mock",
+        "application_initialization_ms": app_initialization_ms,
         "warmup_seconds": args.warmup_seconds,
         "cold_semantic_burst": args.cold_semantic_burst,
         "configuration": settings_config,

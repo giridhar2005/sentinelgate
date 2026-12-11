@@ -13,9 +13,12 @@ from typing import Any
 METRICS = (
     "latency_ms",
     "pipeline_latency_ms",
+    "http_minus_pipeline_ms",
     "event_loop_lag_ms",
     "cache_key_ms",
     "lookup_ms",
+    "authentication_ms",
+    "pipeline_execute_ms",
     "embedding_or_memo_access_ms",
 )
 
@@ -41,14 +44,57 @@ def percentile_medians(trials: list[dict[str, Any]], key: str) -> dict[str, floa
     }
 
 
+def finite_median(values: list[Any]) -> float | None:
+    finite = [float(value) for value in values if isinstance(value, (int, float))]
+    if len(finite) != len(values) or not finite:
+        return None
+    return float(median(finite))
+
+
 def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for metric in ("latency_ms", "pipeline_latency_ms", "event_loop_lag_ms"):
         summary[metric] = percentile_medians(trials, metric)
-    for stage in METRICS[3:]:
+    summary["http_minus_pipeline_ms"] = percentile_medians(trials, "http_minus_pipeline_ms")
+    for stage in METRICS[4:]:
         summary[stage] = percentile_medians(
             [trial.get("cache_call_profile", {}) for trial in trials], stage
         )
+    summary["runtime_stage_profile"] = {}
+    stages = {stage for trial in trials for stage in trial.get("runtime_stages", {})}
+    for stage in sorted(stages):
+        stage_trials = [
+            trial["runtime_stages"][stage]
+            for trial in trials
+            if stage in trial.get("runtime_stages", {})
+        ]
+        counts = [
+            sum(row["bucket_counts"][i] for row in stage_trials)
+            for i in range(len(stage_trials[0]["bucket_counts"]))
+        ]
+        total = sum(counts)
+        bounds = stage_trials[0]["bucket_upper_bounds_ms"]
+        aggregate = {
+            "count": total,
+            "sum_ms": sum(row["sum_ms"] for row in stage_trials),
+            "median_trial_p95_upper_bound_ms": finite_median(
+                [row["p95_upper_bound_ms"] for row in stage_trials]
+            ),
+            "p95_overflow_trials": sum(row["p95_upper_bound_ms"] is None for row in stage_trials),
+        }
+        for name, q in (
+            ("p50_upper_bound_ms", 0.50),
+            ("p95_upper_bound_ms", 0.95),
+            ("p99_upper_bound_ms", 0.99),
+        ):
+            target = max(1, int(total * q + 0.999999))
+            cumulative = 0
+            for upper, amount in zip(bounds, counts, strict=True):
+                cumulative += amount
+                if cumulative >= target:
+                    aggregate[name] = upper
+                    break
+        summary["runtime_stage_profile"][stage] = aggregate
     for metric in ("throughput_rps", "process_cpu_pct", "process_peak_rss_bytes"):
         observed = [float(trial[metric]) for trial in trials if metric in trial]
         summary[metric] = float(median(observed)) if observed else None
