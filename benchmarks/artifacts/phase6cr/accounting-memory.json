@@ -1,0 +1,63 @@
+{
+  "configuration": {
+    "database_disposable": true,
+    "iterations": 1000,
+    "provider_calls": 0,
+    "raw_identifiers_recorded": false,
+    "reserve_finalize_pairs": 1000
+  },
+  "environment": {
+    "logical_cpu_count": 8,
+    "peak_rss_after_bytes": 75988992,
+    "peak_rss_before_bytes": 75841536,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "python": "3.12.16"
+  },
+  "evidence_type": "synthetic_accounting_memory_profile",
+  "limitations": [
+    "Synthetic system-scope reserve/settle workload; no provider or ONNX model is loaded.",
+    "tracemalloc excludes SQLite native allocations and allocator arenas retained by Python.",
+    "RSS is a process high-water mark, not a live per-operation allocation measurement.",
+    "The disposable database is removed after the run."
+  ],
+  "memory": {
+    "checkpoints": [
+      {
+        "completed_operations": 250,
+        "python_current_bytes": 1004,
+        "python_peak_bytes": 5919,
+        "sqlite_main_file_bytes": 225280,
+        "sqlite_wal_file_bytes": 0
+      },
+      {
+        "completed_operations": 500,
+        "python_current_bytes": 1164,
+        "python_peak_bytes": 5919,
+        "sqlite_main_file_bytes": 290816,
+        "sqlite_wal_file_bytes": 0
+      },
+      {
+        "completed_operations": 750,
+        "python_current_bytes": 1292,
+        "python_peak_bytes": 5985,
+        "sqlite_main_file_bytes": 339968,
+        "sqlite_wal_file_bytes": 0
+      },
+      {
+        "completed_operations": 1000,
+        "python_current_bytes": 1420,
+        "python_peak_bytes": 6113,
+        "sqlite_main_file_bytes": 409600,
+        "sqlite_wal_file_bytes": 0
+      }
+    ],
+    "python_current_after_bytes": 1508,
+    "python_current_before_bytes": 0,
+    "python_peak_bytes": 6113,
+    "python_peak_growth_bytes": 6113,
+    "sqlite_page_bytes": 409600,
+    "sqlite_page_count": 100,
+    "sqlite_page_size_bytes": 4096
+  },
+  "schema": 1
+}
