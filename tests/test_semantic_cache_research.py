@@ -6,6 +6,15 @@ from pathlib import Path
 
 import pytest
 
+from research.semantic_cache.diagnostics import (
+    baseline_suite,
+    diagnostic_report,
+    evaluate_baseline,
+    generate_diagnostic_pairs,
+    lexical_cosine,
+    structured_contract_compatible,
+    write_report_atomic,
+)
 from research.semantic_cache.evaluation import (
     CacheObservation,
     SplitRecord,
@@ -97,3 +106,109 @@ def test_machine_readable_protocol_artifacts_record_blocked_scoring():
 def test_numeric_truthy_labels_are_rejected():
     with pytest.raises(ValueError, match="boolean"):
         summarize_cache_policy([CacheObservation(True, 1, None)])
+
+
+def test_diagnostic_generator_is_deterministic_and_origin_grouped():
+    first = generate_diagnostic_pairs(seed=42, tasks=2)
+    second = generate_diagnostic_pairs(seed=42, tasks=2)
+    assert first == second
+    assert len(first) == 30
+    assert len({row.origin_group for row in first}) == 8
+    assert all(row.pair_id for row in first)
+    transforms = {row.transformation for row in first}
+    assert {
+        "meaning_preserving",
+        "changed_number",
+        "changed_unit",
+        "changed_entity",
+        "negation",
+        "reversed_relation",
+        "response_format",
+        "contradictory_constraint",
+        "context_change",
+    } <= transforms
+
+
+def test_closed_task_reference_answers_and_transformation_labels():
+    pairs = generate_diagnostic_pairs(seed=11, tasks=3)
+    labels = {(row.domain, row.transformation): row.label for row in pairs}
+    assert labels[("arithmetic", "meaning_preserving")] == "correct_reusable"
+    assert labels[("arithmetic", "changed_number")] == "incorrect"
+    assert labels[("arithmetic", "contradictory_constraint")] == "unsupported"
+    assert labels[("unit_conversion", "meaning_preserving")] == "correct_reusable"
+    assert labels[("unit_conversion", "changed_unit")] == "incorrect"
+    assert labels[("boolean_logic", "negation")] == "incorrect"
+    assert labels[("boolean_logic", "reversed_relation")] == "incorrect"
+    assert labels[("closed_classification", "changed_entity")] == "incorrect"
+    assert labels[("closed_classification", "context_change")] == "ineligible"
+    assert lexical_cosine("same exact text", "same exact text") == pytest.approx(1.0)
+
+
+def test_structured_contract_filter_rejects_parameter_context_and_format_changes():
+    pairs = generate_diagnostic_pairs(seed=6, tasks=1)
+    paraphrase = next(row for row in pairs if row.transformation == "meaning_preserving")
+    changed_number = next(row for row in pairs if row.transformation == "changed_number")
+    changed_format = next(row for row in pairs if row.transformation == "response_format")
+    changed_context = next(row for row in pairs if row.transformation == "context_change")
+    assert structured_contract_compatible(paraphrase)
+    assert not structured_contract_compatible(changed_number)
+    assert not structured_contract_compatible(changed_format)
+    assert not structured_contract_compatible(changed_context)
+
+
+def test_synthetic_baseline_metrics_are_explicit_and_denominators_correct():
+    pairs = generate_diagnostic_pairs(seed=4, tasks=2)
+    baselines = baseline_suite(pairs)
+    exact = baselines[0]
+    structured = baselines[-1]
+    assert exact.accepted_hits == 8
+    assert exact.wrong_hits == 0
+    assert exact.eligible_pairs == 26
+    assert exact.coverage == pytest.approx(8 / 26)
+    assert exact.evidence_type == "synthetic_diagnostic"
+    assert structured.accepted_hits == 14
+    assert structured.wrong_hits == 0
+    assert structured.positive_reuse_recall == pytest.approx(1.0)
+    assert structured.avoided_inference_calls == 14
+
+
+def test_baseline_rejects_misaligned_acceptance_vector():
+    pairs = generate_diagnostic_pairs(seed=4, tasks=1)
+    with pytest.raises(ValueError, match="one boolean"):
+        evaluate_baseline(pairs, method="bad", accepted=[True])
+
+
+def test_versioned_response_validity_schema_keeps_human_and_synthetic_labels_distinct():
+    schema_path = (
+        Path(__file__).parents[1]
+        / "research"
+        / "semantic_cache"
+        / "response_validity_schema_v2.json"
+    )
+    schema = json.loads(schema_path.read_text())
+    assert schema["properties"]["schema_version"]["const"] == 2
+    assert set(schema["properties"]["label"]["enum"]) == {
+        "correct_reusable",
+        "incorrect",
+        "ambiguous",
+        "unsupported",
+        "ineligible",
+    }
+    assert "synthetic_diagnostic" in schema["properties"]["label_method"]["enum"]
+    assert "independent_human" in schema["properties"]["label_method"]["enum"]
+    assert "candidate_request" not in schema["properties"]
+    assert "cached_response" not in schema["properties"]
+
+
+def test_aggregate_diagnostic_report_is_reproducible_and_written_atomically(tmp_path):
+    first = diagnostic_report(seed=23, tasks=1)
+    second = diagnostic_report(seed=23, tasks=1)
+    assert first == second
+    assert "candidate_request" not in json.dumps(first)
+    destination = tmp_path / "nested" / "report.json"
+    write_report_atomic(first, destination)
+    assert json.loads(destination.read_text()) == first
+    with pytest.raises(TypeError):
+        write_report_atomic({"unserializable": object()}, destination)
+    assert json.loads(destination.read_text()) == first
+    assert list(destination.parent.iterdir()) == [destination]

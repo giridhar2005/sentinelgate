@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelgate.dev/schemas/semantic-cache-response-validity-v2.json",
+  "title": "SentinelGate cached-response validity judgment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pair_id",
+    "request_id",
+    "cached_response_id",
+    "dataset_id",
+    "dataset_revision",
+    "license_provenance",
+    "dependency_keys",
+    "label",
+    "label_method",
+    "rubric_version",
+    "reviewer_ids",
+    "adjudication_status"
+  ],
+  "properties": {
+    "schema_version": {"const": 2},
+    "pair_id": {"type": "string", "minLength": 1},
+    "request_id": {"type": "string", "minLength": 1},
+    "cached_response_id": {"type": "string", "minLength": 1},
+    "dataset_id": {"type": "string", "minLength": 1},
+    "dataset_revision": {"type": "string", "minLength": 1},
+    "license_provenance": {"type": "string", "minLength": 1},
+    "dependency_keys": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "label": {"enum": ["correct_reusable", "incorrect", "ambiguous", "unsupported", "ineligible"]},
+    "label_method": {"enum": ["independent_human", "adjudicated_human", "programmatic_reference", "model_judge", "synthetic_diagnostic"]},
+    "rubric_version": {"type": "string", "minLength": 1},
+    "reviewer_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "adjudication_status": {"enum": ["not_required", "pending", "adjudicated", "unresolved"]},
+    "model_provider": {"type": ["string", "null"]},
+    "model_id": {"type": ["string", "null"]},
+    "model_revision": {"type": ["string", "null"]},
+    "generation_config_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "context_ids": {"type": "array", "items": {"type": "string"}},
+    "license_uri": {"type": ["string", "null"]},
+    "text_payload_ref": {"type": ["string", "null"], "description": "Opaque pointer to separately permissioned local text; never place raw prompts in public reports."}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"label": {"const": "ambiguous"}}},
+      "then": {"properties": {"adjudication_status": {"enum": ["pending", "unresolved", "adjudicated"]}}}
+    },
+    {
+      "if": {"properties": {"label": {"const": "ineligible"}}},
+      "then": {"properties": {"label_method": {"enum": ["independent_human", "adjudicated_human", "programmatic_reference", "synthetic_diagnostic"]}}}
+    }
+  ]
+}
