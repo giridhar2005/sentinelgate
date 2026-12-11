@@ -112,6 +112,18 @@ bounded Python/NumPy object overhead. CPU usage and throughput are preserved per
 trial in the artifact; concurrent timing variability makes a single-throughput
 claim inappropriate.
 
+The original Phase 5A stage profiler was also rerun at exactly 1,024 entries
+(40 samples per stage, 64 queued requests per worker count). Exact lookup p95
+was 0.007 ms versus the earlier 0.006 ms; candidate SQL 0.676 versus 0.682 ms;
+embedding 6.479 versus 6.365 ms; and 64-vector validation/scoring 0.628 versus
+0.617 ms. These component measurements reproduce within local-run variation.
+The profiler's complete semantic measurement is now a warmed memo-hit path
+(1.318 ms p95), so it is not comparable with the Phase 5A un-memoized 7.802 ms.
+The same-phase controlled uncached arm measured 7.037 ms p95, which is the
+valid before-path comparison; its memoized arm measured 0.025 ms p95. The
+1,024-row reproduction, including queue distributions and environment, is
+`cache_profile_1024.json`.
+
 ## SQLite and vector optimization decisions
 
 The semantic SQL query currently uses
