@@ -48,6 +48,7 @@ SUITE = (
     "tenant_semantic",
     "short_miss",
     "long_miss",
+    "long_key_miss",
     "embedding",
     "streaming",
     "admission",
@@ -264,6 +265,8 @@ async def request_sample(client, base, workload, sequence, tenant_tokens=()):
     elif workload == "long_miss":
         body["messages"][0]["content"] = f"Bounded prompt {sequence}: " + ("x" * 4096)
         headers["X-No-Cache"] = "true"
+    elif workload == "long_key_miss":
+        body["messages"][0]["content"] = f"Cache-key prompt {sequence}: " + ("x" * 4096)
     elif workload in {"streaming", "admission", "failover", "overload", "sustained"}:
         headers["X-No-Cache"] = "true"
     elif workload == "embedding":
@@ -344,14 +347,17 @@ def percentiles(values):
 
 
 class CacheCallProfile:
-    """Benchmark-only timing for lookup and embedding calls; stores no text."""
+    """Benchmark-only timing for key construction, lookup, and embedding; stores no text."""
 
-    def __init__(self, cache):
+    def __init__(self, cache, pipeline):
         self.cache = cache
+        self.pipeline = pipeline
         self.lock = threading.Lock()
         self.reset()
         original_lookup = cache.lookup_request
         original_vector = cache._request_vector
+        original_cache_key = pipeline._cache_key
+        self._original_cache_key = original_cache_key
         original_normalized = cache_module.normalized_vector
         self._original_normalized = original_normalized
         vector_accepts_identity = len(inspect.signature(original_vector).parameters) > 1
@@ -399,10 +405,21 @@ class CacheCallProfile:
         cache.lookup_request = lookup
         cache._request_vector = request_vector
 
+        def cache_key(*args, **kwargs):
+            started = time.perf_counter_ns()
+            result = original_cache_key(*args, **kwargs)
+            elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            with self.lock:
+                self.cache_key_ms.append(elapsed_ms)
+            return result
+
+        pipeline._cache_key = cache_key
+
     def reset(self):
         with self.lock:
             self.lookup_ms = []
             self.vector_ms = []
+            self.cache_key_ms = []
             self.memo_hits = 0
             self.embedding_outputs = 0
 
@@ -410,6 +427,7 @@ class CacheCallProfile:
         with self.lock:
             return {
                 "lookup_ms": percentiles(self.lookup_ms),
+                "cache_key_ms": percentiles(self.cache_key_ms),
                 "embedding_or_memo_access_ms": percentiles(self.vector_ms),
                 "memo_hits": self.memo_hits,
                 "embedding_output_count": self.embedding_outputs,
@@ -417,6 +435,7 @@ class CacheCallProfile:
 
     def restore(self):
         cache_module.normalized_vector = self._original_normalized
+        self.pipeline._cache_key = self._original_cache_key
 
 
 async def trial(client, base, workload, count, concurrency, start, app, counts, tenant_tokens=()):
@@ -488,7 +507,7 @@ async def run(args):
             config_path.write_text(yaml.safe_dump(settings_config))
             app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
             embedder = app.state.cache.embedding_model
-            cache_profile = CacheCallProfile(app.state.cache)
+            cache_profile = CacheCallProfile(app.state.cache, app.state.pipeline)
             if embedder is None:
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
@@ -564,18 +583,20 @@ async def run(args):
                             settings["failed_primary"] = False
                             warm_until = time.monotonic() + args.warmup_seconds
                             warmup_count = 0
+                            # Keep measured requests identical across revisions even
+                            # when one revision completes more warmup batches.
+                            warmup_sequence = sequence + 1_000_000 + repeat * 10_000
                             while time.monotonic() < warm_until or warmup_count == 0:
                                 n = min(concurrency, 16)
                                 await batch(
                                     client,
                                     base,
                                     "proxy_miss" if workload == "semantic_hit" else workload,
-                                    sequence,
+                                    warmup_sequence,
                                     n,
                                     concurrency,
                                     tenant_tokens,
                                 )
-                                sequence += n
                                 warmup_count += n
                             settings["failed_primary"] = workload == "failover"
                             if args.cold_semantic_burst and workload in SEMANTIC_WORKLOADS:
