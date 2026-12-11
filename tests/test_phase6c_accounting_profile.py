@@ -8,6 +8,7 @@ import pytest
 
 from benchmarks.phase6b_trace import TRACE_ID, TraceCollector
 from benchmarks.phase6c_accounting import AccountingTraceProfile
+from benchmarks.phase6c_query_ab import read_global_exposure
 from sentinelgate.core.database import get_db, init_db
 from sentinelgate.services.accounting import (
     AttemptLedger,
@@ -123,3 +124,28 @@ def test_reserved_attempt_survives_ledger_recreation_and_remains_budget_exposure
         restarted.reserve(BillingScope("system", "after-restart"), "fixture", "model-a", 51)
     assert restarted.finalize(attempt, "uncertain")
     assert not restarted.finalize(attempt, "settled", 1)
+
+
+def test_combined_global_budget_query_matches_current_two_selects(tmp_path):
+    path = str(tmp_path / "query-equivalence.db")
+    init_db(path)
+    with get_db(path) as connection:
+        connection.execute(
+            "INSERT INTO daily_spend(day_key, spend_usd, request_count, updated_at) "
+            "VALUES ('2099-01-01', 1.25, 1, 1.0)"
+        )
+        connection.execute(
+            """INSERT INTO provider_attempts
+               (attempt_id, request_id, principal_id, tenant_id, day_key, provider, model,
+                reserved_ns, charged_ns, state, created_at)
+               VALUES ('reserved', 'request', 'principal', 'tenant', '2099-01-01',
+                       'fixture', 'model', 250, 0, 'reserved', 1.0)"""
+        )
+        assert read_global_exposure(connection, "2099-01-01", combined=False) == (
+            1.25,
+            250,
+        )
+        assert read_global_exposure(connection, "2099-01-01", combined=True) == (
+            1.25,
+            250,
+        )
