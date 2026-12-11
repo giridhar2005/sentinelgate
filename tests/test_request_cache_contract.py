@@ -776,6 +776,28 @@ def test_cache_only_request_never_starts_provider_work(upstream):
     assert len(calls) == 1
 
 
+def test_cached_response_is_not_available_before_authentication(upstream):
+    query, calls, _ = upstream
+    seeded = query()
+    assert seeded.status_code == 200
+    assert seeded.headers["x-cache"] == "MISS"
+    assert len(calls) == 1
+
+    unauthenticated = query(headers={"Authorization": ""})
+    assert unauthenticated.status_code == 401
+    assert "x-cache" not in unauthenticated.headers
+    assert len(calls) == 1
+
+    authenticated = query()
+    assert authenticated.status_code == 200
+    assert authenticated.headers["x-cache-match"] == "exact"
+    assert (
+        authenticated.json()["choices"][0]["message"]["content"]
+        == seeded.json()["choices"][0]["message"]["content"]
+    )
+    assert len(calls) == 1
+
+
 def test_fallback_response_cannot_populate_primary_identity(upstream, monkeypatch):
     query, calls, app = upstream
     original_execute = app.state.router.execute_request
