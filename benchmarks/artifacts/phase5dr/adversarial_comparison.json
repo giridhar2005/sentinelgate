@@ -1,0 +1,356 @@
+{
+  "cache_module_sha256": {
+    "candidate": "2df2f2096e02910128aa8eac422482f0e8e564476dd2a1e475a42baab0c445c3",
+    "checkpoint": "4009f22f81a10b131aff55a45cc5777cc293d29c8c8d3d3f294025f138821f40"
+  },
+  "candidate_revision": "4e3dc9d",
+  "cells": [
+    {
+      "candidate": {
+        "embedding_invocations_median": 1,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.00375,
+          "p95": 0.005125,
+          "p99": 0.006875
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 247176,
+        "throughput_requests_per_second_median": 23524.183894912814
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 1,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.004208,
+          "p95": 0.005542,
+          "p99": 0.011375
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 245528,
+        "throughput_requests_per_second_median": 20503.919046796218
+      },
+      "workers": 1,
+      "workload": "repeated"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 1,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.00325,
+          "p95": 0.004458,
+          "p99": 1.455916
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 255942,
+        "throughput_requests_per_second_median": 25327.100309091013
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 4,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.003125,
+          "p95": 0.00425,
+          "p99": 1.909375
+        },
+        "peak_simultaneous_embedding_calls_max": 4,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 255958,
+        "throughput_requests_per_second_median": 23498.992664213558
+      },
+      "workers": 4,
+      "workload": "repeated"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 1,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.00325,
+          "p95": 1.47325,
+          "p99": 1.59475
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 303187,
+        "throughput_requests_per_second_median": 19632.154764951225
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 16,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 0.00275,
+          "p95": 3.053334,
+          "p99": 3.676458
+        },
+        "peak_simultaneous_embedding_calls_max": 16,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 309643,
+        "throughput_requests_per_second_median": 17112.58543927838
+      },
+      "workers": 16,
+      "workload": "repeated"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.883792,
+          "p95": 2.229958,
+          "p99": 2.427583
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 249936,
+        "throughput_requests_per_second_median": 510.92484451435973
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.795917,
+          "p95": 2.07375,
+          "p99": 2.431833
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 247968,
+        "throughput_requests_per_second_median": 535.4591821022099
+      },
+      "workers": 1,
+      "workload": "unique"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.693458,
+          "p95": 1.855166,
+          "p99": 2.039458
+        },
+        "peak_simultaneous_embedding_calls_max": 4,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 270966,
+        "throughput_requests_per_second_median": 2255.7185857375453
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.677667,
+          "p95": 1.835209,
+          "p99": 1.960209
+        },
+        "peak_simultaneous_embedding_calls_max": 4,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 266062,
+        "throughput_requests_per_second_median": 2286.752184337389
+      },
+      "workers": 4,
+      "workload": "unique"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 3.106625,
+          "p95": 6.554584,
+          "p99": 8.990541
+        },
+        "peak_simultaneous_embedding_calls_max": 16,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 402028,
+        "throughput_requests_per_second_median": 3364.7132272727777
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 128,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 2.475208,
+          "p95": 5.323,
+          "p99": 7.55875
+        },
+        "peak_simultaneous_embedding_calls_max": 16,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 403040,
+        "throughput_requests_per_second_median": 4555.545173959307
+      },
+      "workers": 16,
+      "workload": "unique"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 65,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.651583,
+          "p95": 1.837083,
+          "p99": 2.050917
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 245720,
+        "throughput_requests_per_second_median": 1102.6695913367037
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 65,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.600292,
+          "p95": 1.777584,
+          "p99": 1.993833
+        },
+        "peak_simultaneous_embedding_calls_max": 1,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 243864,
+        "throughput_requests_per_second_median": 1128.7332731149806
+      },
+      "workers": 1,
+      "workload": "mixed"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 65,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.576417,
+          "p95": 1.878375,
+          "p99": 2.112625
+        },
+        "peak_simultaneous_embedding_calls_max": 4,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 984672,
+        "throughput_requests_per_second_median": 3879.7284198219922
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 67,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.638834,
+          "p95": 1.8475,
+          "p99": 2.191208
+        },
+        "peak_simultaneous_embedding_calls_max": 4,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 980271,
+        "throughput_requests_per_second_median": 3870.9287225707335
+      },
+      "workers": 4,
+      "workload": "mixed"
+    },
+    {
+      "candidate": {
+        "embedding_invocations_median": 65,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 1.93825,
+          "p95": 3.787417,
+          "p99": 7.215541
+        },
+        "peak_simultaneous_embedding_calls_max": 16,
+        "process_peak_rss_bytes_max": 319471616,
+        "python_tracemalloc_peak_bytes_max": 394784,
+        "throughput_requests_per_second_median": 5813.216276835554
+      },
+      "checkpoint": {
+        "embedding_invocations_median": 73,
+        "errors": 0,
+        "latency_ms_median_of_trial_percentiles": {
+          "p50": 2.017,
+          "p95": 5.559416,
+          "p99": 6.971125
+        },
+        "peak_simultaneous_embedding_calls_max": 16,
+        "process_peak_rss_bytes_max": 310247424,
+        "python_tracemalloc_peak_bytes_max": 375508,
+        "throughput_requests_per_second_median": 6649.926514710306
+      },
+      "workers": 16,
+      "workload": "mixed"
+    }
+  ],
+  "checkpoint_revision": "6ade3f2",
+  "configuration": {
+    "network": false,
+    "provider_calls": 0,
+    "requests_per_cell": 128,
+    "synthetic_embedding_delay_ms": 1.0,
+    "trials_per_workload_worker_cell": 5,
+    "workers": [
+      1,
+      4,
+      16
+    ],
+    "workloads": [
+      "repeated",
+      "unique",
+      "mixed"
+    ]
+  },
+  "evidence_type": "paired_revision_local_synthetic_cache_contention_comparison",
+  "large_input_identity_profile": {
+    "candidate": [
+      {
+        "canonicalization_latency_ms": {
+          "p50": 4.412416,
+          "p95": 4.877583,
+          "p99": 4.877583
+        },
+        "input_text_bytes": 1048576,
+        "python_tracemalloc_peak_bytes_max": 2360450,
+        "raw_text_recorded": false,
+        "repeats": 3
+      },
+      {
+        "canonicalization_latency_ms": {
+          "p50": 36.234208,
+          "p95": 41.896083,
+          "p99": 41.896083
+        },
+        "input_text_bytes": 9437184,
+        "python_tracemalloc_peak_bytes_max": 21234818,
+        "raw_text_recorded": false,
+        "repeats": 3
+      }
+    ],
+    "checkpoint": [
+      {
+        "canonicalization_latency_ms": {
+          "p50": 4.285416,
+          "p95": 4.813042,
+          "p99": 4.813042
+        },
+        "input_text_bytes": 1048576,
+        "python_tracemalloc_peak_bytes_max": 2360450,
+        "raw_text_recorded": false,
+        "repeats": 3
+      },
+      {
+        "canonicalization_latency_ms": {
+          "p50": 36.326792,
+          "p95": 43.165917,
+          "p99": 43.165917
+        },
+        "input_text_bytes": 9437184,
+        "python_tracemalloc_peak_bytes_max": 21234818,
+        "raw_text_recorded": false,
+        "repeats": 3
+      }
+    ]
+  },
+  "limitations": [
+    "Synthetic delayed vector generator isolates contention and coordination, not production ONNX performance.",
+    "Each arm runs in a separate process; process RSS is cumulative high-water and includes ONNX initialization, so arm-to-arm RSS is not attributable to the code change.",
+    "Tracemalloc covers Python allocations, not all native memory.",
+    "Latency and throughput are descriptive five-trial local measurements with no inferential confidence interval.",
+    "No raw prompts, provider calls, live traffic, or answer correctness outcomes are included."
+  ],
+  "schema": 1
+}

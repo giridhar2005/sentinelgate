@@ -176,6 +176,49 @@ memory.
   encoder work without serializing unrelated identities. Worker and admission
   caps bound pending calls.
 
+The 64-entry `_embedding_inflight` map is an identity-tracking bound, not a
+global compute semaphore. A distinct identity arriving while the map is full
+computes without a future. In the application, cache work is submitted through
+`BoundedWorkers`: its `worker_threads` setting limits simultaneously executing
+cache functions (default 4, configuration range 1–32); `worker_capacity` limits
+all submitted active-plus-queued operations (default 128, range 1–2,048).
+With the map capacity forced to 1, a two-worker regression test observed two
+simultaneous distinct embeddings, while the worker pool kept that workload to
+two. Direct callers of the synchronous cache object outside this scheduler do
+not inherit the application-wide compute bound; they must provide their own
+bounded executor. The benchmark's executor is explicitly capped at 1, 4, or 16.
+
+The embedding lock is held only for LRU/map lookup or publication. Encoder work
+and `Future.result()` both occur outside it. SQLite `_connect` holds only the
+database lock and connection transaction; no code waits on an embedding future
+while holding that lock. `close()` releases the database lock before taking the
+embedding lock, so there is no inverse nested lock order. Same-key followers
+have no fairness ordering, but cannot occupy all production worker slots before
+a leader exists: the first executing caller creates and computes its own future.
+If an ONNX leader itself hangs, same-key followers remain blocked until shutdown
+or the leader returns; the worker count/capacity bound the impact, but no
+per-embedding timeout is imposed by this cache. Exceptions from the encoder
+are intentionally logged and converted to the existing `None`/exact-only
+degradation path; `finally` removes the pending identity and resolves waiters.
+Cancelling an awaiting coroutine does not stop already-running thread work or
+free its worker slot early. A regression test now exercises cancellation,
+concurrent close calls, waiter release, late-publication prevention, and worker
+slot release.
+
+The cache uses one SQLite `:memory:` connection with `check_same_thread=False`
+and serializes all use with `_lock`. Mutating operations run under the
+connection context manager, which commits on success and rolls back on an
+exception. A disposable-cache test injects a failing insert trigger after
+duplicate deletion and confirms the previous published response survives the
+rollback. There is no disk persistence or crash-recovery promise to test:
+`memory_only=False` is rejected and a new process/cache starts empty. The
+single-flight vector memo contains no response body, row ID, or TTL state; a
+response still requires a live eligible SQL candidate and a final row/expiry
+check. Tests cover principal, model, context/protocol, vector-space identity,
+deletion during scoring, and a warm query embedding after its candidate is
+deleted. No explicit invalidation API exists; replacement, expiry, FIFO
+eviction, and process shutdown are the current invalidation transitions.
+
 Run the profiles offline with the locked project environment and verified
 local model:
 
@@ -199,3 +242,93 @@ checksums are in `benchmarks/artifacts/phase5dr/`. The existing
 Starlette `httpx2` deprecation warning remains visible. No production traffic,
 private prompts, independent response labels, paid providers, or cache
 correctness outcomes were used.
+
+## Final adversarial comparison against 6ade3f2
+
+The final verification ran five trials of 128 bounded calls per workload at
+1/4/16 worker threads, with a deterministic synthetic encoder that sleeps 1 ms
+per invocation. Identical profile code ran against a clean `git archive` of
+`6ade3f2` and the current candidate; the artifact records both cache-module
+SHA-256 values. The reported latency is the median of each trial's p50/p95/p99;
+throughput is the median across trials. These are descriptive measurements,
+not confidence intervals. Full trial records and a machine-readable summary are
+in `benchmarks/artifacts/phase5dr/adversarial_*`.
+
+| Workload | Workers | Encoder calls checkpoint → candidate | p50 ms checkpoint → candidate | p95 ms checkpoint → candidate | p99 ms checkpoint → candidate | Requests/s checkpoint → candidate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repeated identity | 4 | 4 → 1 | 0.0031 → 0.0033 | 0.0043 → 0.0045 | 1.909 → 1.456 | 23,499 → 25,327 |
+| Repeated identity | 16 | 16 → 1 | 0.0028 → 0.0033 | 3.053 → 1.473 | 3.676 → 1.595 | 17,113 → 19,632 |
+| Unique identities | 4 | 128 → 128 | 1.678 → 1.693 | 1.835 → 1.855 | 1.960 → 2.039 | 2,287 → 2,256 |
+| Unique identities | 16 | 128 → 128 | 2.475 → 3.107 | 5.323 → 6.555 | 7.559 → 8.991 | 4,556 → 3,365 |
+| Mixed (half hot, half unique) | 4 | 67 → 65 | 1.639 → 1.576 | 1.848 → 1.878 | 2.191 → 2.113 | 3,871 → 3,880 |
+| Mixed (half hot, half unique) | 16 | 73 → 65 | 2.017 → 1.938 | 5.559 → 3.787 | 6.971 → 7.216 | 6,650 → 5,813 |
+
+The 16-worker unique synthetic cell is a material regression: p50 rose 25%,
+p95 rose 23%, p99 rose 19%, and throughput fell 26%. At the configured default
+of four worker threads, the unique workload was near measurement noise: about
+1.4% lower throughput and 1.1% higher p95. The 16-worker result is not hidden
+by the repeated-key improvement. Python peak allocations at that unique cell
+were 403,040 bytes before and 402,028 after; process high-water RSS was about
+310 MB versus 319 MB across the separate processes, but this difference is not
+attributable because it includes model/runtime initialization and cumulative
+high-water state. Mixed 16-worker p99 also regressed by about 3.5% despite a
+lower p95 and fewer encoder calls. No errors occurred in any profile cell.
+
+At concurrency 1, repeated calls are already served by the existing LRU after
+the first call, so single-flight provides no invocation reduction and adds a
+small coordination cost. The independent pinned-ONNX cold-burst profile remains
+the evidence for the intended case: 16 simultaneous same-identity calls fell
+to one encoder execution. The new unique/mixed profile quantifies the opposing
+cost when collisions are rare. Retaining single-flight is justified only for
+the observed cold-key burst path and must be revisited if real, privacy-safe
+traffic traces show mostly unique identities; no universal throughput gain is
+claimed. The 1–32 worker setting is the actual in-process inference concurrency
+limit; map capacity alone is not.
+
+Request-key canonicalization was also profiled at 1 MiB and 9 MiB text sizes
+(three trials per size, no input text stored): median 4.29/36.33 ms at the
+checkpoint and 4.41/36.23 ms at the candidate. Maximum traced Python allocation
+was 2,360,450/21,234,818 bytes, respectively, unchanged between versions. The
+gateway's configured request-body limit remains 10 MiB. This confirms the
+cache change did not materially alter large-key canonicalization; it does not
+measure full HTTP parsing or peak gateway RSS.
+
+Reproduce the synthetic baseline and candidate comparison from the repository
+root after provisioning the pinned local ONNX cache (all inference is offline):
+
+```bash
+SENTINEL_BASE=$(mktemp -d /tmp/sentinelgate-5dr-baseline.XXXXXX)
+git archive 6ade3f2 | tar -x -C "$SENTINEL_BASE"
+FASTEMBED_CACHE_PATH=/path/to/verified-local-model HF_HUB_OFFLINE=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  SENTINEL_BASE="$SENTINEL_BASE" uv run --locked --offline --extra dev python -c 'import os,runpy,sys; sys.path.insert(0,os.environ["SENTINEL_BASE"]); sys.argv=["cache_adversarial_profile.py","--revision","6ade3f2","--trials","5","--requests","128","--workers","1","4","16","--output","/tmp/cache-before.json"]; runpy.run_path("benchmarks/cache_adversarial_profile.py",run_name="__main__")'
+FASTEMBED_CACHE_PATH=/path/to/verified-local-model HF_HUB_OFFLINE=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  uv run --locked --offline --extra dev python benchmarks/cache_adversarial_profile.py \
+    --revision current --trials 5 --requests 128 --workers 1 4 16 \
+    --output /tmp/cache-after.json
+```
+
+The baseline import path is prepended explicitly because the locked environment
+also has the editable current checkout installed. The script records the SHA-256
+of the imported cache module so the comparison can be independently checked.
+
+Provider and billing paths are unchanged in the source diff. The full gateway
+and accounting regression suite passes; the local profile itself makes zero
+provider calls and records no charge. This is code-path and fixture evidence,
+not a claim about live upstream billing.
+
+## Final verification status
+
+The final locked project run after the adversarial regression additions passed
+580 tests, skipped seven optional SciPy/scikit-learn tests, deselected the two
+model-integration tests, and measured 89.17% runtime coverage. The separate
+offline pinned-ONNX job passed both integration tests with one existing skip.
+Ruff lint/format, project and routing-research mypy, standalone mypy of the new
+benchmark script, offline lock verification, and `git diff --check` passed.
+All repository checksum manifests are verified in the final handoff. The
+existing Starlette/httpx TestClient deprecation warning remains visible; no
+warning was suppressed. Frozen routing hashes, production dispatch, cache
+eligibility, provider calls, and billing behavior remain unchanged. Phase 5B
+still lacks a suitable response-validity cohort. **Phase 5D-R is complete for
+the received requirements; stop before Phase 5E.**
