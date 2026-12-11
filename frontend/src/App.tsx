@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { useMetrics } from "./hooks/useMetrics";
 import { useToast } from "./hooks/useToast";
 import { Header } from "./components/Header";
@@ -104,6 +104,14 @@ export const App: React.FC = () => {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 py-6 space-y-6">
         {/* Telemetry Strip (6 Cards) */}
         <TelemetryStrip metrics={metrics} />
+        {loading && !metrics && (
+          <p role="status" className="text-xs text-zinc-500">Loading gateway telemetry…</p>
+        )}
+        {error && (
+          <p role="alert" className="text-xs text-rose-400">
+            Telemetry unavailable: {error}
+          </p>
+        )}
 
         {/* Interactive Playground Simulator */}
         <PlaygroundSimulator

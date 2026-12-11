@@ -1,10 +1,12 @@
 """Test suite for Zero-Dependency OpenTelemetry (OTLP) Exporter & W3C traceparent."""
 
+import asyncio
 import re
 
+import pytest
 from starlette.testclient import TestClient
 
-from sentinelgate.core.telemetry_otlp import OTLPSpan, TraceContext
+from sentinelgate.core.telemetry_otlp import OTLPExporter, OTLPSpan, TraceContext
 from sentinelgate.main import create_app
 
 
@@ -97,3 +99,57 @@ def test_traceparent_header_propagation_on_chat_completions(tmp_path):
     pattern = rf"^00-{trace_id}-([0-9a-f]{{16}})-01$"
     assert re.match(pattern, out_traceparent) is not None
     assert res.headers.get("X-Agent-Firewall-Blocked") == "false"
+
+
+def test_http_request_trace_is_available_through_admin_endpoint(test_app):
+    client, app = test_app
+    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+    response = client.get(
+        "/health/live?private=query-value",
+        headers={"traceparent": f"00-{trace_id}-00f067aa0ba902b7-01"},
+    )
+    assert response.status_code == 200
+
+    spans = app.state.otlp_exporter.get_recent_spans()
+    request_span = next(span for span in spans if span["traceId"] == trace_id)
+    attributes = {item["key"]: item["value"] for item in request_span["attributes"]}
+    assert request_span["name"] == "http.server.request"
+    assert request_span["parentSpanId"] == "00f067aa0ba902b7"
+    assert attributes["http.request.method"]["stringValue"] == "GET"
+    assert attributes["http.response.status_code"]["intValue"] == "200"
+    assert "private=query-value" not in str(request_span)
+    assert "authorization" not in str(request_span).lower()
+
+
+def test_otlp_export_queue_is_bounded_and_close_cancels_worker(monkeypatch):
+    async def exercise():
+        exporter = OTLPExporter(endpoint="http://127.0.0.1:4318", max_ring_buffer=2)
+        monkeypatch.setattr(OTLPExporter, "MAX_PENDING_SPANS", 1)
+        entered_send = asyncio.Event()
+        block_send = asyncio.Event()
+
+        async def send_span(_span):
+            entered_send.set()
+            await block_send.wait()
+
+        monkeypatch.setattr(exporter, "_send_otlp_span", send_span)
+        await exporter.start()
+        span = OTLPSpan("http.server.request", "a" * 32, "b" * 16)
+        exporter.record_span(span)
+        await entered_send.wait()
+        exporter.record_span(span)
+        exporter.record_span(span)
+        assert exporter._queue is not None
+        assert exporter._queue.qsize() == 1
+        assert exporter.dropped_spans == 1
+
+        await exporter.close()
+        assert exporter._worker is None
+        assert exporter._client is None
+
+    asyncio.run(exercise())
+
+
+def test_otlp_endpoint_rejects_embedded_credentials():
+    with pytest.raises(ValueError, match="without credentials"):
+        OTLPExporter(endpoint="https://user:password@collector.example/v1/traces")

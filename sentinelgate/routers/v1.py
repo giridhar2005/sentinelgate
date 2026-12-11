@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sentinelgate.core.runtime import RuntimeOverloaded, current_runtime, run_until_disconnect
 from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.core.security import make_openai_error
-from sentinelgate.core.telemetry_otlp import OTLPExporter
 from sentinelgate.services.embeddings import EmbeddingUnavailable
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 from sentinelgate.services.pipeline_guardrails import (
@@ -24,8 +23,6 @@ from sentinelgate.services.pipeline_guardrails import (
 from sentinelgate.services.request_policy import translate_anthropic
 
 logger = logging.getLogger("sentinelgate.v1")
-
-otlp_exporter = OTLPExporter()
 
 router = APIRouter(prefix="/v1", tags=["OpenAI & Anthropic V1"])
 

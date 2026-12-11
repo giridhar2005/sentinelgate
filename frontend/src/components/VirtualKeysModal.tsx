@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { X, Key, Plus, Trash2, Copy, Loader2, AlertCircle } from "lucide-react";
+import { X, Key, Plus, Trash2, Copy, Loader2 } from "lucide-react";
 import { VirtualKey } from "../types";
 
 interface VirtualKeysModalProps {
@@ -17,6 +17,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
 }) => {
   const [keys, setKeys] = useState<VirtualKey[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [issuedKey, setIssuedKey] = useState<string | null>(null);
 
   // New key form state
@@ -29,13 +30,22 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   const fetchKeys = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await fetch("/v1/keys");
-      if (res.ok) {
-        const data = await res.json();
-        setKeys(data.keys || []);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
-    } catch (err) {
-      console.error("Failed to fetch virtual keys:", err);
+      const data: unknown = await res.json();
+      if (
+        data === null ||
+        typeof data !== "object" ||
+        !Array.isArray((data as { keys?: unknown }).keys)
+      ) {
+        throw new Error("Invalid virtual key response");
+      }
+      setKeys((data as { keys: VirtualKey[] }).keys);
+    } catch {
+      setLoadError("Could not load virtual keys. Check administrator access and retry.");
     } finally {
       setLoading(false);
     }
@@ -76,7 +86,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
       setName("");
       await fetchKeys();
       onToast("Virtual Key Created", "Copy the new token before closing this dialog", "success");
-    } catch (err) {
+    } catch {
       onToast("Error", "Could not issue virtual key", "error");
     } finally {
       setIsCreating(false);
@@ -90,7 +100,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
       if (!res.ok) throw new Error("Revocation failed");
       await fetchKeys();
       onToast("Key Revoked", `Virtual key ${keyVal} marked inactive`, "info");
-    } catch (err) {
+    } catch {
       onToast("Error", "Failed to revoke key", "error");
     }
   };
@@ -198,6 +208,15 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
                       Loading virtual keys...
                     </td>
                   </tr>
+                ) : loadError ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-rose-400" role="alert">
+                      {loadError}{" "}
+                      <button type="button" onClick={fetchKeys} className="underline">
+                        Retry
+                      </button>
+                    </td>
+                  </tr>
                 ) : keys.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-6 text-center text-zinc-500">
@@ -218,7 +237,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
                         ${k.spent_this_month_usd?.toFixed(2) ?? "0.00"} / ${k.monthly_budget_usd}
                       </td>
                       <td className="py-2 px-3 text-center">
-                        {Boolean(k.is_active) ? (
+                        {k.is_active ? (
                           <span className="badge-cache-hit px-1.5 py-0.5 rounded text-[10px]">
                             ACTIVE
                           </span>

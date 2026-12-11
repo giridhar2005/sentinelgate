@@ -4,9 +4,6 @@ import {
   Copy,
   Check,
   Zap,
-  TrendingDown,
-  Layers,
-  ArrowRight,
   Loader2,
   Clock,
   Sparkles,
@@ -63,8 +60,8 @@ export const TraceDrawer: React.FC<TraceDrawerProps> = ({
   }
 
   const guardrailsMs = breakdown.guardrails_ms ?? 0.05;
-  const cacheLookupMs = breakdown.cache_lookup_ms ?? (Boolean(trace.cache_hit) ? trace.latency_ms : 0.45);
-  const providerMs = breakdown.provider_ms ?? (Boolean(trace.cache_hit) ? 0.0 : Math.max(0.0, trace.latency_ms - guardrailsMs - cacheLookupMs));
+  const cacheLookupMs = breakdown.cache_lookup_ms ?? (trace.cache_hit ? trace.latency_ms : 0.45);
+  const providerMs = breakdown.provider_ms ?? (trace.cache_hit ? 0.0 : Math.max(0.0, trace.latency_ms - guardrailsMs - cacheLookupMs));
   const totalMs = trace.latency_ms ?? (guardrailsMs + cacheLookupMs + providerMs);
 
   const handleReplay = async () => {

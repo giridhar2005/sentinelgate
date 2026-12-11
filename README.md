@@ -214,7 +214,7 @@ SentinelGate is intentionally built as an embedded, single-process runtime. Full
 | **Provider Support** | Focused OpenAI-compatible backends (OpenAI, Anthropic, Groq, Ollama) | **100+ LLM providers** (Bedrock, Vertex AI, Azure, Cohere, etc.) | **250+ LLM providers** with unified multi-region routing |
 | **Agent Tool & MCP Guardrail** | Built-in lexical `shlex` and `sqlglot` AST tool-call inspector | Pluggable third-party integrations (Presidio, Lakera, Aporia) | Configurable guardrails and enterprise policy rules |
 | **Streaming Secret Redaction** | Stateful sliding window buffer lookahead | Middleware & callback hooks; Presidio PII plugins | Config-driven PII redaction and enterprise privacy rules |
-| **Distributed Tracing** | Zero-dependency W3C `traceparent` parsing + raw OTLP JSON | OpenTelemetry SDK, Prometheus, Datadog, Langfuse | Built-in trace analytics, OpenTelemetry exporter |
+| **Distributed Tracing** | W3C `traceparent` propagation and privacy-minimal OTLP request spans | OpenTelemetry SDK, Prometheus, Datadog, Langfuse | Bounded local trace ring and opt-in OTLP/HTTP exporter |
 | **State & Persistence** | Local SQLite database with Write-Ahead Logging (`WAL`) | Memory (single-node) or distributed Redis + PostgreSQL | Local SQLite/Redis or managed multi-region datastores |
 | **Best Suited For** | **Single-host deployments, local coding agents, zero-infra edge proxies** | **Enterprise teams needing 100+ provider mappings and team billing** | **Production web apps needing hosted control planes and prompt governance** |
 

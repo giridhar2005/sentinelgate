@@ -20,7 +20,7 @@ from sentinelgate.core.runtime import (
     run_until_disconnect,
 )
 from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
-from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
+from sentinelgate.core.telemetry_otlp import TraceContext
 from sentinelgate.services.accounting import BillingScope, BudgetAdmissionError, billing_scope
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event
@@ -83,7 +83,6 @@ class GatewayPipeline:
         self.virtual_keys = virtual_keys
         self.config = config
         self.cache_enabled = config.cache.enabled if config else True
-        self.otlp = OTLPExporter()
         self.workers = workers
         self.routing_observer: RoutingObserver | None = None
 

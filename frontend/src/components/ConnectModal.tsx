@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Copy, Check, Terminal, ExternalLink } from "lucide-react";
+import { X, Copy, Check, Terminal } from "lucide-react";
 
 interface ConnectModalProps {
   isOpen: boolean;

@@ -127,6 +127,18 @@ SentinelGate has no live evaluation caller and does not make judge or fallback
 provider calls from this configuration. Do not interpret these fields as an
 active feature toggle.
 
+### `OTLP` request tracing
+
+Set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (or the standard base variable
+`OTEL_EXPORTER_OTLP_ENDPOINT`) to opt into best-effort OTLP/HTTP export. Export
+uses one worker and a 64-span bounded queue; saturation drops export copies.
+The admin-only `/api/traces/otel` endpoint exposes a bounded local ring buffer.
+Spans contain method, route template, response status, and duration only. They
+exclude request paths with identifiers, query strings, bodies, prompts,
+tenant identifiers, credentials, model names, and cost. Export uses no ambient
+proxy configuration and does not follow redirects. The default is no external
+export.
+
 ### `guardrails`
 
 Chat, embeddings, and replay use the configured secret policy. A request may

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Play, Sparkles, Send, Loader2, CheckCircle2 } from "lucide-react";
+import { Sparkles, Send, Loader2, CheckCircle2 } from "lucide-react";
 
 interface PlaygroundSimulatorProps {
   onSuccess: () => void;

@@ -18,6 +18,7 @@ from collections import deque
 from typing import Any, Dict, List, Optional
 
 import httpx
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from sentinelgate._version import __version__
 
@@ -152,10 +153,13 @@ class OTLPSpan:
 
 
 class OTLPExporter:
-    """Dispatches OTLP JSON spans to HTTP endpoints and stores recent spans in-memory."""
+    """Store bounded spans and optionally export them through one bounded worker."""
+
+    MAX_PENDING_SPANS = 64
 
     def __init__(self, endpoint: Optional[str] = None, max_ring_buffer: int = 200):
-        # Allow env override
+        if max_ring_buffer < 1:
+            raise ValueError("OTLP ring buffer must have positive capacity.")
         self.endpoint = (
             endpoint
             or os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
@@ -167,27 +171,59 @@ class OTLPExporter:
                 self.endpoint = f"{self.endpoint}v1/traces"
             else:
                 self.endpoint = f"{self.endpoint}/v1/traces"
+        if self.endpoint:
+            parsed = httpx.URL(self.endpoint)
+            if (
+                parsed.scheme not in ("http", "https")
+                or not parsed.host
+                or parsed.username
+                or parsed.password
+                or parsed.fragment
+            ):
+                raise ValueError("OTLP endpoint must be an HTTP(S) URL without credentials.")
 
-        self._ring_buffer: deque = deque(maxlen=max_ring_buffer)
+        self._ring_buffer: deque[Dict[str, Any]] = deque(maxlen=max_ring_buffer)
+        self._queue: asyncio.Queue[Dict[str, Any]] | None = None
+        self._worker: asyncio.Task[None] | None = None
+        self._client: httpx.AsyncClient | None = None
+        self._closed = False
+        self.dropped_spans = 0
 
-    def record_span(self, span: OTLPSpan):
-        """Append span to ring buffer and schedule async OTLP export if endpoint configured."""
+    async def start(self) -> None:
+        """Start the single export worker when a collector endpoint is configured."""
+        if not self.endpoint or self._worker is not None or self._closed:
+            return
+        self._queue = asyncio.Queue(maxsize=self.MAX_PENDING_SPANS)
+        self._client = httpx.AsyncClient(timeout=3.0, trust_env=False, follow_redirects=False)
+        self._worker = asyncio.create_task(self._run_exporter(), name="sentinelgate-otlp-export")
+
+    def record_span(self, span: OTLPSpan) -> None:
+        """Append a span locally and enqueue best-effort export without spawning tasks."""
         span_payload = span.to_dict()
         self._ring_buffer.append(span_payload)
 
-        if self.endpoint:
-            try:
-                loop = asyncio.get_running_loop()
-                loop.create_task(self._send_otlp_batch([span_payload]))
-            except RuntimeError:
-                # No active event loop in current thread
-                pass
-
-    async def _send_otlp_batch(self, spans: List[Dict[str, Any]]):
-        """Send OTLP HTTP/JSON trace payload to collector."""
         if not self.endpoint:
             return
+        if self._closed or self._queue is None:
+            self.dropped_spans += 1
+            return
+        try:
+            self._queue.put_nowait(span_payload)
+        except asyncio.QueueFull:
+            self.dropped_spans += 1
 
+    async def _run_exporter(self) -> None:
+        assert self._queue is not None
+        while True:
+            span = await self._queue.get()
+            try:
+                await self._send_otlp_span(span)
+            finally:
+                self._queue.task_done()
+
+    async def _send_otlp_span(self, span: Dict[str, Any]) -> None:
+        if not self.endpoint or self._client is None:
+            return
         payload = {
             "resourceSpans": [
                 {
@@ -200,7 +236,7 @@ class OTLPExporter:
                     "scopeSpans": [
                         {
                             "scope": {"name": "sentinelgate.tracer", "version": __version__},
-                            "spans": spans,
+                            "spans": [span],
                         }
                     ],
                 }
@@ -208,20 +244,91 @@ class OTLPExporter:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                res = await client.post(
-                    self.endpoint,
-                    json=payload,
-                    headers={"Content-Type": "application/json"},
-                )
-                if res.status_code >= 400:
-                    logger.warning(
-                        f"OTLP Collector returned HTTP {res.status_code}: {res.text[:120]}"
-                    )
-        except Exception as e:
-            logger.debug(f"Failed to dispatch OTLP spans to {self.endpoint}: {e}")
+            response = await self._client.post(
+                self.endpoint,
+                json=payload,
+                headers={"Content-Type": "application/json"},
+            )
+            if response.status_code >= 400:
+                logger.warning("OTLP collector rejected a span (HTTP %s).", response.status_code)
+        except Exception:
+            # Avoid logging a configured collector URL or request metadata.
+            logger.debug("Failed to dispatch an OTLP span.")
+
+    async def close(self) -> None:
+        """Cancel bounded best-effort export work and release the HTTP connection pool."""
+        if self._closed:
+            return
+        self._closed = True
+        if self._worker is not None:
+            self._worker.cancel()
+            await asyncio.gather(self._worker, return_exceptions=True)
+            self._worker = None
+        if self._client is not None:
+            await self._client.aclose()
+            self._client = None
 
     def get_recent_spans(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Return the most recent spans from the in-memory ring buffer."""
+        if limit < 1:
+            return []
         items = list(self._ring_buffer)
-        return items[-limit:]
+        return items[-min(limit, self._ring_buffer.maxlen or limit) :]
+
+
+class OTLPRequestMiddleware:
+    """Record privacy-minimal HTTP server spans without reading request bodies."""
+
+    def __init__(self, app: ASGIApp, exporter: OTLPExporter) -> None:
+        self.app = app
+        self.exporter = exporter
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        traceparent = headers.get(b"traceparent", b"").decode("ascii", errors="ignore")
+        context = TraceContext.from_header(traceparent or None)
+        start_time_ns = time.time_ns()
+        start_mono_ns = time.perf_counter_ns()
+        status_code = 499
+
+        async def capture_status(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+            await send(message)
+
+        try:
+            await self.app(scope, receive, capture_status)
+        except asyncio.CancelledError:
+            status_code = 499
+            raise
+        except BaseException:
+            status_code = 500
+            raise
+        finally:
+            elapsed_ns = time.perf_counter_ns() - start_mono_ns
+            route = scope.get("route")
+            route_template = getattr(route, "path", None)
+            attributes: Dict[str, Any] = {
+                "http.request.method": scope.get("method", ""),
+                "http.response.status_code": status_code,
+                "http.server.duration_ms": elapsed_ns / 1_000_000,
+            }
+            if isinstance(route_template, str) and route_template.startswith("/"):
+                attributes["http.route"] = route_template[:256]
+            self.exporter.record_span(
+                OTLPSpan(
+                    name="http.server.request",
+                    trace_id=context.trace_id,
+                    span_id=context.span_id,
+                    parent_span_id=context.parent_span_id,
+                    start_time_ns=start_time_ns,
+                    end_time_ns=start_time_ns + elapsed_ns,
+                    attributes=attributes,
+                    status_code=2 if status_code >= 500 else 1,
+                )
+            )

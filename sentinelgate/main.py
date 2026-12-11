@@ -23,6 +23,7 @@ from sentinelgate.core.security import (
     valid_admin_token,
     verify_auth,
 )
+from sentinelgate.core.telemetry_otlp import OTLPExporter, OTLPRequestMiddleware
 from sentinelgate.routers import analytics, dashboard, health, mcp, metrics, v1
 from sentinelgate.services.accounting import AttemptLedger
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
@@ -137,17 +138,19 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     )
 
     runtime_metrics = RuntimeMetrics()
+    otlp_exporter = OTLPExporter()
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         logger.info("Initializing SentinelGate Gateway engine...")
-        if config.routing_observation is not None and not demo_mode:
-            from sentinelgate.services.routing_observation import RoutingObserver
-
-            pipeline.routing_observer = RoutingObserver.start(
-                config.routing_observation, runtime_metrics
-            )
         try:
+            await otlp_exporter.start()
+            if config.routing_observation is not None and not demo_mode:
+                from sentinelgate.services.routing_observation import RoutingObserver
+
+                pipeline.routing_observer = RoutingObserver.start(
+                    config.routing_observation, runtime_metrics
+                )
             evals.pipeline.start()
             try:
                 discovery_info = await ProviderDiscovery.discover()
@@ -167,7 +170,10 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
                     await pipeline.routing_observer.close()
             finally:
                 pipeline.routing_observer = None
-                await close_gateway()
+                try:
+                    await close_gateway()
+                finally:
+                    await otlp_exporter.close()
 
     async def close_gateway() -> None:
         try:
@@ -254,6 +260,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         max_body_size=config.server.max_body_size_bytes,
     )
     app.add_middleware(InferenceAdmission, settings=config.runtime, metrics=runtime_metrics)
+    app.add_middleware(OTLPRequestMiddleware, exporter=otlp_exporter)
 
     if config.server.cors_origins:
         app.add_middleware(
@@ -276,6 +283,7 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.state.tiers = tiers
     app.state.workers = workers
     app.state.runtime_metrics = runtime_metrics
+    app.state.otlp_exporter = otlp_exporter
     pipeline = GatewayPipeline(
         router=gateway_router,
         cache=cache,

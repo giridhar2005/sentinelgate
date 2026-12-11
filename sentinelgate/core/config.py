@@ -6,10 +6,24 @@ from ipaddress import ip_address
 from typing import Any, Dict, List, Literal
 
 import yaml
-from pydantic import AnyHttpUrl, BaseModel, Field, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 
-class ServerConfig(BaseModel):
+class StrictConfigModel(BaseModel):
+    """Reject misspelled settings instead of silently applying defaults."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ServerConfig(StrictConfigModel):
     host: str = "127.0.0.1"
     port: int = 8000
     admin_token: str = Field(
@@ -19,8 +33,15 @@ class ServerConfig(BaseModel):
     max_body_size_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=64 * 1024 * 1024)
     log_format: str = "text"
 
+    @field_validator("cors_origins")
+    @classmethod
+    def reject_wildcard_cors_with_credentials(cls, origins: List[str]) -> List[str]:
+        if "*" in origins:
+            raise ValueError("Wildcard CORS origins are not allowed with credentialed requests.")
+        return origins
 
-class CacheConfig(BaseModel):
+
+class CacheConfig(StrictConfigModel):
     enabled: bool = True
     similarity_threshold: float = Field(default=0.92, ge=0, le=1)
     ttl_seconds: int = Field(default=3600, ge=1, le=86400)
@@ -29,7 +50,7 @@ class CacheConfig(BaseModel):
     semantic_models: list[str] = Field(default_factory=list)
 
 
-class RuntimeConfig(BaseModel):
+class RuntimeConfig(StrictConfigModel):
     request_timeout_seconds: float = Field(default=90, gt=0, le=600, allow_inf_nan=False)
     attempt_timeout_seconds: float = Field(default=30, gt=0, le=600, allow_inf_nan=False)
     max_provider_attempts: int = Field(default=4, ge=1, le=16)
@@ -38,7 +59,7 @@ class RuntimeConfig(BaseModel):
     worker_capacity: int = Field(default=128, ge=1, le=2048)
 
 
-class GuardrailsConfig(BaseModel):
+class GuardrailsConfig(StrictConfigModel):
     pii_masking: bool = True
     block_secrets: bool = False
     secret_action: Literal["redact", "block", "off"] = "redact"
@@ -48,25 +69,25 @@ class GuardrailsConfig(BaseModel):
     context_compaction: bool = True
 
 
-class TenantBudgetConfig(BaseModel):
+class TenantBudgetConfig(StrictConfigModel):
     daily_limit_usd: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
     monthly_limit_usd: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
 
 
-class BudgetConfig(BaseModel):
+class BudgetConfig(StrictConfigModel):
     enabled: bool = True
     daily_limit_usd: float = Field(default=10.0, ge=0, le=1_000_000_000, allow_inf_nan=False)
     tenant_limits: Dict[str, TenantBudgetConfig] = Field(default_factory=dict)
 
 
-class EvalsConfig(BaseModel):
+class EvalsConfig(StrictConfigModel):
     enabled: bool = True
     sample_rate: float = Field(default=0.10, ge=0, le=1, allow_inf_nan=False)
     cheaper_fallback_model: str = "groq/llama-3.1-8b-instant"
     judge_model: str = "gemini/gemini-1.5-flash"
 
 
-class MCPDestination(BaseModel):
+class MCPDestination(StrictConfigModel):
     url: AnyHttpUrl
     connect_ip: str
 
@@ -89,28 +110,34 @@ class MCPDestination(BaseModel):
         return self
 
 
-class ProviderModelConfig(BaseModel):
+class ProviderModelConfig(StrictConfigModel):
     revision: str | None = Field(default=None, min_length=1, max_length=256)
     input_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
     output_cost_per_m: float = Field(default=0.0, ge=0, le=1_000_000, allow_inf_nan=False)
     fallbacks: List[str] = Field(default_factory=list)
 
 
-class ProviderConfig(BaseModel):
-    type: str = "openai"  # openai, anthropic, groq, gemini, ollama, openai_compatible
+class ProviderConfig(StrictConfigModel):
+    type: Literal["openai", "anthropic", "groq", "gemini", "ollama", "openai_compatible"] = "openai"
     base_url: str = ""
     api_keys: List[str] = Field(default_factory=list)
     models: Dict[str, ProviderModelConfig] = Field(default_factory=dict)
 
 
-class AppConfig(BaseModel):
+class RoutingObservationConfig(StrictConfigModel):
+    mode: Literal["disabled", "observation_only"] = "disabled"
+    artifact_path: str = Field(default="", max_length=4096, repr=False)
+    artifact_sha256: str = Field(default="", max_length=64)
+
+
+class AppConfig(StrictConfigModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
     guardrails: GuardrailsConfig = Field(default_factory=GuardrailsConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     evals: EvalsConfig = Field(default_factory=EvalsConfig)
-    routing_observation: object = None
+    routing_observation: RoutingObservationConfig | None = None
     mcp_destinations: Dict[str, MCPDestination] = Field(default_factory=dict)
     providers: Dict[str, ProviderConfig] = Field(default_factory=dict)
 
@@ -139,7 +166,23 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
     try:
         with open(resolved_path, "r", encoding="utf-8") as f:
             raw = yaml.safe_load(f) or {}
-        expanded = expand_env_vars(raw)
-        return AppConfig.model_validate(expanded)
-    except (OSError, ValueError, yaml.YAMLError):
-        raise ValueError("Invalid SentinelGate configuration.") from None
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        location = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+        raise ValueError(f"Invalid SentinelGate YAML{location}.") from None
+    except OSError as exc:
+        raise ValueError(
+            f"Cannot read SentinelGate configuration ({type(exc).__name__})."
+        ) from None
+
+    try:
+        return AppConfig.model_validate(expand_env_vars(raw))
+    except ValidationError as exc:
+        details = []
+        for error in exc.errors(include_input=False, include_context=False, include_url=False)[:10]:
+            path = ".".join(str(part) for part in error["loc"]) or "<root>"
+            details.append(f"{path} ({error['type']})")
+        suffix = "; additional errors omitted" if exc.error_count() > 10 else ""
+        raise ValueError(
+            f"Invalid SentinelGate configuration: {', '.join(details)}{suffix}."
+        ) from None

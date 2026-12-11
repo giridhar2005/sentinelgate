@@ -11,7 +11,7 @@ from contextlib import closing
 from typing import Optional
 
 import numpy as np
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -165,8 +165,7 @@ def _scoped_events(rows: list[sqlite3.Row], principal_id: Optional[str]) -> list
 
 
 @api_router.get("/api/traces/otel")
-async def get_otel_spans(limit: int = 50):
+async def get_otel_spans(request: Request, limit: int = Query(default=50, ge=1, le=200)):
     """Return recent OpenTelemetry spans from the in-memory ring buffer."""
-    from sentinelgate.routers.v1 import otlp_exporter
-
-    return JSONResponse(content={"spans": otlp_exporter.get_recent_spans(limit=limit)})
+    exporter = request.app.state.otlp_exporter
+    return JSONResponse(content={"spans": exporter.get_recent_spans(limit=limit)})

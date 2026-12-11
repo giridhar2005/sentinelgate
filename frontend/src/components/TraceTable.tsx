@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { RequestMetric } from "../types";
-import { Search, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { Search, ChevronRight } from "lucide-react";
 
 interface TraceTableProps {
   traces: RequestMetric[];
@@ -127,7 +127,6 @@ export const TraceTable: React.FC<TraceTableProps> = ({
             ) : (
               filteredTraces.map((trace) => {
                 const isSelected = trace.request_id === selectedTraceId;
-                const isCached = Boolean(trace.cache_hit);
                 const cost = trace.cost_usd ?? 0.0;
                 const saved = trace.cost_saved_usd ?? 0.0;
                 const latency = trace.latency_ms ?? 0.0;

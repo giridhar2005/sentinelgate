@@ -23,9 +23,8 @@ def integration_app(tmp_path):
             "port": 8000,
             "admin_token": "sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
         },
-        "database": {"path": db_file},
-        "routing": {"default_model": "gpt-4o-mini", "enable_cache": True},
-        "security": {"secret_action": "redact"},
+        "cache": {"db_path": db_file, "enabled": True},
+        "guardrails": {"secret_action": "redact"},
         "budget": {"daily_limit_usd": 100.0},
         "providers": {
             "openai": {

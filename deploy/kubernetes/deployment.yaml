@@ -6,7 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: sentinelgate
     app.kubernetes.io/part-of: ai-infrastructure
-    app.kubernetes.io/version: "0.1.0"
+    app.kubernetes.io/version: "0.5.0"
 spec:
   replicas: 1
   strategy:
@@ -24,9 +24,11 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: gateway
-          image: ghcr.io/giridhar2005/sentinelgate:latest
+          image: ghcr.io/giridhar2005/sentinelgate@sha256:67a7640aa113f1bae5832976f1ed6fbbe996732df883b4e877b01affc4b2e313
           imagePullPolicy: IfNotPresent
           env:
             - name: SENTINELGATE_CONFIG
@@ -36,7 +38,6 @@ spec:
           envFrom:
             - secretRef:
                 name: sentinelgate-secrets
-                optional: true
           ports:
             - name: http
               containerPort: 8000
@@ -66,7 +67,9 @@ spec:
               memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
             capabilities:
               drop:
                 - ALL
@@ -76,6 +79,8 @@ spec:
               readOnly: true
             - name: data-volume
               mountPath: /app/data
+            - name: tmp-volume
+              mountPath: /tmp
       volumes:
         - name: config-volume
           configMap:
@@ -83,3 +88,6 @@ spec:
         - name: data-volume
           persistentVolumeClaim:
             claimName: sentinelgate-data-pvc
+        - name: tmp-volume
+          emptyDir:
+            sizeLimit: 64Mi

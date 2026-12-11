@@ -388,20 +388,19 @@ Upstream LLM / Agent Generation
 
 ## 12. Zero-Dependency OpenTelemetry (OTLP) & Distributed W3C Tracing
 
-Enterprise production deployments require end-to-end distributed tracing into Jaeger, Grafana Tempo, Datadog, or OpenTelemetry Collectors. Standard Python OpenTelemetry SDKs (`opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp`) introduce over **50MB** of dependencies, gRPC backends, and complex thread initialization.
-
-SentinelGate implements standard W3C Trace Context and OTLP JSON trace exposition with **zero additional packages**, strictly using Python's standard library and async `httpx`:
+SentinelGate implements W3C Trace Context and a minimal OTLP/HTTP JSON request-span exporter without adding an OpenTelemetry SDK dependency. The exporter is best-effort observability, not a source of billing or request state.
 
 1. **W3C `traceparent` Header Parsing & Propagation:**
    $$\text{Header Format: } \texttt{00-\{trace\_id\_32hex\}-\{span\_id\_16hex\}-\{flags\_2hex\}}$$
-   - If an incoming request carries `traceparent`, SentinelGate extracts the `trace_id` and `parent_span_id`, generating a deterministic child `span_id` for the gateway hop.
+   - If an incoming request carries a valid `traceparent`, SentinelGate extracts the `trace_id` and `parent_span_id`, generating a new child `span_id` for the gateway hop.
    - If absent, SentinelGate generates a fresh 128-bit cryptographic `trace_id`.
    - Propagates outgoing `traceparent` headers to upstream LLM providers (OpenAI, Anthropic, Ollama) and returns `traceparent` in HTTP response headers.
 
-2. **Standard OpenTelemetry Trace Spans:**
-   - Root Span: `sentinelgate.request` (`http.method`, `llm.request.model`, `llm.provider`, `llm.cost_usd`, `cache.hit`)
-   - Audit Spans: `sentinelgate.guardrail`, `sentinelgate.cache_lookup`, `sentinelgate.upstream`
+2. **Privacy-minimal HTTP request span:**
+   - Records `http.request.method`, route template when available, response status, and end-to-end server duration.
+   - Does not capture request paths with identifiers, query strings, request/response bodies, prompt text, tenant IDs, provider credentials, model names, or cost.
+   - The dashboard endpoint `GET /api/traces/otel` is admin-authenticated and reads a fixed-capacity, process-local ring buffer.
 
 3. **OTLP/HTTP JSON Exporter:**
-   - If `OTEL_EXPORTER_OTLP_ENDPOINT` is defined (e.g., `http://localhost:4318/v1/traces`), spans are formatted to standard OTLP trace JSON and dispatched asynchronously via `httpx` in the background.
-   - Recent spans are maintained in an in-process ring buffer accessible via `GET /api/traces/otel` for instant local inspection.
+   - Export is disabled unless `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` is set by the operator. HTTP redirects and ambient proxy settings are disabled.
+   - One worker services a 64-span bounded queue; saturation drops export copies while local ring-buffer recording continues. Shutdown cancels outstanding best-effort exports and closes the HTTP client.

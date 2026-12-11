@@ -8,12 +8,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Lock
-from typing import Any, Literal
+from typing import Any
 
-from pydantic import Field
-
+from sentinelgate.core.config import RoutingObservationConfig
 from sentinelgate.core.runtime_metrics import Event, RuntimeMetrics, Stage
-from sentinelgate.services.observation_artifact import Record, load_artifact
+from sentinelgate.services.observation_artifact import load_artifact
 from sentinelgate.services.observation_features import engineered, parse_prompt
 from sentinelgate.services.observation_score import SignedRidge
 
@@ -22,10 +21,7 @@ DEADLINE_SECONDS = 0.002
 MAX_OBSERVATION_CHARS = 4096
 
 
-class Settings(Record):
-    mode: Literal["disabled", "observation_only"] = "disabled"
-    artifact_path: str = Field(default="", max_length=4096, repr=False)
-    artifact_sha256: str = Field(default="", max_length=64)
+Settings = RoutingObservationConfig
 
 
 class RoutingObserver:
