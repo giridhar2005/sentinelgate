@@ -171,9 +171,10 @@ class SemanticCache:
                 identity.exact_hash,
                 self._vector_space,
             )
-            with self._embedding_cache_lock:
-                if self._closed:
-                    return None
+        with self._embedding_cache_lock:
+            if self._closed:
+                return None
+            if cache_identity is not None:
                 cached = self._embedding_vectors.pop(cache_identity, None)
                 if cached is not None:
                     self._embedding_vectors[cache_identity] = cached
@@ -183,12 +184,12 @@ class SemanticCache:
                     future = Future()
                     self._embedding_inflight[cache_identity] = future
                     leader = True
-            if future is not None and not leader:
-                shared = future.result()
-                if shared is None and not self._closed and self.embedding_model is not None:
-                    event(Event.EMBEDDING_ERROR)
-                    logger.warning("Semantic cache embedding unavailable (shared failure)")
-                return shared
+        if future is not None and not leader:
+            shared = future.result()
+            if shared is None and not self._closed and self.embedding_model is not None:
+                event(Event.EMBEDDING_ERROR)
+                logger.warning("Semantic cache embedding unavailable (shared failure)")
+            return shared
         vector: np.ndarray | None = None
         try:
             with timed(Stage.EMBEDDING):
@@ -201,8 +202,8 @@ class SemanticCache:
             logger.warning("Semantic cache embedding unavailable (%s)", type(exc).__name__)
             vector = None
         finally:
-            if cache_identity is not None:
-                with self._embedding_cache_lock:
+            with self._embedding_cache_lock:
+                if cache_identity is not None:
                     if vector is not None and not self._closed:
                         cached = self._embedding_vectors.get(cache_identity)
                         if cached is not None:
@@ -215,8 +216,8 @@ class SemanticCache:
                         current = self._embedding_inflight.pop(cache_identity, None)
                         if current is future and not future.done():
                             future.set_result(None if self._closed else vector)
-                    if self._closed:
-                        vector = None
+                if self._closed:
+                    vector = None
         return vector
 
     def lookup_request(self, key: RequestCacheKey) -> CacheMatch | None:

@@ -216,6 +216,45 @@ def test_concurrent_stores_and_reads_remain_bounded_and_isolated(monkeypatch):
         cache.close()
 
 
+def test_ttl_expiration_uses_monotonic_time_despite_wall_clock_jump(monkeypatch):
+    cache = SemanticCache(memory_only=True, default_ttl=2)
+    monotonic = [10.0]
+    monkeypatch.setattr(cache_module.time, "monotonic", lambda: monotonic[0])
+    monkeypatch.setattr(cache_module.time, "time", lambda: 10**12)
+    key = request_key("clock-jump fixture")
+    try:
+        assert cache.store_request(key, completion("fresh"))
+        monotonic[0] = 11.999
+        assert cache.lookup_request(key) is not None
+        monotonic[0] = 12.0
+        assert cache.lookup_request(key) is None
+    finally:
+        cache.close()
+
+
+def test_concurrent_duplicate_publication_is_atomic_and_leaves_one_entry():
+    cache = SemanticCache(memory_only=True)
+    key = request_key("What is the capital of France?", semantic=True)
+    barrier = Barrier(8)
+    payloads = [completion(f"complete response {index}") for index in range(8)]
+
+    def publish(index):
+        barrier.wait(timeout=5)
+        return cache.store_request(key, payloads[index])
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as workers:
+            assert all(workers.map(publish, range(8)))
+        with cache._connect() as connection:
+            assert connection.execute("SELECT COUNT(*) FROM semantic_cache").fetchone()[0] == 1
+        match = cache.lookup_request(key)
+        assert match is not None and match.kind == "exact"
+        content = match.response["choices"][0]["message"]["content"]
+        assert content in {payload["choices"][0]["message"]["content"] for payload in payloads}
+    finally:
+        cache.close()
+
+
 def test_expired_candidate_removed_during_vector_scoring_is_not_reused():
     cache = SemanticCache(memory_only=True)
     scoring_started = Event()
@@ -463,6 +502,7 @@ def test_close_wakes_single_flight_waiters_and_prevents_late_memo_publication(mo
         assert leader.result(timeout=3) is None
     assert cache._embedding_vectors == {}
     assert cache._embedding_inflight == {}
+    assert cache._request_vector(key.semantic_prompt) is None
 
 
 def test_semantic_embedding_memo_preserves_exact_and_alternate_query_decisions():
