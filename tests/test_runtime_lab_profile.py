@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from benchmarks.phase6b_trace import (
     TRACE_ID,
     CorrelatedASGI,
@@ -9,7 +11,12 @@ from benchmarks.phase6b_trace import (
     TimedASGILayer,
     TraceCollector,
 )
-from benchmarks.runtime_lab import cache_bypass_requested, stage_delta, stage_snapshot
+from benchmarks.runtime_lab import (
+    cache_bypass_requested,
+    semantic_unique_prompt,
+    stage_delta,
+    stage_snapshot,
+)
 from sentinelgate.core.runtime_metrics import RuntimeMetrics, Stage
 
 
@@ -92,3 +99,16 @@ def test_benchmark_cache_classification_uses_only_explicit_bypass_headers() -> N
     assert cache_bypass_requested({"Cache-Control": "private, no-store"})
     assert cache_bypass_requested({"Cache-Control": "max-age=0"})
     assert cache_bypass_requested({"Cache-Control": "private, max-age=3600"})
+
+
+def test_semantic_unique_workload_uses_unique_fully_scoped_request_keys() -> None:
+    principal = "benchmark-principal"
+    model = "mock-model"
+    identities = {
+        (principal, model, 0.0, semantic_unique_prompt(sequence)) for sequence in range(512)
+    }
+
+    assert len(identities) == 512
+    assert semantic_unique_prompt(9) != semantic_unique_prompt(9 + 68)
+    with pytest.raises(ValueError):
+        semantic_unique_prompt(-1)

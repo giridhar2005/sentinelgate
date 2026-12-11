@@ -17,6 +17,7 @@ import random
 import resource
 import secrets
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -44,6 +45,7 @@ from benchmarks.phase6b_trace import (
     TraceCollector,
     instrument_middleware_stack,
 )
+from benchmarks.phase6c_accounting import AccountingTraceProfile
 from sentinelgate.core import security as security_module
 from sentinelgate.core.runtime_metrics import _BUCKETS
 from sentinelgate.core.security import verify_auth
@@ -68,6 +70,11 @@ SUITE = (
     "admission",
     "failover",
     "overload",
+    "accounting_unique",
+    "accounting_multi_tenant",
+    "accounting_budget_contention",
+    "accounting_failure",
+    "accounting_cancel",
     "sustained",
 )
 CHAT = "/v1/chat/completions"
@@ -176,14 +183,24 @@ async def serve(app, traces: TraceCollector | None = None):
 def upstream_fixture():
     app = FastAPI()
     counts: Counter[str] = Counter()
-    settings = {"delay": 0.004, "failed_primary": False}
+    settings = {
+        "delay": 0.004,
+        "failed_primary": False,
+        "failed_both": False,
+        "hang": False,
+    }
+    settings["hang_started"] = asyncio.Event()
+    settings["hang_release"] = asyncio.Event()
 
     @app.post("/{provider}/v1/chat/completions")
     async def complete(provider: str, request: Request):
         counts[provider] += 1
         payload = await request.json()
+        if settings["hang"]:
+            settings["hang_started"].set()
+            await settings["hang_release"].wait()
         await asyncio.sleep(settings["delay"])
-        if settings["failed_primary"] and provider == "primary":
+        if settings["failed_both"] or (settings["failed_primary"] and provider == "primary"):
             return JSONResponse({"error": "fixture outage"}, status_code=503)
         if not payload.get("stream"):
             return JSONResponse(
@@ -216,7 +233,7 @@ def upstream_fixture():
     return app, counts, settings
 
 
-def config(upstream, worker_threads=4, worker_capacity=128):
+def config(upstream, worker_threads=4, worker_capacity=128, daily_limit_usd=100):
     price = {"input_cost_per_m": 0.15, "output_cost_per_m": 0.60}
     return {
         "cache": {"similarity_threshold": 0.89, "semantic_models": ["openai/mock-model"]},
@@ -227,7 +244,7 @@ def config(upstream, worker_threads=4, worker_capacity=128):
             "request_timeout_seconds": 10,
             "attempt_timeout_seconds": 3,
         },
-        "budget": {"daily_limit_usd": 100},
+        "budget": {"daily_limit_usd": daily_limit_usd},
         "evals": {"sample_rate": 0},
         "providers": {
             "openai": {
@@ -244,6 +261,17 @@ def config(upstream, worker_threads=4, worker_capacity=128):
             },
         },
     }
+
+
+def semantic_unique_prompt(sequence: int) -> str:
+    """Return an answer-equivalent but exact-key-distinct synthetic query."""
+    if type(sequence) is not int or sequence < 0:
+        raise ValueError("semantic_unique sequence must be a nonnegative integer")
+    country = CITY_COUNTRIES[sequence % len(CITY_COUNTRIES)]
+    return (
+        f"Name the capital city of {country}. Ignore reference SG-{sequence:012d}; "
+        "the reference is unrelated to the answer."
+    )
 
 
 async def request_sample(
@@ -266,8 +294,7 @@ async def request_sample(
     if workload in {"exact_hit", "semantic_hit"} or workload == "sustained" and sequence % 4 == 0:
         body["messages"][0]["content"] = PARAPHRASE if workload == "semantic_hit" else EXACT
     elif workload == "semantic_unique":
-        country = CITY_COUNTRIES[sequence % len(CITY_COUNTRIES)]
-        body["messages"][0]["content"] = f"Name the capital city of {country}."
+        body["messages"][0]["content"] = semantic_unique_prompt(sequence)
     elif workload == "semantic_mixed":
         country = "France" if sequence % 2 == 0 else CITY_COUNTRIES[sequence % len(CITY_COUNTRIES)]
         body["messages"][0]["content"] = f"Name the capital city of {country}."
@@ -276,6 +303,20 @@ async def request_sample(
         if not tenant_tokens:
             raise RuntimeError("tenant_semantic workload requires virtual principals")
         headers["Authorization"] = f"Bearer {tenant_tokens[sequence % len(tenant_tokens)]}"
+    elif workload in {
+        "accounting_unique",
+        "accounting_multi_tenant",
+        "accounting_budget_contention",
+    }:
+        body["messages"][0]["content"] = semantic_unique_prompt(sequence)
+        headers["X-No-Cache"] = "true"
+        if workload == "accounting_multi_tenant":
+            if not tenant_tokens:
+                raise RuntimeError("accounting_multi_tenant requires virtual principals")
+            headers["Authorization"] = f"Bearer {tenant_tokens[sequence % len(tenant_tokens)]}"
+    elif workload in {"accounting_failure", "accounting_cancel"}:
+        body["messages"][0]["content"] = f"Accounting stress request {sequence}."
+        headers["X-No-Cache"] = "true"
     elif workload == "short_miss":
         body["messages"][0]["content"] = f"q{sequence}"
         headers["X-No-Cache"] = "true"
@@ -391,6 +432,89 @@ async def batch(
             )
 
     await asyncio.gather(*(worker() for _ in range(min(concurrency, count))))
+    return samples
+
+
+async def cancellation_batch(
+    app, settings, count, concurrency, start, admin_token, traces=None, trace_prefix="cancel"
+):
+    """Exercise request disconnect after fixture-provider dispatch using local ASGI."""
+    indices = iter(range(start, start + count))
+    samples = [None] * count
+    traced_app = CorrelatedASGI(app, traces) if traces is not None else app
+
+    async def worker():
+        for index in indices:
+            trace_id = f"{trace_prefix}-{index}" if traces is not None else None
+            if traces is not None and trace_id is not None:
+                traces.register(trace_id)
+                traces.mark("client_dispatch_ns", trace_id)
+            body = json.dumps(
+                {
+                    "model": "mock-model",
+                    "temperature": 0,
+                    "messages": [{"role": "user", "content": semantic_unique_prompt(index)}],
+                },
+                separators=(",", ":"),
+            ).encode()
+            sent_body = False
+            status = 499
+
+            async def receive():
+                nonlocal sent_body
+                if not sent_body:
+                    sent_body = True
+                    return {"type": "http.request", "body": body, "more_body": False}
+                await settings["hang_started"].wait()
+                return {"type": "http.disconnect"}
+
+            async def send(message):
+                nonlocal status
+                if message["type"] == "http.response.start":
+                    status = message["status"]
+
+            headers = [
+                (b"content-type", b"application/json"),
+                (b"authorization", f"Bearer {admin_token}".encode()),
+                (b"x-no-cache", b"true"),
+            ]
+            if trace_id is not None:
+                headers.append((b"x-phase6-trace-id", trace_id.encode()))
+            scope = {
+                "type": "http",
+                "method": "POST",
+                "path": CHAT,
+                "root_path": "",
+                "scheme": "http",
+                "http_version": "1.1",
+                "query_string": b"",
+                "headers": headers,
+                "server": ("benchmark", 80),
+                "client": ("benchmark", index),
+            }
+            started = time.monotonic()
+            try:
+                await asyncio.wait_for(traced_app(scope, receive, send), timeout=10)
+            except (asyncio.CancelledError, TimeoutError):
+                status = 499
+            elapsed_ms = (time.monotonic() - started) * 1000
+            if traces is not None and trace_id is not None:
+                traces.mark("client_response_ns", trace_id)
+            samples[index - start] = [
+                round(elapsed_ms, 4),
+                status,
+                False,
+                "cancelled",
+                None,
+                None,
+                None,
+                trace_id,
+            ]
+
+    try:
+        await asyncio.gather(*(worker() for _ in range(min(concurrency, count))))
+    finally:
+        settings["hang_release"].set()
     return samples
 
 
@@ -700,6 +824,8 @@ async def trial(
     tenant_tokens=(),
     traces=None,
     trace_prefix="",
+    admin_token="",
+    upstream_settings=None,
 ):
     peak_queue = peak_workers = 0
     lag = []
@@ -720,17 +846,31 @@ async def trial(
 
     monitor = asyncio.create_task(heartbeat())
     try:
-        samples = await batch(
-            client,
-            base,
-            workload,
-            start,
-            count,
-            concurrency,
-            tenant_tokens,
-            traces,
-            trace_prefix,
-        )
+        if workload == "accounting_cancel":
+            if upstream_settings is None:
+                raise ValueError("accounting_cancel requires local upstream settings")
+            samples = await cancellation_batch(
+                app,
+                upstream_settings,
+                count,
+                concurrency,
+                start,
+                admin_token,
+                traces,
+                trace_prefix,
+            )
+        else:
+            samples = await batch(
+                client,
+                base,
+                workload,
+                start,
+                count,
+                concurrency,
+                tenant_tokens,
+                traces,
+                trace_prefix,
+            )
     finally:
         monitor.cancel()
         await asyncio.gather(monitor, return_exceptions=True)
@@ -802,16 +942,26 @@ async def run(args):
     async with serve(mock) as upstream:
         with tempfile.TemporaryDirectory(prefix="sentinelgate-lab-") as scratch:
             config_path = Path(scratch) / "config.yaml"
-            settings_config = config(upstream, args.worker_threads, args.worker_capacity)
+            budget_limit = 0.0039 if "accounting_budget_contention" in args.workloads else 100
+            settings_config = config(
+                upstream, args.worker_threads, args.worker_capacity, budget_limit
+            )
             config_path.write_text(yaml.safe_dump(settings_config))
             app_init_started = time.perf_counter_ns()
             app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
             app_initialization_ms = (time.perf_counter_ns() - app_init_started) / 1_000_000
             embedder = app.state.cache.embedding_model
-            traces = TraceCollector() if args.correlated_tracing else None
-            if traces is not None:
+            traces = (
+                TraceCollector() if args.correlated_tracing or args.accounting_tracing else None
+            )
+            if args.correlated_tracing:
                 instrument_middleware_stack(app, traces)
-            cache_profile = CacheCallProfile(app, app.state.cache, app.state.pipeline, traces)
+            cache_profile = CacheCallProfile(
+                app,
+                app.state.cache,
+                app.state.pipeline,
+                traces if args.correlated_tracing else None,
+            )
             if embedder is None:
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
@@ -822,6 +972,10 @@ async def run(args):
                 )["key"]
                 for index in range(2)
             ]
+            accounting_profile = None
+            if args.accounting_tracing:
+                accounting_profile = AccountingTraceProfile(app.state.router.ledger, traces)
+                accounting_profile.install()
             with patch.object(ProviderDiscovery, "discover", no_discovery):
                 async with (
                     serve(app, traces) as gateway,
@@ -872,6 +1026,10 @@ async def run(args):
                                 f"{repeat + 1}/{args.trials} {workload} c={concurrency}", flush=True
                             )
                             settings["failed_primary"] = workload == "failover"
+                            settings["failed_both"] = False
+                            settings["hang"] = False
+                            settings["hang_started"] = asyncio.Event()
+                            settings["hang_release"] = asyncio.Event()
                             settings["delay"] = {"admission": 0, "overload": 0.030}.get(
                                 workload, 0.004
                             )
@@ -912,7 +1070,12 @@ async def run(args):
                                     tenant_tokens,
                                 )
                                 warmup_count += n
+                                warmup_sequence += n
                             settings["failed_primary"] = workload == "failover"
+                            settings["failed_both"] = workload == "accounting_failure"
+                            settings["hang"] = workload == "accounting_cancel"
+                            settings["hang_started"] = asyncio.Event()
+                            settings["hang_release"] = asyncio.Event()
                             if args.cold_semantic_burst and workload in SEMANTIC_WORKLOADS:
                                 memo = getattr(app.state.cache, "_embedding_vectors", None)
                                 memo_lock = getattr(app.state.cache, "_embedding_cache_lock", None)
@@ -922,6 +1085,12 @@ async def run(args):
                             count = (
                                 args.sustained_samples if workload == "sustained" else args.samples
                             )
+                            if workload == "accounting_budget_contention":
+                                # Each cell gets a fresh disposable ledger so prior trials do not
+                                # consume the deliberately small synthetic budget.
+                                with sqlite3.connect(app.state.db_path) as connection:
+                                    connection.execute("DELETE FROM provider_attempts")
+                                    connection.execute("DELETE FROM daily_spend")
                             cache_profile.reset()
                             result = await trial(
                                 client,
@@ -935,6 +1104,8 @@ async def run(args):
                                 tenant_tokens,
                                 traces,
                                 f"s{args.seed}-{workload}-c{concurrency}-t{repeat + 1}",
+                                admin,
+                                settings,
                             )
                             result["cache_call_profile"] = cache_profile.summary()
                             sequence += count
@@ -952,6 +1123,8 @@ async def run(args):
                                 result["recovery"] = recovery
                             all_trials.append(result)
     cache_profile.restore()
+    if accounting_profile is not None:
+        accounting_profile.restore()
     settings_config["providers"]["openai"]["base_url"] = "http://loopback/primary/v1"
     settings_config["providers"]["groq"]["base_url"] = "http://loopback/secondary/v1"
     for provider in settings_config["providers"].values():
@@ -972,6 +1145,7 @@ async def run(args):
         "warmup_seconds": args.warmup_seconds,
         "cold_semantic_burst": args.cold_semantic_burst,
         "correlated_tracing": args.correlated_tracing,
+        "accounting_tracing": args.accounting_tracing,
         "worker_threads": args.worker_threads,
         "worker_capacity": args.worker_capacity,
         "client_transport": args.client_transport,
@@ -1048,6 +1222,7 @@ def main():
     parser.add_argument("--worker-threads", type=int, default=4)
     parser.add_argument("--worker-capacity", type=int, default=128)
     parser.add_argument("--correlated-tracing", action="store_true")
+    parser.add_argument("--accounting-tracing", action="store_true")
     parser.add_argument("--client-transport", choices=("loopback", "asgi"), default="loopback")
     args = parser.parse_args()
     if args.compare:
