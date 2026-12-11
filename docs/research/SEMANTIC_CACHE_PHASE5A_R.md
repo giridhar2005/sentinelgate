@@ -101,15 +101,15 @@ for measurements and limitations. No index, ANN, encoder, external database,
 or native acceleration was introduced.
 
 On the recorded Apple M2 / macOS arm64 / Python 3.12.16 run (8 logical CPUs),
-cold ONNX initialization was 525.4 ms; first and warm embedding calls were
-15.0 ms and 7.1 ms. At the production cap (1,024 rows), exact-hit p95 was
-0.006 ms, semantic SQL p95 0.667 ms, 64-vector scoring p95 0.623 ms, embedding
-p95 6.126 ms, and complete semantic lookup p95 7.614 ms. At 100,000 diagnostic
+cold ONNX initialization was 421.5 ms; first and warm embedding calls were
+12.4 ms and 6.1 ms. At the production cap (1,024 rows), exact-hit p95 was
+0.006 ms, semantic SQL p95 0.682 ms, 64-vector scoring p95 0.617 ms, embedding
+p95 6.365 ms, and complete semantic lookup p95 7.802 ms. At 100,000 diagnostic
 rows, the database occupied 211.0 MiB of pages and process high-water RSS was
-481.0 MiB; SQL p95 rose to 86.069 ms and full semantic lookup p95 to 89.465 ms.
-At 1,024 rows, concurrent full-lookup request p95 was 466.9 ms / 206.7 ms /
-171.2 ms for 1 / 4 / 16 workers over batches of 64; at 100,000 rows it was
-5,591.0 ms / 5,803.1 ms / 5,448.6 ms. These timings include per-request
+499.1 MiB; SQL p95 rose to 89.670 ms and full semantic lookup p95 to 139.955 ms.
+At 1,024 rows, concurrent full-lookup request p95 was 490.2 ms / 186.4 ms /
+161.5 ms for 1 / 4 / 16 workers over batches of 64; at 100,000 rows it was
+5,555.3 ms / 5,275.5 ms / 5,152.8 ms. These timings include per-request
 queueing and embedding, and
 show that executor parallelism did not offset the serialized SQLite path and
 shared CPU-bound embedder at saturation. The batch harness and worker queue
