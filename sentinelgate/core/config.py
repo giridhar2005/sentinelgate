@@ -16,7 +16,7 @@ class ServerConfig(BaseModel):
         default_factory=lambda: os.getenv("SENTINELGATE_ADMIN_TOKEN", ""), repr=False
     )
     cors_origins: List[str] = Field(default_factory=list)
-    max_body_size_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    max_body_size_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=64 * 1024 * 1024)
     log_format: str = "text"
 
 
@@ -61,7 +61,7 @@ class BudgetConfig(BaseModel):
 
 class EvalsConfig(BaseModel):
     enabled: bool = True
-    sample_rate: float = 0.10
+    sample_rate: float = Field(default=0.10, ge=0, le=1, allow_inf_nan=False)
     cheaper_fallback_model: str = "groq/llama-3.1-8b-instant"
     judge_model: str = "gemini/gemini-1.5-flash"
 

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from sentinelgate.core.config import MCPDestination
+from sentinelgate.core.config import EvalsConfig, MCPDestination, ServerConfig
 from sentinelgate.core.security import RequestBodyLimitMiddleware
 from sentinelgate.routers import mcp
 
@@ -66,6 +68,61 @@ async def test_request_body_buffer_is_replayed_byte_exactly_and_then_receives_di
         {"type": "http.request", "body": payload, "more_body": False},
         {"type": "http.disconnect"},
     ]
+
+
+@pytest.mark.asyncio
+async def test_aggregate_body_buffer_budget_rejects_and_releases_capacity(monkeypatch):
+    monkeypatch.setattr(RequestBodyLimitMiddleware, "MAX_AGGREGATE_BODY_BYTES", 7)
+    entered_downstream = asyncio.Event()
+    release_downstream = asyncio.Event()
+    reached_downstream = []
+
+    async def downstream(scope, receive, send):
+        reached_downstream.append(True)
+        await receive()
+        entered_downstream.set()
+        await release_downstream.wait()
+
+    async def invoke(middleware, body):
+        sent = []
+
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        async def send(message):
+            sent.append(message)
+
+        await middleware({"type": "http", "headers": []}, receive, send)
+        return sent
+
+    middleware = RequestBodyLimitMiddleware(downstream, max_body_size=7)
+    first = asyncio.create_task(invoke(middleware, b"1234567"))
+    await entered_downstream.wait()
+    overloaded = await invoke(middleware, b"x")
+    assert overloaded[0]["status"] == 503
+    assert len(reached_downstream) == 1
+
+    release_downstream.set()
+    await first
+    assert middleware._buffered_bytes == 0
+
+    next_call = asyncio.create_task(invoke(middleware, b"y"))
+    await entered_downstream.wait()
+    release_downstream.set()
+    await next_call
+    assert middleware._buffered_bytes == 0
+
+
+def test_configured_body_limit_cannot_exceed_aggregate_buffer_bound():
+    assert ServerConfig().max_body_size_bytes == 10 * 1024 * 1024
+    with pytest.raises(ValueError):
+        ServerConfig(max_body_size_bytes=64 * 1024 * 1024 + 1)
+
+
+@pytest.mark.parametrize("value", [-0.01, 1.01, float("nan"), float("inf")])
+def test_legacy_evaluation_sample_rate_still_has_a_finite_probability_contract(value):
+    with pytest.raises(ValueError):
+        EvalsConfig(sample_rate=value)
 
 
 def test_mcp_forwarding_requires_operator_destination_and_uses_pinned_connection(

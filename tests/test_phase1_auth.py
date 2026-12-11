@@ -13,7 +13,13 @@ from starlette.testclient import TestClient
 from uvicorn.logging import AccessFormatter
 
 from sentinelgate.core.config import AppConfig
-from sentinelgate.core.security import ROUTE_ROLES, LogSanitizationFilter, reset_ip_failures
+from sentinelgate.core.security import (
+    ROUTE_ROLES,
+    LogSanitizationFilter,
+    is_ip_locked_out,
+    record_auth_failure,
+    reset_ip_failures,
+)
 from sentinelgate.main import check_demo_mode_constraints, create_app
 
 
@@ -250,6 +256,25 @@ def test_per_ip_rate_limiting_on_auth_failures(clean_client):
     assert resp.status_code == 429
     assert "Too many failed authentication attempts" in resp.text
     reset_ip_failures("testclient")
+
+
+def test_auth_failure_tracking_is_bounded_and_preserves_lockout(monkeypatch):
+    import sentinelgate.core.security as security
+
+    with security._ip_failures_lock:
+        security._ip_failures.clear()
+    monkeypatch.setattr(security, "_MAX_TRACKED_AUTH_IPS", 8)
+    for idx in range(100):
+        record_auth_failure(f"198.51.100.{idx}")
+    assert len(security._ip_failures) == 8
+
+    for _ in range(security._MAX_AUTH_FAILURES_PER_WINDOW):
+        record_auth_failure("198.51.100.250")
+    assert is_ip_locked_out("198.51.100.250")
+    reset_ip_failures("198.51.100.250")
+    assert not is_ip_locked_out("198.51.100.250")
+    with security._ip_failures_lock:
+        security._ip_failures.clear()
 
 
 def test_keys_and_tokens_not_in_logs():

@@ -8,7 +8,9 @@ import logging
 import os
 import re
 import secrets
+import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional
 
@@ -26,9 +28,11 @@ logger = logging.getLogger("sentinelgate.security")
 PEPPER = os.getenv("SENTINELGATE_PEPPER", "sg_default_pepper_change_in_production_99a8b7")
 
 # In-memory per-IP auth failure rate limiting
-_ip_failures: Dict[str, List[float]] = {}
+_ip_failures: OrderedDict[str, List[float]] = OrderedDict()
+_ip_failures_lock = threading.Lock()
 _LOCKOUT_WINDOW_SECONDS = 60.0
 _MAX_AUTH_FAILURES_PER_WINDOW = 10
+_MAX_TRACKED_AUTH_IPS = 4096
 
 
 def get_pepper() -> str:
@@ -42,23 +46,39 @@ def hash_virtual_key(raw_key: str) -> str:
 
 
 def record_auth_failure(ip: str) -> None:
-    now = time.time()
-    attempts = _ip_failures.setdefault(ip, [])
-    attempts.append(now)
-    _ip_failures[ip] = [t for t in attempts if now - t < _LOCKOUT_WINDOW_SECONDS]
+    now = time.monotonic()
+    with _ip_failures_lock:
+        attempts = [
+            timestamp
+            for timestamp in _ip_failures.get(ip, ())
+            if now - timestamp < _LOCKOUT_WINDOW_SECONDS
+        ]
+        attempts.append(now)
+        # Ten recent failures are sufficient to preserve the lockout decision.
+        _ip_failures[ip] = attempts[-_MAX_AUTH_FAILURES_PER_WINDOW:]
+        _ip_failures.move_to_end(ip)
+        while len(_ip_failures) > _MAX_TRACKED_AUTH_IPS:
+            _ip_failures.popitem(last=False)
 
 
 def is_ip_locked_out(ip: str) -> bool:
-    now = time.time()
-    attempts = _ip_failures.get(ip, [])
-    active = [t for t in attempts if now - t < _LOCKOUT_WINDOW_SECONDS]
-    if not active:
-        _ip_failures.pop(ip, None)
-    return len(active) >= _MAX_AUTH_FAILURES_PER_WINDOW
+    now = time.monotonic()
+    with _ip_failures_lock:
+        attempts = _ip_failures.get(ip)
+        if attempts is None:
+            return False
+        active = [t for t in attempts if now - t < _LOCKOUT_WINDOW_SECONDS]
+        if not active:
+            _ip_failures.pop(ip, None)
+            return False
+        _ip_failures[ip] = active
+        _ip_failures.move_to_end(ip)
+        return len(active) >= _MAX_AUTH_FAILURES_PER_WINDOW
 
 
 def reset_ip_failures(ip: str) -> None:
-    _ip_failures.pop(ip, None)
+    with _ip_failures_lock:
+        _ip_failures.pop(ip, None)
 
 
 Role = Literal["public", "tenant", "admin"]
@@ -302,9 +322,15 @@ async def verify_auth(request: Request) -> AuthContext:
 class RequestBodyLimitMiddleware:
     """Enforce the limit before parsing or dispatching an HTTP request."""
 
+    MAX_AGGREGATE_BODY_BYTES = 64 * 1024 * 1024
+
     def __init__(self, app: ASGIApp, max_body_size: int = 10 * 1024 * 1024):
+        if not 0 < max_body_size <= self.MAX_AGGREGATE_BODY_BYTES:
+            raise ValueError("Request body limit must fit the aggregate buffering budget.")
         self.app = app
         self.max_body_size = max_body_size
+        self._buffered_bytes = 0
+        self._buffer_lock = asyncio.Lock()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -323,6 +349,19 @@ class RequestBodyLimitMiddleware:
             )
             await response(scope, receive, send)
 
+        async def reject_buffer_capacity() -> None:
+            response = JSONResponse(
+                status_code=503,
+                content={
+                    "error": {
+                        "message": "Request buffering capacity is temporarily occupied.",
+                        "type": "overloaded",
+                    }
+                },
+                headers={"Cache-Control": "no-store", "Retry-After": "1"},
+            )
+            await response(scope, receive, send)
+
         lengths = [v for k, v in scope["headers"] if k == b"content-length"]
         if lengths and (len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 20):
             await JSONResponse({"error": "Invalid Content-Length."}, status_code=400)(
@@ -334,34 +373,50 @@ class RequestBodyLimitMiddleware:
             return
 
         body = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(body) + len(chunk) > self.max_body_size:
-                await reject()
-                return
-            body.extend(chunk)
-            if not message.get("more_body", False):
-                break
+        reserved = 0
+        try:
+            while True:
+                message = await receive()
+                if message["type"] == "http.disconnect":
+                    return
+                chunk = message.get("body", b"")
+                if len(body) + len(chunk) > self.max_body_size:
+                    await reject()
+                    return
+                if chunk:
+                    async with self._buffer_lock:
+                        available = self.MAX_AGGREGATE_BODY_BYTES - self._buffered_bytes
+                        admitted = len(chunk) <= available
+                        if admitted:
+                            self._buffered_bytes += len(chunk)
+                            reserved += len(chunk)
+                    if not admitted:
+                        await reject_buffer_capacity()
+                        return
+                    body.extend(chunk)
+                if not message.get("more_body", False):
+                    break
 
-        # The downstream request body is already materialized in an immutable
-        # bytes object. Release the bounded accumulation buffer before handing
-        # control to the application so concurrent large requests do not retain
-        # both copies for the full downstream processing lifetime.
-        replay_body = bytes(body)
-        body.clear()
-        delivered = False
+            # The immutable replay copy is retained only while downstream handles
+            # the request. The aggregate byte reservation remains held for that
+            # lifetime, bounding concurrent buffering across all routes.
+            replay_body = bytes(body)
+            body.clear()
+            delivered = False
 
-        async def replay() -> Message:
-            nonlocal delivered
-            if not delivered:
-                delivered = True
-                return {"type": "http.request", "body": replay_body, "more_body": False}
-            return await receive()
+            async def replay() -> Message:
+                nonlocal delivered
+                if not delivered:
+                    delivered = True
+                    return {"type": "http.request", "body": replay_body, "more_body": False}
+                return await receive()
 
-        await self.app(scope, replay, send)
+            await self.app(scope, replay, send)
+        finally:
+            body.clear()
+            if reserved:
+                async with self._buffer_lock:
+                    self._buffered_bytes -= reserved
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
