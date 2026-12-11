@@ -36,6 +36,38 @@ async def test_request_body_limits_count_actual_received_bytes(declared):
     assert sent[0]["status"] == 413
 
 
+@pytest.mark.asyncio
+async def test_request_body_buffer_is_replayed_byte_exactly_and_then_receives_disconnect():
+    payload = b"first chunk\x00second chunk"
+    incoming = iter(
+        [
+            {"type": "http.request", "body": b"first chunk\x00", "more_body": True},
+            {"type": "http.request", "body": b"second chunk", "more_body": False},
+            {"type": "http.disconnect"},
+        ]
+    )
+    received = []
+
+    async def receive():
+        return next(incoming)
+
+    async def downstream(scope, replay, send):
+        received.append(await replay())
+        received.append(await replay())
+
+    async def send(message):
+        pytest.fail(f"Unexpected response: {message}")
+
+    await RequestBodyLimitMiddleware(downstream, max_body_size=64)(
+        {"type": "http", "headers": []}, receive, send
+    )
+
+    assert received == [
+        {"type": "http.request", "body": payload, "more_body": False},
+        {"type": "http.disconnect"},
+    ]
+
+
 def test_mcp_forwarding_requires_operator_destination_and_uses_pinned_connection(
     test_app, monkeypatch
 ):

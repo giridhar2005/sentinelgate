@@ -346,13 +346,19 @@ class RequestBodyLimitMiddleware:
             if not message.get("more_body", False):
                 break
 
+        # The downstream request body is already materialized in an immutable
+        # bytes object. Release the bounded accumulation buffer before handing
+        # control to the application so concurrent large requests do not retain
+        # both copies for the full downstream processing lifetime.
+        replay_body = bytes(body)
+        body.clear()
         delivered = False
 
         async def replay() -> Message:
             nonlocal delivered
             if not delivered:
                 delivered = True
-                return {"type": "http.request", "body": bytes(body), "more_body": False}
+                return {"type": "http.request", "body": replay_body, "more_body": False}
             return await receive()
 
         await self.app(scope, replay, send)
