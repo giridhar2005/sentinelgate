@@ -1,0 +1,343 @@
+{
+  "configuration": {
+    "database_access": false,
+    "inflight_capacity": 64,
+    "network": false,
+    "provider_calls": 0,
+    "request_text_recorded": false,
+    "singleflight_off_arm": "sets pending-map capacity to zero; retains identical embedding LRU behavior",
+    "trials_per_mode": 3,
+    "workers": [
+      1,
+      4,
+      16
+    ]
+  },
+  "environment": {
+    "hardware_model": "Mac14,2",
+    "logical_cpu_count": 8,
+    "machine": "arm64",
+    "model_contract": "1:BAAI/bge-small-en-v1.5:aa8f8b060edb00e03bfdd08813a2949946c8ba55:384:<f4:l2",
+    "model_initialization_ms": 405.943625,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.16"
+  },
+  "evidence_type": "local_synthetic_cold_embedding_singleflight_profile",
+  "git_revision": "1444be8b37f26df178da3d2a8f964ad625361fe4",
+  "limitations": [
+    "Cold here means cold per-request embedding memo; ONNX model initialization and one unrelated warmup are excluded.",
+    "One synthetic fully scoped request identity does not estimate real traffic duplicate rates.",
+    "This profiles embedding computation only; it does not coalesce SQLite lookups or upstream model requests.",
+    "Process RSS is cumulative high-water memory and cannot isolate pending-future allocations."
+  ],
+  "schema": 1,
+  "trials": [
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.237874971702695,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 107.19996842409796,
+      "process_peak_rss_bytes": 304644096,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 6.085292,
+        "p95": 6.085292,
+        "p99": 6.085292
+      },
+      "trial": 1,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.115083990152925,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 101.79745707539108,
+      "process_peak_rss_bytes": 304709632,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 5.999458,
+        "p95": 5.999458,
+        "p99": 5.999458
+      },
+      "trial": 1,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 7.395958004053682,
+      "embedding_calls_this_batch": 4,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 375.06973383023336,
+      "process_peak_rss_bytes": 305037312,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 6.996125,
+        "p95": 7.011,
+        "p99": 7.011
+      },
+      "trial": 1,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.219707953277975,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 103.84731965744312,
+      "process_peak_rss_bytes": 305037312,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 5.933791,
+        "p95": 5.938375,
+        "p99": 5.938375
+      },
+      "trial": 1,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 24.299000040628016,
+      "embedding_calls_this_batch": 16,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 701.5720799825722,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 21.689125,
+        "p95": 23.134917,
+        "p99": 23.134917
+      },
+      "trial": 1,
+      "workers": 16
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 7.220958010293543,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 113.03209336441225,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.279292,
+        "p95": 6.375625,
+        "p99": 6.375625
+      },
+      "trial": 1,
+      "workers": 16
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.1097919824533165,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 101.54191857623347,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.014375,
+        "p95": 6.014375,
+        "p99": 6.014375
+      },
+      "trial": 2,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.047958042472601,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 101.654144371123,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 5.961291,
+        "p95": 5.961291,
+        "p99": 5.961291
+      },
+      "trial": 2,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.275125022511929,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 104.31664670450789,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 5.958458,
+        "p95": 5.958708,
+        "p99": 5.958708
+      },
+      "trial": 2,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 7.194082951173186,
+      "embedding_calls_this_batch": 4,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 379.0615174315292,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 6.856458,
+        "p95": 6.902584,
+        "p99": 6.902584
+      },
+      "trial": 2,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.973167008254677,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 113.62125689261343,
+      "process_peak_rss_bytes": 309149696,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.125541,
+        "p95": 6.156,
+        "p99": 6.156
+      },
+      "trial": 2,
+      "workers": 16
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 26.292166963685304,
+      "embedding_calls_this_batch": 16,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 629.5905553491804,
+      "process_peak_rss_bytes": 309182464,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 21.414958,
+        "p95": 25.165041,
+        "p99": 25.165041
+      },
+      "trial": 2,
+      "workers": 16
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.217000016476959,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 101.5280679310157,
+      "process_peak_rss_bytes": 309182464,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 6.129667,
+        "p95": 6.129667,
+        "p99": 6.129667
+      },
+      "trial": 3,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.129665998741984,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 101.52266047248169,
+      "process_peak_rss_bytes": 309182464,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.040875,
+        "p95": 6.040875,
+        "p99": 6.040875
+      },
+      "trial": 3,
+      "workers": 1
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 7.147916010580957,
+      "embedding_calls_this_batch": 4,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 380.3066510540961,
+      "process_peak_rss_bytes": 309182464,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 6.863917,
+        "p95": 6.873834,
+        "p99": 6.873834
+      },
+      "trial": 3,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 6.597707979381084,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 103.21766318367447,
+      "process_peak_rss_bytes": 309182464,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.288334,
+        "p95": 6.296375,
+        "p99": 6.296375
+      },
+      "trial": 3,
+      "workers": 4
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 25.38449998246506,
+      "embedding_calls_this_batch": 16,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 677.8112632466812,
+      "process_peak_rss_bytes": 309280768,
+      "retained_vectors": 1,
+      "singleflight_enabled": false,
+      "task_latency_ms": {
+        "p50": 20.775583,
+        "p95": 24.298666,
+        "p99": 24.298666
+      },
+      "trial": 3,
+      "workers": 16
+    },
+    {
+      "all_vectors_bitwise_equal": true,
+      "batch_elapsed_ms": 7.152167032472789,
+      "embedding_calls_this_batch": 1,
+      "pending_after_batch": 0,
+      "process_cpu_percent": 112.8329352958344,
+      "process_peak_rss_bytes": 309280768,
+      "retained_vectors": 1,
+      "singleflight_enabled": true,
+      "task_latency_ms": {
+        "p50": 6.223666,
+        "p95": 6.310375,
+        "p99": 6.310375
+      },
+      "trial": 3,
+      "workers": 16
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "configuration": {
+    "embedding_dimensions": 384,
+    "embedding_dtype": "float32",
+    "embedding_memo_limit": 64,
+    "embedding_memo_raw_byte_limit": 98304,
+    "entries_requested": 1024,
+    "entries_stored": 1024,
+    "entry_limit": 1024,
+    "network": false,
+    "provider_calls": 0,
+    "request_text_or_response_text_recorded": false,
+    "response_byte_limit": 65536,
+    "response_sizes_cycle_bytes": [
+      256,
+      4096,
+      32768,
+      60000
+    ]
+  },
+  "environment": {
+    "hardware_model": "Mac14,2",
+    "logical_cpu_count": 8,
+    "peak_rss_after_bytes": 335839232,
+    "peak_rss_before_bytes": 315785216,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.16"
+  },
+  "evidence_type": "synthetic_in_memory_cache_retained_memory_profile",
+  "git_revision": "1a2d5e67163711e64c156e2eeefe92b9ea35f84f",
+  "limitations": [
+    "Synthetic varied response text and deterministic fixture embeddings; not production traffic.",
+    "SQLite page bytes measure retained database pages; tracemalloc excludes SQLite C allocations.",
+    "Process RSS is cumulative high-water and includes the loaded ONNX model.",
+    "The fixture holds no prompts or response text in the output artifact."
+  ],
+  "retained": {
+    "memo_entries": 64,
+    "memo_vector_bytes": 98304,
+    "python_traced_current_after_bytes": 235481,
+    "python_traced_current_before_bytes": 0,
+    "python_traced_peak_bytes": 380229,
+    "rows": 1024,
+    "sqlite_embedding_bytes": 1572864,
+    "sqlite_freelist_pages": 0,
+    "sqlite_page_bytes": 27443200,
+    "sqlite_page_count": 6700,
+    "sqlite_page_size_bytes": 4096,
+    "sqlite_response_text_json_bytes": 25009152
+  },
+  "schema": 1,
+  "store_latency_ms": {
+    "count": 1024,
+    "mean_ms": 3.0150605166015625,
+    "p50_ms": 0.82525,
+    "p95_ms": 7.25675,
+    "p99_ms": 7.422292
+  }
+}

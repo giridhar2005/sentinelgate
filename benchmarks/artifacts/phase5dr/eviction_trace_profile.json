@@ -1,0 +1,215 @@
+{
+  "complexity": {
+    "fifo": "expected O(1) lookup/insert/evict; hit does not mutate order",
+    "lru": "expected O(1) lookup/touch/insert/evict; hit mutates recency order",
+    "space_both": "O(capacity) keys plus policy metadata"
+  },
+  "configuration": {
+    "capacity": 1024,
+    "production_traces_used": false,
+    "seed": 20261214,
+    "target_requests_per_trace": 20000,
+    "trace_keys_contain_prompt_text": false
+  },
+  "environment": {
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.16"
+  },
+  "evidence_type": "synthetic_cache_eviction_trace_replay",
+  "git_revision": "1a2d5e67163711e64c156e2eeefe92b9ea35f84f",
+  "limitations": [
+    "Keys and access sequences are synthetic and do not represent customer traffic.",
+    "The replay measures admission/hit behavior only; it omits SQLite, response bytes, TTL, synchronization, and correctness labels.",
+    "Policy-only elapsed time is not a gateway latency comparison.",
+    "No independent outcomes or protected evaluation data are used."
+  ],
+  "schema": 1,
+  "traces": {
+    "bursty_disjoint_batches": {
+      "fifo": {
+        "elapsed_ms": 2.60275,
+        "evictions": 8976,
+        "hit_ratio": 0.5,
+        "hits": 10000,
+        "misses": 10000,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.5,
+            "hits": 10000,
+            "requests": 20000
+          }
+        },
+        "policy": "fifo",
+        "requests": 20000
+      },
+      "lru": {
+        "elapsed_ms": 2.700125,
+        "evictions": 8976,
+        "hit_ratio": 0.5,
+        "hits": 10000,
+        "misses": 10000,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.5,
+            "hits": 10000,
+            "requests": 20000
+          }
+        },
+        "policy": "lru",
+        "requests": 20000
+      },
+      "trace_requests": 20000
+    },
+    "hot_then_one_time_scan_then_hot": {
+      "fifo": {
+        "elapsed_ms": 2.098292,
+        "evictions": 2576,
+        "hit_ratio": 0.82,
+        "hits": 16400,
+        "misses": 3600,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.82,
+            "hits": 16400,
+            "requests": 20000
+          }
+        },
+        "policy": "fifo",
+        "requests": 20000
+      },
+      "lru": {
+        "elapsed_ms": 2.465541,
+        "evictions": 2576,
+        "hit_ratio": 0.82,
+        "hits": 16400,
+        "misses": 3600,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.82,
+            "hits": 16400,
+            "requests": 20000
+          }
+        },
+        "policy": "lru",
+        "requests": 20000
+      },
+      "trace_requests": 20000
+    },
+    "mixed_tenant_heavy_writer": {
+      "fifo": {
+        "elapsed_ms": 3.160291,
+        "evictions": 13282,
+        "hit_ratio": 0.2847,
+        "hits": 5694,
+        "misses": 14306,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.24137739824775425,
+            "hits": 4353,
+            "requests": 18034
+          },
+          "tenant-b": {
+            "hit_ratio": 0.6820956256358087,
+            "hits": 1341,
+            "requests": 1966
+          }
+        },
+        "policy": "fifo",
+        "requests": 20000
+      },
+      "lru": {
+        "elapsed_ms": 3.257125,
+        "evictions": 13068,
+        "hit_ratio": 0.2954,
+        "hits": 5908,
+        "misses": 14092,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.23605411999556394,
+            "hits": 4257,
+            "requests": 18034
+          },
+          "tenant-b": {
+            "hit_ratio": 0.8397761953204476,
+            "hits": 1651,
+            "requests": 1966
+          }
+        },
+        "policy": "lru",
+        "requests": 20000
+      },
+      "trace_requests": 20000
+    },
+    "skewed_hot_plus_tail": {
+      "fifo": {
+        "elapsed_ms": 1.882458,
+        "evictions": 1312,
+        "hit_ratio": 0.8832,
+        "hits": 17664,
+        "misses": 2336,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.8832,
+            "hits": 17664,
+            "requests": 20000
+          }
+        },
+        "policy": "fifo",
+        "requests": 20000
+      },
+      "lru": {
+        "elapsed_ms": 2.1745,
+        "evictions": 927,
+        "hit_ratio": 0.90245,
+        "hits": 18049,
+        "misses": 1951,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.90245,
+            "hits": 18049,
+            "requests": 20000
+          }
+        },
+        "policy": "lru",
+        "requests": 20000
+      },
+      "trace_requests": 20000
+    },
+    "working_set_shift": {
+      "fifo": {
+        "elapsed_ms": 1.955291,
+        "evictions": 1675,
+        "hit_ratio": 0.86505,
+        "hits": 17301,
+        "misses": 2699,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.86505,
+            "hits": 17301,
+            "requests": 20000
+          }
+        },
+        "policy": "fifo",
+        "requests": 20000
+      },
+      "lru": {
+        "elapsed_ms": 2.308166,
+        "evictions": 1667,
+        "hit_ratio": 0.86545,
+        "hits": 17309,
+        "misses": 2691,
+        "per_tenant": {
+          "tenant-a": {
+            "hit_ratio": 0.86545,
+            "hits": 17309,
+            "requests": 20000
+          }
+        },
+        "policy": "lru",
+        "requests": 20000
+      },
+      "trace_requests": 20000
+    }
+  }
+}

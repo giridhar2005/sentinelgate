@@ -1,0 +1,1110 @@
+{
+  "comparisons": [
+    {
+      "concurrency": 1,
+      "runs": [
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 6.103646,
+            "p95": 6.20926875,
+            "p99": 6.336168039999997
+          },
+          "client_latency_ms": {
+            "p50": 9.56865,
+            "p95": 9.78586,
+            "p99": 9.912855999999998
+          },
+          "embedding_or_wait_ms": {
+            "p50": 6.0253335,
+            "p95": 6.1354375,
+            "p99": 6.215495109999998
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 7.24,
+            "p95": 7.390499999999999,
+            "p99": 7.507699999999997
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 104.76152714845819,
+          "process_peak_rss_bytes": 328990720,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 104.42696924573717,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 6.1688545,
+            "p95": 6.281539899999999,
+            "p99": 6.342026249999999
+          },
+          "client_latency_ms": {
+            "p50": 10.03425,
+            "p95": 10.853785,
+            "p99": 12.532127999999993
+          },
+          "embedding_or_wait_ms": {
+            "p50": 6.0760205,
+            "p95": 6.184185749999999,
+            "p99": 6.2433768899999995
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 7.34,
+            "p95": 7.687999999999999,
+            "p99": 9.231299999999996
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 101.32841281439471,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 98.09590742497333,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 6.2240625000000005,
+            "p95": 6.5004059,
+            "p99": 6.731708609999999
+          },
+          "client_latency_ms": {
+            "p50": 10.1101,
+            "p95": 10.55457,
+            "p99": 11.011744999999998
+          },
+          "embedding_or_wait_ms": {
+            "p50": 6.100812,
+            "p95": 6.355075299999999,
+            "p99": 6.58583989
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 7.43,
+            "p95": 7.7235,
+            "p99": 8.166099999999998
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 103.44198467782384,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 98.51805241797359,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.058313,
+            "p95": 0.08053364999999998,
+            "p99": 1.5047844299999582
+          },
+          "client_latency_ms": {
+            "p50": 3.01755,
+            "p95": 3.30272,
+            "p99": 4.814959999999958
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001375,
+            "p95": 0.00162705,
+            "p99": 1.4039743899999582
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 0.98,
+            "p95": 1.0419999999999998,
+            "p99": 2.5411999999999577
+          },
+          "memo_hits": 79,
+          "process_cpu_pct": 111.57024407675615,
+          "process_peak_rss_bytes": 328040448,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 318.3946009067996,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.0713745,
+            "p95": 0.084741,
+            "p99": 1.3964954999999621
+          },
+          "client_latency_ms": {
+            "p50": 3.3953499999999996,
+            "p95": 4.463254999999991,
+            "p99": 12.817837999999945
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001375,
+            "p95": 0.0016270999999999998,
+            "p99": 1.281799999999962
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.03,
+            "p95": 1.17,
+            "p99": 2.520499999999962
+          },
+          "memo_hits": 79,
+          "process_cpu_pct": 102.13795974181699,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 260.2788095378441,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.0926875,
+            "p95": 0.1107021,
+            "p99": 1.4121918899999617
+          },
+          "client_latency_ms": {
+            "p50": 3.4989,
+            "p95": 5.314694999999998,
+            "p99": 7.385346999999979
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.001542,
+            "p99": 1.2894254299999615
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.0550000000000002,
+            "p95": 1.4124999999999999,
+            "p99": 2.7621999999999636
+          },
+          "memo_hits": 79,
+          "process_cpu_pct": 102.19146201780238,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 268.1319703057142,
+          "upstream_attempts": {}
+        }
+      ]
+    },
+    {
+      "concurrency": 4,
+      "runs": [
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.4546875,
+            "p95": 9.361305600000001,
+            "p99": 10.370137999999999
+          },
+          "client_latency_ms": {
+            "p50": 14.397300000000001,
+            "p95": 19.599004999999988,
+            "p99": 26.40722499999999
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.241208,
+            "p95": 8.691247599999999,
+            "p99": 9.769835139999998
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.52,
+            "p95": 13.360999999999988,
+            "p99": 19.342599999999972
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 303.44966229121,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 264.30393661855646,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.406979,
+            "p95": 8.022458050000001,
+            "p99": 8.31707632
+          },
+          "client_latency_ms": {
+            "p50": 14.3873,
+            "p95": 17.814145,
+            "p99": 18.744518999999997
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.1997705,
+            "p95": 7.82890145,
+            "p99": 7.993833889999999
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.5,
+            "p95": 12.663499999999999,
+            "p99": 13.428899999999999
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 308.39849541910917,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 270.759535491585,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.553729000000001,
+            "p95": 9.997464549999998,
+            "p99": 12.77569324999994
+          },
+          "client_latency_ms": {
+            "p50": 14.312899999999999,
+            "p95": 26.35534499999999,
+            "p99": 30.589706
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.2555415,
+            "p95": 9.42118335,
+            "p99": 12.304906859999939
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.629999999999999,
+            "p95": 19.126499999999997,
+            "p99": 25.3666
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 295.5938985384887,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 246.24334612835673,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.1855835,
+            "p95": 0.8899413499999869,
+            "p99": 6.729324889999997
+          },
+          "client_latency_ms": {
+            "p50": 5.52515,
+            "p95": 17.561674999999997,
+            "p99": 47.46413799999988
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001458,
+            "p95": 0.25643604999998554,
+            "p99": 6.534469749999998
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.6749999999999998,
+            "p95": 10.165999999999995,
+            "p99": 43.90669999999988
+          },
+          "memo_hits": 76,
+          "process_cpu_pct": 139.4606341482626,
+          "process_peak_rss_bytes": 331120640,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 490.76480328065117,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.204625,
+            "p95": 0.8669583499999878,
+            "p99": 6.439985819999998
+          },
+          "client_latency_ms": {
+            "p50": 5.56735,
+            "p95": 17.91569499999999,
+            "p99": 37.50107399999988
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.0015,
+            "p95": 0.2369895499999867,
+            "p99": 6.247593069999998
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.725,
+            "p95": 11.055499999999999,
+            "p99": 24.361999999999966
+          },
+          "memo_hits": 76,
+          "process_cpu_pct": 141.49503462165666,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 474.68811936948697,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.244062,
+            "p95": 0.7719481999999881,
+            "p99": 6.234122569999997
+          },
+          "client_latency_ms": {
+            "p50": 6.36815,
+            "p95": 15.006669999999998,
+            "p99": 24.274093999999852
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.0015,
+            "p95": 0.22441279999998734,
+            "p99": 5.994838819999997
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.99,
+            "p95": 9.367999999999997,
+            "p99": 18.078999999999837
+          },
+          "memo_hits": 76,
+          "process_cpu_pct": 147.79599194706995,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 489.60956701528806,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.2976665,
+            "p95": 7.8932006,
+            "p99": 7.9426320200000005
+          },
+          "client_latency_ms": {
+            "p50": 14.0003,
+            "p95": 19.393699999999995,
+            "p99": 27.525546000000002
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.0946455,
+            "p95": 7.644002400000001,
+            "p99": 7.71135152
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.27,
+            "p95": 13.651,
+            "p99": 20.795600000000004
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 299.1623468147526,
+          "process_peak_rss_bytes": 331251712,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 269.3510243572645,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.1924165,
+            "p95": 7.7639521,
+            "p99": 7.89997152
+          },
+          "client_latency_ms": {
+            "p50": 13.5891,
+            "p95": 23.962979999999998,
+            "p99": 25.472516
+          },
+          "embedding_or_wait_ms": {
+            "p50": 6.99,
+            "p95": 7.4682952,
+            "p99": 7.61392979
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.045,
+            "p95": 12.982999999999999,
+            "p99": 18.596900000000012
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 298.88961785684234,
+          "process_peak_rss_bytes": 331841536,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 267.7098928229126,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.397854000000001,
+            "p95": 7.980060099999999,
+            "p99": 8.217700690000001
+          },
+          "client_latency_ms": {
+            "p50": 13.8341,
+            "p95": 20.006964999999997,
+            "p99": 24.177421000000006
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.128125000000001,
+            "p95": 7.5883729,
+            "p99": 7.70226056
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 9.12,
+            "p95": 13.815,
+            "p99": 20.171500000000005
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 314.46638278909654,
+          "process_peak_rss_bytes": 331841536,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 277.781207606539,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.168458,
+            "p95": 0.6005476,
+            "p99": 6.366180000000002
+          },
+          "client_latency_ms": {
+            "p50": 6.0953,
+            "p95": 15.222384999999997,
+            "p99": 42.17611500000004
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.0020481999999999996,
+            "p99": 6.1223674400000005
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.685,
+            "p95": 7.021999999999994,
+            "p99": 38.065100000000044
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 141.03121281860524,
+          "process_peak_rss_bytes": 330399744,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 479.72383825185113,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.1756045,
+            "p95": 0.5725791499999999,
+            "p99": 6.648691250000001
+          },
+          "client_latency_ms": {
+            "p50": 5.7881,
+            "p95": 15.450684999999996,
+            "p99": 26.353603
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001458,
+            "p95": 0.00166905,
+            "p99": 6.31135471
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.5550000000000002,
+            "p95": 8.695499999999997,
+            "p99": 22.1588
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 148.4889223016727,
+          "process_peak_rss_bytes": 330940416,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 515.4239743888858,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.1126875,
+            "p95": 0.5870999999999996,
+            "p99": 6.248660480000002
+          },
+          "client_latency_ms": {
+            "p50": 4.3589,
+            "p95": 24.58566999999999,
+            "p99": 60.47462300000006
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.001708,
+            "p99": 6.017459520000002
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 1.29,
+            "p95": 10.475999999999997,
+            "p99": 24.733900000000002
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 133.45425127499328,
+          "process_peak_rss_bytes": 330940416,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 481.08669597632826,
+          "upstream_attempts": {}
+        }
+      ]
+    },
+    {
+      "concurrency": 10,
+      "runs": [
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.830417000000001,
+            "p95": 8.6925333,
+            "p99": 9.007122429999995
+          },
+          "client_latency_ms": {
+            "p50": 30.05685,
+            "p95": 38.433299999999996,
+            "p99": 49.21195699999991
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.3802495,
+            "p95": 8.12564345,
+            "p99": 8.335822499999999
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 18.505000000000003,
+            "p95": 22.853,
+            "p99": 30.02939999999993
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 352.64483221517116,
+          "process_peak_rss_bytes": 332562432,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 310.1892320275591,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.8539165,
+            "p95": 9.01276665,
+            "p99": 9.424478609999998
+          },
+          "client_latency_ms": {
+            "p50": 28.89445,
+            "p95": 39.703489999999995,
+            "p99": 42.997123999999985
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.3692709999999995,
+            "p95": 8.0238399,
+            "p99": 8.290025179999999
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 17.810000000000002,
+            "p95": 22.6195,
+            "p99": 23.212299999999995
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 367.6354734837839,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 322.08782615750334,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.994667,
+            "p95": 9.05203575,
+            "p99": 10.486276959999996
+          },
+          "client_latency_ms": {
+            "p50": 30.2609,
+            "p95": 42.376119999999986,
+            "p99": 54.44164199999989
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.511354000000001,
+            "p95": 8.2984423,
+            "p99": 8.92413064
+          },
+          "embedding_output_count": 80,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 18.165,
+            "p95": 25.30749999999999,
+            "p99": 41.4631999999999
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 353.99024017753624,
+          "process_peak_rss_bytes": 332611584,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 306.296107533263,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.2966045,
+            "p95": 1.1904958499999987,
+            "p99": 6.153455709999995
+          },
+          "client_latency_ms": {
+            "p50": 13.745049999999999,
+            "p95": 23.85545499999999,
+            "p99": 41.812213999999756
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.0013955,
+            "p95": 0.02306909999999889,
+            "p99": 5.930787679999995
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 4.32,
+            "p95": 12.019499999999994,
+            "p99": 25.25219999999969
+          },
+          "memo_hits": 76,
+          "process_cpu_pct": 139.16132734006226,
+          "process_peak_rss_bytes": 331005952,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 545.5114212524861,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.2800415,
+            "p95": 1.3821860499999907,
+            "p99": 5.8492492899999915
+          },
+          "client_latency_ms": {
+            "p50": 14.057749999999999,
+            "p95": 30.337964999999997,
+            "p99": 50.07626299999987
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.21826039999998811,
+            "p99": 5.398189929999991
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 5.085,
+            "p95": 14.02549999999998,
+            "p99": 24.204299999999996
+          },
+          "memo_hits": 76,
+          "process_cpu_pct": 138.7799033053456,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 523.4360303069058,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.304729,
+            "p95": 0.8757458499999989,
+            "p99": 6.083104859999991
+          },
+          "client_latency_ms": {
+            "p50": 11.986799999999999,
+            "p95": 26.873109999999983,
+            "p99": 88.95968499999945
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001375,
+            "p95": 0.0019580500000000002,
+            "p99": 5.5975502499999905
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 4.355,
+            "p95": 9.278999999999995,
+            "p99": 81.14729999999945
+          },
+          "memo_hits": 77,
+          "process_cpu_pct": 126.45790529156749,
+          "process_peak_rss_bytes": 331137024,
+          "revision": "1a2d5e6",
+          "seed": 62351,
+          "status_counts": {
+            "200": 80
+          },
+          "throughput_rps": 502.24808110756686,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.82075,
+            "p95": 9.08882355,
+            "p99": 9.62892875
+          },
+          "client_latency_ms": {
+            "p50": 30.4223,
+            "p95": 46.339535,
+            "p99": 51.881423000000005
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.3190835,
+            "p95": 8.46276075,
+            "p99": 8.878288249999999
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 18.905,
+            "p95": 25.5795,
+            "p99": 35.2974
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 343.62663266244726,
+          "process_peak_rss_bytes": 330203136,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 298.08690288560393,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.7075625,
+            "p95": 8.926548200000001,
+            "p99": 18.394735770000025
+          },
+          "client_latency_ms": {
+            "p50": 30.95515,
+            "p95": 48.47480999999999,
+            "p99": 57.48785800000002
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.264791499999999,
+            "p95": 8.3432875,
+            "p99": 17.752689980000024
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 18.085,
+            "p95": 26.820499999999978,
+            "p99": 37.8105
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 339.23589309264923,
+          "process_peak_rss_bytes": 331841536,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 295.4973590040644,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "before",
+          "cache_lookup_ms": {
+            "p50": 7.8587705,
+            "p95": 8.79798125,
+            "p99": 9.11027825
+          },
+          "client_latency_ms": {
+            "p50": 30.0505,
+            "p95": 39.934855,
+            "p99": 44.605628
+          },
+          "embedding_or_wait_ms": {
+            "p50": 7.348021,
+            "p95": 8.01855205,
+            "p99": 8.37137125
+          },
+          "embedding_output_count": 120,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 18.265,
+            "p95": 25.249499999999998,
+            "p99": 32.135000000000005
+          },
+          "memo_hits": 0,
+          "process_cpu_pct": 359.95668637783604,
+          "process_peak_rss_bytes": 331841536,
+          "revision": "e9298cdc3d869e4e50afa863052f45edc076a469",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 314.33673419660425,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.29374999999999996,
+            "p95": 1.0416076999999997,
+            "p99": 5.335347270000003
+          },
+          "client_latency_ms": {
+            "p50": 13.02835,
+            "p95": 26.271949999999972,
+            "p99": 56.203824000000026
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.00196425,
+            "p99": 5.064103460000004
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 4.53,
+            "p95": 10.969999999999997,
+            "p99": 40.70270000000008
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 149.13342124739765,
+          "process_peak_rss_bytes": 329383936,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 572.5898846466177,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.3146455,
+            "p95": 1.4215669999999994,
+            "p99": 6.584802230000003
+          },
+          "client_latency_ms": {
+            "p50": 13.35405,
+            "p95": 31.408589999999997,
+            "p99": 48.58475000000001
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001416,
+            "p95": 0.0017961499999999998,
+            "p99": 4.891012520000006
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 5.045,
+            "p95": 15.098999999999979,
+            "p99": 39.056400000000004
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 151.2059959948699,
+          "process_peak_rss_bytes": 330940416,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 552.1405711490115,
+          "upstream_attempts": {}
+        },
+        {
+          "arm": "after",
+          "cache_lookup_ms": {
+            "p50": 0.33139549999999995,
+            "p95": 1.5362315999999996,
+            "p99": 5.557048480000005
+          },
+          "client_latency_ms": {
+            "p50": 13.9566,
+            "p95": 26.537045,
+            "p99": 37.37998
+          },
+          "embedding_or_wait_ms": {
+            "p50": 0.001417,
+            "p95": 0.0017521,
+            "p99": 5.278731960000005
+          },
+          "embedding_output_count": 1,
+          "error_rate": 0.0,
+          "gateway_header_ms": {
+            "p50": 4.695,
+            "p95": 9.599499999999995,
+            "p99": 24.3486
+          },
+          "memo_hits": 116,
+          "process_cpu_pct": 165.5503057004919,
+          "process_peak_rss_bytes": 330940416,
+          "revision": "1a2d5e6",
+          "seed": 62352,
+          "status_counts": {
+            "200": 120
+          },
+          "throughput_rps": 617.6270766781082,
+          "upstream_attempts": {}
+        }
+      ]
+    }
+  ],
+  "environment": {
+    "hardware_model": "Mac14,2",
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "processor": "arm64",
+    "provider": "local HTTP mock",
+    "python": "3.12.16"
+  },
+  "evidence_type": "paired_cold_semantic_gateway_burst",
+  "limitations": [
+    "Synthetic capital-city eligibility example only; no production traffic or response-validity labels.",
+    "The baseline and candidate revisions use the same instrumented runtime harness copied into the respective source trees.",
+    "Client p95 varies with local event-loop and ASGI scheduling; per-trial gateway header, embedding counts, CPU, and errors are retained.",
+    "Embedding output counts count normalized ONNX outputs, not merely calls into the query method."
+  ],
+  "methodology": {
+    "baseline_commit": "e9298cdc3d869e4e50afa863052f45edc076a469",
+    "candidate_commit": "1a2d5e6",
+    "concurrency": [
+      1,
+      4,
+      10
+    ],
+    "raw_sample_prompt_text": false,
+    "requests_per_trial": {
+      "62351": 80,
+      "62352": 120
+    },
+    "seeds": [
+      62351,
+      62352
+    ],
+    "threads": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    },
+    "trials_per_seed": 3,
+    "upstream": "Loopback mock; semantic cache hit expected; no real provider",
+    "warmup_seconds": 0.15,
+    "workload": "Repeated identical eligible semantic requests; clear only candidate vector memo after warmup"
+  },
+  "schema": 1
+}

@@ -1,0 +1,191 @@
+{
+  "configuration": {
+    "clock": "deterministic monotonic=1000; expired_at=999",
+    "database": "in-memory production schema; expired rows inserted directly as fixtures",
+    "network": false,
+    "populations": [
+      0,
+      256,
+      1024
+    ],
+    "production_entry_cap": 1024,
+    "provider_calls": 0,
+    "response_text_or_prompts_recorded": false,
+    "trials_per_population": 5
+  },
+  "environment": {
+    "logical_cpu_count": 8,
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.16",
+    "sqlite": "3.54.1"
+  },
+  "evidence_type": "synthetic_bounded_sqlite_expiry_storm_profile",
+  "git_revision": "a8d3b2f7c13d2df30e495be3d916db4c7a7e2849",
+  "limitations": [
+    "Rows are synthetic fixtures inserted directly, not populated by request traffic.",
+    "Measures one serialized expiry cleanup and exact miss, not sustained concurrent traffic.",
+    "All measurements are local SQLite microbenchmarks, not gateway latency."
+  ],
+  "schema": 1,
+  "summary": {
+    "0": {
+      "cleanup_lookup_ms": {
+        "mean": 0.0152832,
+        "p50": 0.013041,
+        "p95": 0.02525,
+        "p99": 0.02525
+      },
+      "expired_rows_remaining": 0,
+      "trials": 5
+    },
+    "1024": {
+      "cleanup_lookup_ms": {
+        "mean": 0.5347998,
+        "p50": 0.529541,
+        "p95": 0.559458,
+        "p99": 0.559458
+      },
+      "expired_rows_remaining": 0,
+      "trials": 5
+    },
+    "256": {
+      "cleanup_lookup_ms": {
+        "mean": 0.1401582,
+        "p50": 0.137875,
+        "p95": 0.152375,
+        "p99": 0.152375
+      },
+      "expired_rows_remaining": 0,
+      "trials": 5
+    }
+  },
+  "trials": {
+    "0": [
+      {
+        "cleanup_lookup_ms": 0.02525,
+        "expired_entries": 0,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 1
+      },
+      {
+        "cleanup_lookup_ms": 0.015792,
+        "expired_entries": 0,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 2
+      },
+      {
+        "cleanup_lookup_ms": 0.013041,
+        "expired_entries": 0,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 3
+      },
+      {
+        "cleanup_lookup_ms": 0.011708,
+        "expired_entries": 0,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 4
+      },
+      {
+        "cleanup_lookup_ms": 0.010625,
+        "expired_entries": 0,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 5
+      }
+    ],
+    "1024": [
+      {
+        "cleanup_lookup_ms": 0.559458,
+        "expired_entries": 1024,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 1
+      },
+      {
+        "cleanup_lookup_ms": 0.531084,
+        "expired_entries": 1024,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 2
+      },
+      {
+        "cleanup_lookup_ms": 0.529541,
+        "expired_entries": 1024,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 3
+      },
+      {
+        "cleanup_lookup_ms": 0.527,
+        "expired_entries": 1024,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 4
+      },
+      {
+        "cleanup_lookup_ms": 0.526916,
+        "expired_entries": 1024,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 5
+      }
+    ],
+    "256": [
+      {
+        "cleanup_lookup_ms": 0.152375,
+        "expired_entries": 256,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 1
+      },
+      {
+        "cleanup_lookup_ms": 0.139208,
+        "expired_entries": 256,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 2
+      },
+      {
+        "cleanup_lookup_ms": 0.1365,
+        "expired_entries": 256,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 3
+      },
+      {
+        "cleanup_lookup_ms": 0.134833,
+        "expired_entries": 256,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 4
+      },
+      {
+        "cleanup_lookup_ms": 0.137875,
+        "expired_entries": 256,
+        "plan": [
+          "SEARCH semantic_cache USING INDEX idx_cache_expires (expires_at<?)"
+        ],
+        "trial": 5
+      }
+    ]
+  }
+}
