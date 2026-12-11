@@ -2,7 +2,14 @@
 
 import json
 
-from benchmarks.runtime_lab import stage_delta, stage_snapshot
+from benchmarks.phase6b_trace import (
+    TRACE_ID,
+    CorrelatedASGI,
+    ProfiledLock,
+    TimedASGILayer,
+    TraceCollector,
+)
+from benchmarks.runtime_lab import cache_bypass_requested, stage_delta, stage_snapshot
 from sentinelgate.core.runtime_metrics import RuntimeMetrics, Stage
 
 
@@ -16,3 +23,72 @@ def test_stage_delta_exports_overflow_as_standard_json_null() -> None:
     assert row["count"] == 1
     assert row["p99_upper_bound_ms"] is None
     assert json.loads(json.dumps(row, allow_nan=False))["p99_upper_bound_ms"] is None
+
+
+def test_correlated_asgi_trace_records_boundaries_without_payloads() -> None:
+    traces = TraceCollector()
+    traces.register("fixture-1")
+    traces.mark("client_dispatch_ns", "fixture-1")
+
+    async def endpoint(scope, receive, send):
+        message = await receive()
+        assert message["body"] == b"private fixture body"
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"private fixture response"})
+
+    async def receive():
+        return {"type": "http.request", "body": b"private fixture body", "more_body": False}
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    app = CorrelatedASGI(TimedASGILayer(endpoint, "fixture", traces), traces)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/fixture",
+        "headers": [(b"x-phase6-trace-id", b"fixture-1")],
+    }
+    import asyncio
+
+    asyncio.run(app(scope, receive, send))
+    traces.mark("client_response_ns", "fixture-1")
+    record = traces.export(["fixture-1"])[0]
+
+    assert [message["status"] for message in sent if message["type"] == "http.response.start"] == [
+        200
+    ]
+    assert "server_ingress_ns" in record["events_ms_from_dispatch"]
+    assert "request_body_complete_ns" in record["events_ms_from_dispatch"]
+    assert "response_body_complete_ns" in record["events_ms_from_dispatch"]
+    assert [span["name"] for span in record["spans_ms"]] == ["middleware:fixture"]
+    assert "private fixture" not in repr(record)
+
+
+def test_profiled_lock_records_wait_after_releasing_the_wrapped_lock() -> None:
+    import threading
+
+    traces = TraceCollector()
+    traces.register("lock-1")
+    token = TRACE_ID.set("lock-1")
+    try:
+        with ProfiledLock(threading.Lock(), "fixture", traces):
+            pass
+    finally:
+        TRACE_ID.reset(token)
+
+    record = traces.export(["lock-1"])[0]
+    lock_spans = [span for span in record["spans_ms"] if span["name"] == "lock_wait:fixture"]
+    assert len(lock_spans) == 1
+    assert lock_spans[0]["duration_ms"] >= 0
+
+
+def test_benchmark_cache_classification_uses_only_explicit_bypass_headers() -> None:
+    assert not cache_bypass_requested({"X-Phase6-Trace-ID": "trace-1"})
+    assert not cache_bypass_requested({"Authorization": "Bearer synthetic-token"})
+    assert cache_bypass_requested({"X-No-Cache": "true"})
+    assert cache_bypass_requested({"Cache-Control": "private, no-store"})
+    assert cache_bypass_requested({"Cache-Control": "max-age=0"})
+    assert cache_bypass_requested({"Cache-Control": "private, max-age=3600"})

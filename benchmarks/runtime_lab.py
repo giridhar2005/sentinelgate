@@ -18,11 +18,12 @@ import resource
 import secrets
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 from collections import Counter
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from statistics import median
 from unittest.mock import patch
@@ -34,10 +35,21 @@ import yaml
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+if __package__ is None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from benchmarks.phase6b_trace import (
+    CorrelatedASGI,
+    ProfiledLock,
+    TraceCollector,
+    instrument_middleware_stack,
+)
+from sentinelgate.core import security as security_module
 from sentinelgate.core.runtime_metrics import _BUCKETS
 from sentinelgate.core.security import verify_auth
 from sentinelgate.main import create_app
 from sentinelgate.services import cache as cache_module
+from sentinelgate.services import gateway_pipeline as pipeline_module
 from sentinelgate.services.discovery import ProviderDiscovery
 
 SUITE = (
@@ -141,11 +153,12 @@ SAMPLE_FIELDS = [
 
 
 @asynccontextmanager
-async def serve(app):
+async def serve(app, traces: TraceCollector | None = None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
-        server = uvicorn.Server(uvicorn.Config(app, log_level="critical", access_log=False))
+        served_app = CorrelatedASGI(app, traces) if traces is not None else app
+        server = uvicorn.Server(uvicorn.Config(served_app, log_level="critical", access_log=False))
         task = asyncio.create_task(server.serve(sockets=[listener]))
         try:
             async with asyncio.timeout(10):
@@ -203,14 +216,14 @@ def upstream_fixture():
     return app, counts, settings
 
 
-def config(upstream):
+def config(upstream, worker_threads=4, worker_capacity=128):
     price = {"input_cost_per_m": 0.15, "output_cost_per_m": 0.60}
     return {
         "cache": {"similarity_threshold": 0.89, "semantic_models": ["openai/mock-model"]},
         "runtime": {
             "max_inflight_requests": 64,
-            "worker_threads": 4,
-            "worker_capacity": 128,
+            "worker_threads": worker_threads,
+            "worker_capacity": worker_capacity,
             "request_timeout_seconds": 10,
             "attempt_timeout_seconds": 3,
         },
@@ -233,7 +246,9 @@ def config(upstream):
     }
 
 
-async def request_sample(client, base, workload, sequence, tenant_tokens=()):
+async def request_sample(
+    client, base, workload, sequence, tenant_tokens=(), traces=None, trace_id=None
+):
     started = time.monotonic()
     path = CHAT
     headers = {}
@@ -278,6 +293,9 @@ async def request_sample(client, base, workload, sequence, tenant_tokens=()):
         headers["Authorization"] = ""
     status, match, client_ttft, upstream_ttft, pipeline_latency = 0, None, None, None, None
     timed_out = False
+    if traces is not None and trace_id is not None:
+        headers["X-Phase6-Trace-ID"] = trace_id
+        traces.mark("client_dispatch_ns", trace_id)
     try:
         if workload in ("streaming", "observation_stream"):
             body["stream"] = True
@@ -294,6 +312,8 @@ async def request_sample(client, base, workload, sequence, tenant_tokens=()):
                             for choice in frame.get("choices", [])
                         ):
                             client_ttft = (time.monotonic() - started) * 1000
+                if traces is not None and trace_id is not None:
+                    traces.mark("client_response_ns", trace_id)
         else:
             response = await client.post(base + path, json=body, headers=headers)
             status = response.status_code
@@ -310,7 +330,9 @@ async def request_sample(client, base, workload, sequence, tenant_tokens=()):
                         "semantic" if response.json().get("sentinel_similarity", 1) < 1 else "exact"
                     )
             elif "x-cache" in response.headers:
-                match = "bypass" if headers else "miss"
+                match = "bypass" if cache_bypass_requested(headers) else "miss"
+            if traces is not None and trace_id is not None:
+                traces.mark("client_response_ns", trace_id)
     except httpx.TimeoutException:
         timed_out = True
     except (httpx.HTTPError, ValueError):
@@ -323,17 +345,49 @@ async def request_sample(client, base, workload, sequence, tenant_tokens=()):
         round(client_ttft, 4) if client_ttft is not None else None,
         upstream_ttft,
         round(pipeline_latency, 4) if pipeline_latency is not None else None,
+        trace_id,
     ]
 
 
-async def batch(client, base, workload, start, count, concurrency, tenant_tokens=()):
+def cache_bypass_requested(headers: dict[str, str]) -> bool:
+    """Mirror the gateway's explicit cache-bypass request headers."""
+    normalized = {name.lower(): value for name, value in headers.items()}
+    if normalized.get("x-no-cache", "").strip().lower() in {"true", "1"}:
+        return True
+    directives = {
+        directive.strip().partition("=")[0].strip().lower()
+        for directive in normalized.get("cache-control", "").split(",")
+    }
+    return bool(directives & {"no-cache", "no-store", "max-age"})
+
+
+async def batch(
+    client,
+    base,
+    workload,
+    start,
+    count,
+    concurrency,
+    tenant_tokens=(),
+    traces=None,
+    trace_prefix="",
+):
     indices = iter(range(start, start + count))
     samples = [None] * count
 
     async def worker():
         for index in indices:
+            trace_id = f"{trace_prefix}-{index}" if traces is not None else None
+            if traces is not None and trace_id is not None:
+                traces.register(trace_id)
             samples[index - start] = await request_sample(
-                client, base, workload, index, tenant_tokens
+                client,
+                base,
+                workload,
+                index,
+                tenant_tokens,
+                traces,
+                trace_id,
             )
 
     await asyncio.gather(*(worker() for _ in range(min(concurrency, count))))
@@ -351,16 +405,30 @@ def percentiles(values):
 class CacheCallProfile:
     """Benchmark-only stage timing; stores no request or response text."""
 
-    def __init__(self, app, cache, pipeline):
+    def __init__(self, app, cache, pipeline, traces: TraceCollector | None = None):
         self.app = app
         self.cache = cache
         self.pipeline = pipeline
+        self.traces = traces
         self.lock = threading.Lock()
         self.reset()
         original_lookup = cache.lookup_request
+        original_connect = cache._connect
         original_vector = cache._request_vector
+        self._original_cache_lock = cache._lock
+        self._original_embedding_lock = cache._embedding_cache_lock
+        self._original_lookup = original_lookup
+        self._original_connect = original_connect
+        self._original_vector = original_vector
         original_execute_chat = pipeline.execute_chat
         self._original_execute_chat = original_execute_chat
+        self._workers = app.state.workers
+        self._original_workers_run = self._workers.run
+        self._metrics = app.state.runtime_metrics
+        self._original_metrics_observe = self._metrics.observe
+        self._original_json_render = JSONResponse.render
+        self._original_security_audit = security_module.record_audit_event
+        self._original_pipeline_audit = pipeline_module.record_audit_event
         original_cache_key = pipeline._cache_key
         self._original_cache_key = original_cache_key
         original_normalized = cache_module.normalized_vector
@@ -378,9 +446,12 @@ class CacheCallProfile:
         cache_module.normalized_vector = normalized
 
         def lookup(key):
+            trace_token = traces.begin("cache_lookup") if traces is not None else None
             started = time.perf_counter_ns()
             result = original_lookup(key)
             elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            if traces is not None:
+                traces.end(trace_token)
             with self.lock:
                 self.lookup_ms.append(elapsed_ms)
             return result
@@ -401,10 +472,13 @@ class CacheCallProfile:
                 with memo_lock:
                     hit = memo_key in memo
             started = time.perf_counter_ns()
+            trace_token = traces.begin("embedding_or_memo_access") if traces is not None else None
             result = (
                 original_vector(text, *args) if vector_accepts_identity else original_vector(text)
             )
             elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            if traces is not None:
+                traces.end(trace_token)
             with self.lock:
                 self.vector_ms.append(elapsed_ms)
                 self.memo_hits += int(hit)
@@ -413,10 +487,35 @@ class CacheCallProfile:
         cache.lookup_request = lookup
         cache._request_vector = request_vector
 
+        if traces is not None:
+            cache._lock = ProfiledLock(cache._lock, "cache_sqlite", traces)
+            cache._embedding_cache_lock = ProfiledLock(
+                cache._embedding_cache_lock, "embedding_singleflight_lru", traces
+            )
+
+            @contextmanager
+            def connect_profiled():
+                with original_connect() as connection:
+                    held = traces.begin("sqlite_cache_transaction_and_sql")
+                    try:
+                        yield connection
+                    finally:
+                        traces.end(held)
+
+            cache._connect = connect_profiled
+
         async def verify_auth_timed(request: Request):
             started = time.perf_counter_ns()
+            if traces is not None:
+                traces.mark("auth_start_ns")
+                trace_token = traces.begin("authentication_authorization")
+            else:
+                trace_token = None
             result = await verify_auth(request)
             elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            if traces is not None:
+                traces.mark("auth_end_ns")
+                traces.end(trace_token)
             with self.lock:
                 self.authentication_ms.append(elapsed_ms)
             return result
@@ -425,8 +524,11 @@ class CacheCallProfile:
 
         def cache_key(*args, **kwargs):
             started = time.perf_counter_ns()
+            trace_token = traces.begin("cache_key_canonicalize_and_hash") if traces else None
             result = original_cache_key(*args, **kwargs)
             elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            if traces is not None:
+                traces.end(trace_token)
             with self.lock:
                 self.cache_key_ms.append(elapsed_ms)
             return result
@@ -435,14 +537,64 @@ class CacheCallProfile:
 
         async def execute_chat(*args, **kwargs):
             started = time.perf_counter_ns()
+            if traces is not None:
+                traces.mark("pipeline_start_ns")
+                trace_token = traces.begin("pipeline_execute_chat")
+            else:
+                trace_token = None
             try:
                 return await original_execute_chat(*args, **kwargs)
             finally:
                 elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+                if traces is not None:
+                    traces.mark("pipeline_end_ns")
+                    traces.end(trace_token)
                 with self.lock:
                     self.pipeline_execute_ms.append(elapsed_ms)
 
         pipeline.execute_chat = execute_chat
+
+        if traces is not None:
+
+            def audit_profiled(*args, **kwargs):
+                token = traces.begin("audit_event_sqlite_write")
+                try:
+                    return self._original_security_audit(*args, **kwargs)
+                finally:
+                    traces.end(token)
+
+            security_module.record_audit_event = audit_profiled
+            pipeline_module.record_audit_event = audit_profiled
+
+            async def workers_run_profiled(fn, /, *args, **kwargs):
+                queued = traces.begin("worker_queue_wait")
+
+                def execute_profiled(*inner_args, **inner_kwargs):
+                    traces.end(queued)
+                    running = traces.begin("worker_execution")
+                    try:
+                        return fn(*inner_args, **inner_kwargs)
+                    finally:
+                        traces.end(running)
+
+                return await self._original_workers_run(execute_profiled, *args, **kwargs)
+
+            self._workers.run = workers_run_profiled
+
+            def observe_profiled(stage, seconds):
+                self._original_metrics_observe(stage, seconds)
+                traces.duration(f"runtime_stage:{stage}", seconds)
+
+            self._metrics.observe = observe_profiled
+
+            def render_profiled(response, content):
+                token = traces.begin("json_serialization")
+                try:
+                    return self._original_json_render(response, content)
+                finally:
+                    traces.end(token)
+
+            setattr(JSONResponse, "render", render_profiled)
 
     def reset(self):
         with self.lock:
@@ -468,8 +620,18 @@ class CacheCallProfile:
 
     def restore(self):
         cache_module.normalized_vector = self._original_normalized
+        self.cache.lookup_request = self._original_lookup
+        self.cache._connect = self._original_connect
+        self.cache._request_vector = self._original_vector
+        self.cache._lock = self._original_cache_lock
+        self.cache._embedding_cache_lock = self._original_embedding_lock
         self.pipeline._cache_key = self._original_cache_key
         self.pipeline.execute_chat = self._original_execute_chat
+        self._workers.run = self._original_workers_run
+        self._metrics.observe = self._original_metrics_observe
+        security_module.record_audit_event = self._original_security_audit
+        pipeline_module.record_audit_event = self._original_pipeline_audit
+        setattr(JSONResponse, "render", self._original_json_render)
         if self._had_auth_override:
             self.app.dependency_overrides[verify_auth] = self._original_auth_override
         else:
@@ -481,7 +643,16 @@ def stage_snapshot(metrics):
         return {
             "buckets": {stage: tuple(counts) for stage, counts in metrics._buckets.items()},
             "seconds": dict(metrics._seconds),
+            "events": dict(metrics._events),
         }
+
+
+def event_delta(before, after):
+    return {
+        str(event): after["events"][event] - before["events"][event]
+        for event in after["events"]
+        if after["events"][event] != before["events"][event]
+    }
 
 
 def stage_delta(before, after):
@@ -517,13 +688,26 @@ def stage_delta(before, after):
     return output
 
 
-async def trial(client, base, workload, count, concurrency, start, app, counts, tenant_tokens=()):
+async def trial(
+    client,
+    base,
+    workload,
+    count,
+    concurrency,
+    start,
+    app,
+    counts,
+    tenant_tokens=(),
+    traces=None,
+    trace_prefix="",
+):
     peak_queue = peak_workers = 0
     lag = []
     prior = counts.copy()
     stages_before = stage_snapshot(app.state.runtime_metrics)
     started = time.monotonic()
     cpu = time.process_time()
+    usage_before = resource.getrusage(resource.RUSAGE_SELF)
 
     async def heartbeat():
         nonlocal peak_queue, peak_workers
@@ -536,7 +720,17 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
 
     monitor = asyncio.create_task(heartbeat())
     try:
-        samples = await batch(client, base, workload, start, count, concurrency, tenant_tokens)
+        samples = await batch(
+            client,
+            base,
+            workload,
+            start,
+            count,
+            concurrency,
+            tenant_tokens,
+            traces,
+            trace_prefix,
+        )
     finally:
         monitor.cancel()
         await asyncio.gather(monitor, return_exceptions=True)
@@ -547,7 +741,8 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
     pipeline_residual = [
         max(0.0, sample[0] - sample[6]) for sample in samples if sample[6] is not None
     ]
-    return {
+    stages_after = stage_snapshot(app.state.runtime_metrics)
+    result = {
         "duration_seconds": elapsed,
         "throughput_rps": count / elapsed,
         "statuses": dict(statuses),
@@ -560,9 +755,12 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
             [sample[6] for sample in samples if sample[6] is not None]
         ),
         "http_minus_pipeline_ms": percentiles(pipeline_residual),
-        "runtime_stages": stage_delta(stages_before, stage_snapshot(app.state.runtime_metrics)),
+        "runtime_stages": stage_delta(stages_before, stages_after),
+        "runtime_events": event_delta(stages_before, stages_after),
         "process_cpu_pct": (time.process_time() - cpu) / elapsed * 100,
         "process_peak_rss_bytes": usage.ru_maxrss * (1 if platform.system() == "Darwin" else 1024),
+        "voluntary_context_switches": usage.ru_nvcsw - usage_before.ru_nvcsw,
+        "involuntary_context_switches": usage.ru_nivcsw - usage_before.ru_nivcsw,
         "event_loop_lag_ms": percentiles(lag),
         "sampled_peak_telemetry_queue": peak_queue,
         "sampled_peak_workers": peak_workers,
@@ -571,6 +769,22 @@ async def trial(client, base, workload, count, concurrency, start, app, counts, 
         "upstream_attempts_per_request": sum((counts - prior).values()) / count,
         "samples": samples,
     }
+    if workload == "tenant_semantic" and len(tenant_tokens) > 1:
+        result["tenant_latency_ms"] = {
+            str(token_index): percentiles(
+                [
+                    sample[0]
+                    for offset, sample in enumerate(samples)
+                    if (start + offset) % len(tenant_tokens) == token_index
+                ]
+            )
+            for token_index in range(len(tenant_tokens))
+        }
+    if traces is not None:
+        result["correlated_traces"] = traces.export(
+            [sample[7] for sample in samples if sample[7] is not None]
+        )
+    return result
 
 
 async def run(args):
@@ -588,13 +802,16 @@ async def run(args):
     async with serve(mock) as upstream:
         with tempfile.TemporaryDirectory(prefix="sentinelgate-lab-") as scratch:
             config_path = Path(scratch) / "config.yaml"
-            settings_config = config(upstream)
+            settings_config = config(upstream, args.worker_threads, args.worker_capacity)
             config_path.write_text(yaml.safe_dump(settings_config))
             app_init_started = time.perf_counter_ns()
             app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
             app_initialization_ms = (time.perf_counter_ns() - app_init_started) / 1_000_000
             embedder = app.state.cache.embedding_model
-            cache_profile = CacheCallProfile(app, app.state.cache, app.state.pipeline)
+            traces = TraceCollector() if args.correlated_tracing else None
+            if traces is not None:
+                instrument_middleware_stack(app, traces)
+            cache_profile = CacheCallProfile(app, app.state.cache, app.state.pipeline, traces)
             if embedder is None:
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
@@ -607,17 +824,27 @@ async def run(args):
             ]
             with patch.object(ProviderDiscovery, "discover", no_discovery):
                 async with (
-                    serve(app) as gateway,
+                    serve(app, traces) as gateway,
                     httpx.AsyncClient(
                         timeout=15,
                         limits=httpx.Limits(max_connections=110, max_keepalive_connections=110),
                         headers={"Authorization": f"Bearer {admin}"},
-                    ) as client,
+                    ) as loopback_client,
+                    httpx.AsyncClient(
+                        transport=httpx.ASGITransport(
+                            app=CorrelatedASGI(app, traces) if traces is not None else app
+                        ),
+                        base_url="http://gateway",
+                        timeout=15,
+                        headers={"Authorization": f"Bearer {admin}"},
+                    ) as asgi_client,
                 ):
+                    client = asgi_client if args.client_transport == "asgi" else loopback_client
+                    gateway_url = "http://gateway" if args.client_transport == "asgi" else gateway
 
                     async def seed_semantic(prompt: str, token: str = admin) -> None:
                         seeded = await client.post(
-                            gateway + CHAT,
+                            gateway_url + CHAT,
                             json={
                                 "model": "mock-model",
                                 "temperature": 0,
@@ -657,7 +884,7 @@ async def run(args):
                             if workload in {"exact_hit", "semantic_hit", "sustained"}:
                                 prompt = ORIGINAL if workload == "semantic_hit" else EXACT
                                 seed = await client.post(
-                                    gateway + CHAT,
+                                    gateway_url + CHAT,
                                     json={
                                         "model": "mock-model",
                                         "temperature": 0,
@@ -665,7 +892,7 @@ async def run(args):
                                     },
                                 )
                                 seed.raise_for_status()
-                            base = upstream if workload == "direct_mock" else gateway
+                            base = upstream if workload == "direct_mock" else gateway_url
                             # Outage is injected after warmup so failed primary attempts count in each trial.
                             settings["failed_primary"] = False
                             warm_until = time.monotonic() + args.warmup_seconds
@@ -706,6 +933,8 @@ async def run(args):
                                 app,
                                 counts,
                                 tenant_tokens,
+                                traces,
+                                f"s{args.seed}-{workload}-c{concurrency}-t{repeat + 1}",
                             )
                             result["cache_call_profile"] = cache_profile.summary()
                             sequence += count
@@ -716,7 +945,9 @@ async def run(args):
                                 warmup_samples=warmup_count,
                             )
                             if workload == "overload":
-                                recovery = await batch(client, gateway, "admission", sequence, 8, 1)
+                                recovery = await batch(
+                                    client, gateway_url, "admission", sequence, 8, 1
+                                )
                                 sequence += len(recovery)
                                 result["recovery"] = recovery
                             all_trials.append(result)
@@ -740,6 +971,10 @@ async def run(args):
         "application_initialization_ms": app_initialization_ms,
         "warmup_seconds": args.warmup_seconds,
         "cold_semantic_burst": args.cold_semantic_burst,
+        "correlated_tracing": args.correlated_tracing,
+        "worker_threads": args.worker_threads,
+        "worker_capacity": args.worker_capacity,
+        "client_transport": args.client_transport,
         "configuration": settings_config,
         "sample_fields": SAMPLE_FIELDS,
         "trials": all_trials,
@@ -810,12 +1045,18 @@ def main():
     )
     parser.add_argument("--concurrency", nargs="+", type=int, default=[1, 10, 50, 100])
     parser.add_argument("--workloads", nargs="+", choices=SUITE, default=SUITE)
+    parser.add_argument("--worker-threads", type=int, default=4)
+    parser.add_argument("--worker-capacity", type=int, default=128)
+    parser.add_argument("--correlated-tracing", action="store_true")
+    parser.add_argument("--client-transport", choices=("loopback", "asgi"), default="loopback")
     args = parser.parse_args()
     if args.compare:
         write_summary(*args.compare, args.output)
         return
     if not args.commit or not all(1 <= c <= 100 for c in args.concurrency):
         parser.error("Specify the revision and concurrency between 1 and 100.")
+    if not 1 <= args.worker_threads <= 32 or not 1 <= args.worker_capacity <= 2048:
+        parser.error("Worker threads/capacity must be inside the validated runtime limits.")
     if min(args.samples, args.sustained_samples, args.trials) < 1 or args.warmup_seconds < 0:
         parser.error("Specify positive sample and trial counts and nonnegative warmup.")
     results = asyncio.run(run(args))
