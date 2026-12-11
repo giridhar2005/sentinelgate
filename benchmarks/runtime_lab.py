@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import gzip
+import inspect
 import json
 import logging
 import os
@@ -18,6 +19,7 @@ import secrets
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 from collections import Counter
 from contextlib import asynccontextmanager
@@ -59,6 +61,7 @@ SAMPLE_FIELDS = [
     "cache_class",
     "client_ttft_ms",
     "upstream_ttft_ms",
+    "pipeline_latency_ms",
 ]
 
 
@@ -179,7 +182,7 @@ async def request_sample(client, base, workload, sequence):
     elif workload == "direct_mock":
         path = "/primary" + CHAT
         headers["Authorization"] = ""
-    status, match, client_ttft, upstream_ttft = 0, None, None, None
+    status, match, client_ttft, upstream_ttft, pipeline_latency = 0, None, None, None, None
     timed_out = False
     try:
         if workload in ("streaming", "observation_stream"):
@@ -200,6 +203,12 @@ async def request_sample(client, base, workload, sequence):
         else:
             response = await client.post(base + path, json=body, headers=headers)
             status = response.status_code
+            pipeline_header = response.headers.get("x-latency-ms")
+            if pipeline_header is not None:
+                try:
+                    pipeline_latency = float(pipeline_header)
+                except ValueError:
+                    pipeline_latency = None
             if response.headers.get("x-cache") == "HIT":
                 match = response.headers.get("x-cache-match")
                 if match is None:
@@ -219,6 +228,7 @@ async def request_sample(client, base, workload, sequence):
         match,
         round(client_ttft, 4) if client_ttft is not None else None,
         upstream_ttft,
+        round(pipeline_latency, 4) if pipeline_latency is not None else None,
     ]
 
 
@@ -240,6 +250,71 @@ def percentiles(values):
         if values
         else None
     )
+
+
+class CacheCallProfile:
+    """Benchmark-only timing for lookup and embedding calls; stores no text."""
+
+    def __init__(self, cache):
+        self.cache = cache
+        self.lock = threading.Lock()
+        self.reset()
+        original_lookup = cache.lookup_request
+        original_vector = cache._request_vector
+        vector_accepts_identity = len(inspect.signature(original_vector).parameters) > 1
+
+        def lookup(key):
+            started = time.perf_counter_ns()
+            result = original_lookup(key)
+            elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            with self.lock:
+                self.lookup_ms.append(elapsed_ms)
+            return result
+
+        def request_vector(text, *args):
+            identity = args[0] if args else None
+            memo = getattr(self.cache, "_embedding_vectors", None)
+            memo_lock = getattr(self.cache, "_embedding_cache_lock", None)
+            hit = False
+            if identity is not None and memo is not None and memo_lock is not None:
+                memo_key = (
+                    identity.principal,
+                    identity.model,
+                    identity.context_hash,
+                    identity.exact_hash,
+                    self.cache._vector_space,
+                )
+                with memo_lock:
+                    hit = memo_key in memo
+            started = time.perf_counter_ns()
+            result = (
+                original_vector(text, *args) if vector_accepts_identity else original_vector(text)
+            )
+            elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000
+            with self.lock:
+                self.vector_ms.append(elapsed_ms)
+                self.memo_hits += int(hit)
+                self.memo_misses += int(identity is not None and not hit)
+            return result
+
+        cache.lookup_request = lookup
+        cache._request_vector = request_vector
+
+    def reset(self):
+        with self.lock:
+            self.lookup_ms = []
+            self.vector_ms = []
+            self.memo_hits = 0
+            self.memo_misses = 0
+
+    def summary(self):
+        with self.lock:
+            return {
+                "lookup_ms": percentiles(self.lookup_ms),
+                "embedding_or_memo_access_ms": percentiles(self.vector_ms),
+                "memo_hits": self.memo_hits,
+                "memo_misses": self.memo_misses,
+            }
 
 
 async def trial(client, base, workload, count, concurrency, start, app, counts):
@@ -277,6 +352,9 @@ async def trial(client, base, workload, count, concurrency, start, app, counts):
         "latency_ms": percentiles([sample[0] for sample in samples]),
         "client_ttft_ms": percentiles([sample[4] for sample in samples if sample[4] is not None]),
         "upstream_ttft_ms": percentiles([sample[5] for sample in samples if sample[5] is not None]),
+        "pipeline_latency_ms": percentiles(
+            [sample[6] for sample in samples if sample[6] is not None]
+        ),
         "process_cpu_pct": (time.process_time() - cpu) / elapsed * 100,
         "process_peak_rss_bytes": usage.ru_maxrss * (1 if platform.system() == "Darwin" else 1024),
         "event_loop_lag_ms": percentiles(lag),
@@ -308,6 +386,7 @@ async def run(args):
             config_path.write_text(yaml.safe_dump(settings_config))
             app = create_app(str(config_path), str(Path(scratch) / "gateway.db"))
             embedder = app.state.cache.embedding_model
+            cache_profile = CacheCallProfile(app.state.cache)
             if embedder is None:
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
@@ -371,9 +450,11 @@ async def run(args):
                             count = (
                                 args.sustained_samples if workload == "sustained" else args.samples
                             )
+                            cache_profile.reset()
                             result = await trial(
                                 client, base, workload, count, concurrency, sequence, app, counts
                             )
+                            result["cache_call_profile"] = cache_profile.summary()
                             sequence += count
                             result.update(
                                 workload=workload,
