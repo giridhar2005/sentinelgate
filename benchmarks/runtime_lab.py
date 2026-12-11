@@ -43,6 +43,11 @@ SUITE = (
     "proxy_miss",
     "exact_hit",
     "semantic_hit",
+    "semantic_unique",
+    "semantic_mixed",
+    "tenant_semantic",
+    "short_miss",
+    "long_miss",
     "embedding",
     "streaming",
     "admission",
@@ -54,6 +59,72 @@ CHAT = "/v1/chat/completions"
 ORIGINAL = "What is the capital of France?"
 PARAPHRASE = "Name the capital city of France."
 EXACT = "What is benchmark request routing?"
+CITY_COUNTRIES = (
+    "France",
+    "Spain",
+    "Germany",
+    "Italy",
+    "Japan",
+    "Canada",
+    "Australia",
+    "China",
+    "India",
+    "Brazil",
+    "Russia",
+    "Mexico",
+    "Egypt",
+    "Norway",
+    "Sweden",
+    "Finland",
+    "Denmark",
+    "Poland",
+    "Austria",
+    "Greece",
+    "Turkey",
+    "Ireland",
+    "Portugal",
+    "Belgium",
+    "Switzerland",
+    "Thailand",
+    "Vietnam",
+    "Indonesia",
+    "Malaysia",
+    "Singapore",
+    "Argentina",
+    "Chile",
+    "Peru",
+    "Colombia",
+    "Kenya",
+    "Nigeria",
+    "Ghana",
+    "Ethiopia",
+    "Morocco",
+    "Tunisia",
+    "Algeria",
+    "Israel",
+    "Jordan",
+    "Lebanon",
+    "Pakistan",
+    "Nepal",
+    "Bhutan",
+    "Cambodia",
+    "Laos",
+    "Mongolia",
+    "Cuba",
+    "Haiti",
+    "Jamaica",
+    "Panama",
+    "Uruguay",
+    "Paraguay",
+    "Bolivia",
+    "Ecuador",
+    "Venezuela",
+    "Iceland",
+    "Estonia",
+    "Latvia",
+    "Lithuania",
+)
+SEMANTIC_WORKLOADS = {"semantic_hit", "semantic_unique", "semantic_mixed", "tenant_semantic"}
 USAGE = {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12}
 SAMPLE_FIELDS = [
     "latency_ms",
@@ -159,7 +230,7 @@ def config(upstream):
     }
 
 
-async def request_sample(client, base, workload, sequence):
+async def request_sample(client, base, workload, sequence, tenant_tokens=()):
     started = time.monotonic()
     path = CHAT
     headers = {}
@@ -176,6 +247,23 @@ async def request_sample(client, base, workload, sequence):
         headers.update({"X-SentinelGate-Observation": "mcq-en-v1", "X-No-Cache": "1"})
     if workload in {"exact_hit", "semantic_hit"} or workload == "sustained" and sequence % 4 == 0:
         body["messages"][0]["content"] = PARAPHRASE if workload == "semantic_hit" else EXACT
+    elif workload == "semantic_unique":
+        country = CITY_COUNTRIES[sequence % len(CITY_COUNTRIES)]
+        body["messages"][0]["content"] = f"Name the capital city of {country}."
+    elif workload == "semantic_mixed":
+        country = "France" if sequence % 2 == 0 else CITY_COUNTRIES[sequence % len(CITY_COUNTRIES)]
+        body["messages"][0]["content"] = f"Name the capital city of {country}."
+    elif workload == "tenant_semantic":
+        body["messages"][0]["content"] = PARAPHRASE
+        if not tenant_tokens:
+            raise RuntimeError("tenant_semantic workload requires virtual principals")
+        headers["Authorization"] = f"Bearer {tenant_tokens[sequence % len(tenant_tokens)]}"
+    elif workload == "short_miss":
+        body["messages"][0]["content"] = f"q{sequence}"
+        headers["X-No-Cache"] = "true"
+    elif workload == "long_miss":
+        body["messages"][0]["content"] = f"Bounded prompt {sequence}: " + ("x" * 4096)
+        headers["X-No-Cache"] = "true"
     elif workload in {"streaming", "admission", "failover", "overload", "sustained"}:
         headers["X-No-Cache"] = "true"
     elif workload == "embedding":
@@ -233,13 +321,15 @@ async def request_sample(client, base, workload, sequence):
     ]
 
 
-async def batch(client, base, workload, start, count, concurrency):
+async def batch(client, base, workload, start, count, concurrency, tenant_tokens=()):
     indices = iter(range(start, start + count))
     samples = [None] * count
 
     async def worker():
         for index in indices:
-            samples[index - start] = await request_sample(client, base, workload, index)
+            samples[index - start] = await request_sample(
+                client, base, workload, index, tenant_tokens
+            )
 
     await asyncio.gather(*(worker() for _ in range(min(concurrency, count))))
     return samples
@@ -329,7 +419,7 @@ class CacheCallProfile:
         cache_module.normalized_vector = self._original_normalized
 
 
-async def trial(client, base, workload, count, concurrency, start, app, counts):
+async def trial(client, base, workload, count, concurrency, start, app, counts, tenant_tokens=()):
     peak_queue = peak_workers = 0
     lag = []
     prior = counts.copy()
@@ -347,7 +437,7 @@ async def trial(client, base, workload, count, concurrency, start, app, counts):
 
     monitor = asyncio.create_task(heartbeat())
     try:
-        samples = await batch(client, base, workload, start, count, concurrency)
+        samples = await batch(client, base, workload, start, count, concurrency, tenant_tokens)
     finally:
         monitor.cancel()
         await asyncio.gather(monitor, return_exceptions=True)
@@ -403,6 +493,12 @@ async def run(args):
                 raise RuntimeError(
                     "A verified BGE snapshot is required to run the semantic workload."
                 )
+            tenant_tokens = [
+                app.state.virtual_keys.create_key(
+                    f"phase5e-profile-{index}", rate_limit_rpm=60_000, rate_limit_tpm=10_000_000
+                )["key"]
+                for index in range(2)
+            ]
             with patch.object(ProviderDiscovery, "discover", no_discovery):
                 async with (
                     serve(app) as gateway,
@@ -412,6 +508,28 @@ async def run(args):
                         headers={"Authorization": f"Bearer {admin}"},
                     ) as client,
                 ):
+
+                    async def seed_semantic(prompt: str, token: str = admin) -> None:
+                        seeded = await client.post(
+                            gateway + CHAT,
+                            json={
+                                "model": "mock-model",
+                                "temperature": 0,
+                                "messages": [{"role": "user", "content": prompt}],
+                            },
+                            headers={"Authorization": f"Bearer {token}"},
+                        )
+                        seeded.raise_for_status()
+
+                    if args.workloads and set(args.workloads) & {
+                        "semantic_unique",
+                        "semantic_mixed",
+                    }:
+                        for country in CITY_COUNTRIES:
+                            await seed_semantic(f"What is the capital of {country}?")
+                    if "tenant_semantic" in args.workloads:
+                        for token in tenant_tokens:
+                            await seed_semantic(ORIGINAL, token)
                     cells = [(name, c) for name in args.workloads for c in args.concurrency]
                     sequence = 0
                     for repeat in range(args.trials):
@@ -427,7 +545,7 @@ async def run(args):
                             app.state.router.circuit_breaker.record_success("openai")
                             app.state.router.circuit_breaker.record_success("groq")
                             app.state.cache.embedding_model = (
-                                embedder if workload == "semantic_hit" else None
+                                embedder if workload in SEMANTIC_WORKLOADS else None
                             )
                             await app.state.evals.pipeline.flush()
                             if workload in {"exact_hit", "semantic_hit", "sustained"}:
@@ -455,11 +573,12 @@ async def run(args):
                                     sequence,
                                     n,
                                     concurrency,
+                                    tenant_tokens,
                                 )
                                 sequence += n
                                 warmup_count += n
                             settings["failed_primary"] = workload == "failover"
-                            if args.cold_semantic_burst and workload == "semantic_hit":
+                            if args.cold_semantic_burst and workload in SEMANTIC_WORKLOADS:
                                 memo = getattr(app.state.cache, "_embedding_vectors", None)
                                 memo_lock = getattr(app.state.cache, "_embedding_cache_lock", None)
                                 if memo is not None and memo_lock is not None:
@@ -470,7 +589,15 @@ async def run(args):
                             )
                             cache_profile.reset()
                             result = await trial(
-                                client, base, workload, count, concurrency, sequence, app, counts
+                                client,
+                                base,
+                                workload,
+                                count,
+                                concurrency,
+                                sequence,
+                                app,
+                                counts,
+                                tenant_tokens,
                             )
                             result["cache_call_profile"] = cache_profile.summary()
                             sequence += count
