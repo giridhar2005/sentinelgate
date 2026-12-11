@@ -138,7 +138,6 @@ def run(*, workers: Sequence[int], trials: int) -> dict[str, Any]:
         raise RuntimeError("Frozen profile request was unexpectedly ineligible.")
 
     trials_out: list[dict[str, Any]] = []
-    order = [(worker, mode) for worker in workers for mode in (False, True)]
     try:
         # Warm ONNX/runtime initialization without priming the measured identity.
         cache._request_vector("warmup without a cache identity")
@@ -146,12 +145,14 @@ def run(*, workers: Sequence[int], trials: int) -> dict[str, Any]:
             cache._embedding_vectors.clear()
         counted.profile_call_count = 0
         for trial in range(trials):
-            for worker, mode in order:
-                trial_start = counted.profile_call_count
-                row = _run_batch(cache, key, worker, singleflight=mode)
-                row["trial"] = trial + 1
-                row["embedding_calls_this_batch"] = row.pop("embedding_calls") - trial_start
-                trials_out.append(row)
+            for worker in workers:
+                modes = (False, True) if trial % 2 == 0 else (True, False)
+                for mode in modes:
+                    trial_start = counted.profile_call_count
+                    row = _run_batch(cache, key, worker, singleflight=mode)
+                    row["trial"] = trial + 1
+                    row["embedding_calls_this_batch"] = row.pop("embedding_calls") - trial_start
+                    trials_out.append(row)
     finally:
         cache.close()
 
