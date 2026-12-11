@@ -77,7 +77,9 @@ class RequestCacheKey:
                 prompt = content
                 context = ["capital-city-v1", match[1] or match[2]]
         base = [_KEY_VERSION, principal, model, protocol, deployment, parameters, policy]
-        return cls(principal, model, _digest([base, context]), _digest([base, messages]), prompt)
+        exact_hash = _digest([base, messages])
+        context_hash = exact_hash if context is messages else _digest([base, context])
+        return cls(principal, model, context_hash, exact_hash, prompt)
 
 
 def _digest(value: Any) -> str:

@@ -67,6 +67,41 @@ def test_canonical_key_preserves_message_boundary(first, second):
     assert key != request_key(f"{first}\nuser: {second}", model="provider/model")
 
 
+def test_request_key_reuses_identical_digest_without_changing_identity(monkeypatch):
+    original_digest = cache_module._digest
+    digest_calls = []
+
+    def counted_digest(value):
+        digest_calls.append(value)
+        return original_digest(value)
+
+    monkeypatch.setattr(cache_module, "_digest", counted_digest)
+    messages = [{"role": "user", "content": "A longer non-semantic prompt."}]
+    plain = RequestCacheKey.build("a", "provider/model", "openai", messages, {}, {})
+    assert plain.context_hash == plain.exact_hash
+    assert len(digest_calls) == 1
+
+    digest_calls.clear()
+    semantic_messages = [{"role": "user", "content": "Name the capital city of France."}]
+    semantic = RequestCacheKey.build(
+        "a", "openai/mock-model", "openai", semantic_messages, {}, {}, semantic=True
+    )
+    assert semantic.semantic_prompt == semantic_messages[0]["content"]
+    assert semantic.context_hash == original_digest(
+        [
+            ["request-v1", "a", "openai/mock-model", "openai", None, {}, {}],
+            ["capital-city-v1", "France"],
+        ]
+    )
+    assert semantic.exact_hash == original_digest(
+        [
+            ["request-v1", "a", "openai/mock-model", "openai", None, {}, {}],
+            semantic_messages,
+        ]
+    )
+    assert len(digest_calls) == 2
+
+
 @pytest.fixture
 def upstream(test_app, monkeypatch):
     client, app = test_app
