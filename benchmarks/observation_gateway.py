@@ -73,7 +73,7 @@ def kernel() -> dict[str, Any]:
     cold = score(time.perf_counter_ns())
     cases = {"serial": [score(time.perf_counter_ns()) for _ in range(512)]}
     for count in (1, 4, 16):
-        rows = []
+        rows: list[list[float]] = []
         with ThreadPoolExecutor(max_workers=count) as pool:
             for _ in range(512 // count):
                 tasks = [pool.submit(score, time.perf_counter_ns()) for _ in range(count)]
