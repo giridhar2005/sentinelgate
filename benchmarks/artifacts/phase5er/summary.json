@@ -1,0 +1,2476 @@
+{
+  "baseline_commit": "bc610a0-seed62351",
+  "candidate_commit": "9e296f7-seed62351",
+  "evidence_type": "local_mocked_gateway_descriptive_comparison",
+  "limitations": [
+    "Descriptive local mocked HTTP evidence; not a live-provider or production-traffic benchmark.",
+    "Request order and concurrent semantic cache publication can vary across executions.",
+    "Whole-process RSS includes model and runtime initialization and is not attributable to the change.",
+    "Cache-class/provider mismatches are reported, not hidden or treated as correctness proof."
+  ],
+  "metric_aggregation": "median of trial-level percentiles and scalar summaries",
+  "rows": [
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.0216565,
+          "p95": 0.026727225,
+          "p99": 0.028614264999999993
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.146666236105375,
+          "p95": 0.8024443275644443,
+          "p99": 0.8979304268723354
+        },
+        "latency_ms": {
+          "p50": 3.684475,
+          "p95": 4.134007499999999,
+          "p99": 4.784834499999997
+        },
+        "lookup_ms": {
+          "p50": 0.0190625,
+          "p95": 0.03305312499999999,
+          "p99": 0.05019349999999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.0,
+          "p95": 1.18675,
+          "p99": 1.3471499999999996
+        },
+        "process_cpu_pct": 100.46871217466196,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 264.78088996691247,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.024979,
+          "p95": 0.0287357,
+          "p99": 0.030712719999999985
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.13024976942688227,
+          "p95": 0.8451815519947558,
+          "p99": 0.9406737802783027
+        },
+        "latency_ms": {
+          "p50": 3.7256,
+          "p95": 4.0663075,
+          "p99": 4.204204
+        },
+        "lookup_ms": {
+          "p50": 0.018645750000000003,
+          "p95": 0.033681824999999985,
+          "p99": 0.04633029499999997
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.0225,
+          "p95": 1.1457499999999998,
+          "p99": 1.2382
+        },
+        "process_cpu_pct": 100.97903123535937,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 264.26924208088815,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "exact_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.020875,
+          "p95": 0.024024675000000002,
+          "p99": 0.025874859999999993
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.4258749831933528,
+          "p95": 1.1839195896754964,
+          "p99": 1.5769410258508287
+        },
+        "latency_ms": {
+          "p50": 6.893875,
+          "p95": 16.110692499999978,
+          "p99": 31.02508999999992
+        },
+        "lookup_ms": {
+          "p50": 0.06667725000000001,
+          "p95": 0.24625639999999993,
+          "p99": 0.3995035599999992
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.7875,
+          "p95": 5.809749999999974,
+          "p99": 20.12844999999993
+        },
+        "process_cpu_pct": 134.82409286583317,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 455.31188395207516,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02448925,
+          "p95": 0.031005074999999997,
+          "p99": 0.034917265
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.39981275040190667,
+          "p95": 1.0038352513220161,
+          "p99": 1.4219711060286495
+        },
+        "latency_ms": {
+          "p50": 7.3876,
+          "p95": 18.28396999999999,
+          "p99": 34.48313249999993
+        },
+        "lookup_ms": {
+          "p50": 0.07105225,
+          "p95": 0.2950142499999999,
+          "p99": 0.44533991999999945
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.9549999999999998,
+          "p95": 5.873499999999992,
+          "p99": 16.186499999999967
+        },
+        "process_cpu_pct": 131.69563627531085,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 416.9344995118587,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "exact_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02194825,
+          "p95": 0.02628975,
+          "p99": 0.02834610999999999
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.688249467406422,
+          "p95": 3.188818733906373,
+          "p99": 3.548837135604117
+        },
+        "latency_ms": {
+          "p50": 25.955575,
+          "p95": 59.89305749999998,
+          "p99": 74.91797249999996
+        },
+        "lookup_ms": {
+          "p50": 0.06783325,
+          "p95": 0.3957019249999999,
+          "p99": 0.6422382499999997
+        },
+        "pipeline_latency_ms": {
+          "p50": 5.4875,
+          "p95": 13.107499999999996,
+          "p99": 34.12494999999988
+        },
+        "process_cpu_pct": 128.67680211843307,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 441.0643893554311,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.0244375,
+          "p95": 0.03199865,
+          "p99": 0.03950838999999999
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 2.2865625069243833,
+          "p95": 3.9378718589432538,
+          "p99": 4.307374374475329
+        },
+        "latency_ms": {
+          "p50": 30.255125,
+          "p95": 61.845384999999965,
+          "p99": 86.28429549999993
+        },
+        "lookup_ms": {
+          "p50": 0.07351025,
+          "p95": 0.44517962499999997,
+          "p99": 0.6729548899999991
+        },
+        "pipeline_latency_ms": {
+          "p50": 5.8925,
+          "p95": 14.972499999999986,
+          "p99": 39.26314999999995
+        },
+        "process_cpu_pct": 132.2572033641443,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 416.57906170603565,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "exact_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.03202125,
+          "p95": 0.04013349999999999,
+          "p99": 0.05002923499999996
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005625,
+          "p95": 0.0006895749999999998,
+          "p99": 0.0007669249999999999
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.46002074668649584,
+          "p95": 0.805650558322668,
+          "p99": 1.0497901937924325
+        },
+        "latency_ms": {
+          "p50": 11.143424999999999,
+          "p95": 12.536099999999998,
+          "p99": 14.480836499999995
+        },
+        "lookup_ms": {
+          "p50": 0.0244065,
+          "p95": 0.04298379999999999,
+          "p99": 0.05620546999999995
+        },
+        "pipeline_latency_ms": {
+          "p50": 8.260000000000002,
+          "p95": 9.219999999999999,
+          "p99": 11.07469999999999
+        },
+        "process_cpu_pct": 59.7534908181069,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 87.90159115137203,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.038073,
+          "p95": 0.04588615,
+          "p99": 0.06719937499999992
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.0006675499999999999,
+          "p99": 0.0007977649999999994
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.44081249507144094,
+          "p95": 0.8743536775000393,
+          "p99": 1.4807760220719461
+        },
+        "latency_ms": {
+          "p50": 11.255175,
+          "p95": 13.333554999999999,
+          "p99": 20.072093499999994
+        },
+        "lookup_ms": {
+          "p50": 0.0246045,
+          "p95": 0.0463549,
+          "p99": 0.054313609999999964
+        },
+        "pipeline_latency_ms": {
+          "p50": 8.3225,
+          "p95": 9.4695,
+          "p99": 13.476249999999986
+        },
+        "process_cpu_pct": 59.303095924959,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 86.70766942972128,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_key_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.032260250000000004,
+          "p95": 0.04241442499999999,
+          "p99": 0.04950249999999999
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.0006281499999999998,
+          "p99": 0.0007460149999999998
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.26556249940767884,
+          "p95": 1.1516290251165624,
+          "p99": 1.5541104960720982
+        },
+        "latency_ms": {
+          "p50": 16.518974999999998,
+          "p95": 34.40025499999999,
+          "p99": 63.07312449999989
+        },
+        "lookup_ms": {
+          "p50": 0.038958,
+          "p95": 0.19143022499999998,
+          "p99": 0.5460519849999974
+        },
+        "pipeline_latency_ms": {
+          "p50": 11.4375,
+          "p95": 19.442249999999994,
+          "p99": 40.676149999999886
+        },
+        "process_cpu_pct": 116.32272955784165,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 202.17778973119943,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.04293775,
+          "p95": 0.05692547499999999,
+          "p99": 0.06977342
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.0006465749999999999,
+          "p99": 0.0007082049999999999
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.28313549410086125,
+          "p95": 1.2675757374381633,
+          "p99": 1.8657213519327336
+        },
+        "latency_ms": {
+          "p50": 17.946525,
+          "p95": 34.381362499999994,
+          "p99": 47.35534999999997
+        },
+        "lookup_ms": {
+          "p50": 0.043979500000000005,
+          "p95": 0.201571875,
+          "p99": 0.5634787649999982
+        },
+        "pipeline_latency_ms": {
+          "p50": 11.885,
+          "p95": 21.212249999999994,
+          "p99": 29.637849999999986
+        },
+        "process_cpu_pct": 120.07543978811893,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 196.83821139804854,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_key_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.03256225,
+          "p95": 0.042507299999999984,
+          "p99": 0.06717529499999997
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.000605525,
+          "p99": 0.0006544049999999999
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.7043019868433475,
+          "p95": 2.683837359654716,
+          "p99": 3.48938069248106
+        },
+        "latency_ms": {
+          "p50": 42.123925,
+          "p95": 172.31922999999995,
+          "p99": 232.9446994999999
+        },
+        "lookup_ms": {
+          "p50": 0.11283325,
+          "p95": 0.7767197749999994,
+          "p99": 1.3027586899999992
+        },
+        "pipeline_latency_ms": {
+          "p50": 23.9425,
+          "p95": 141.807,
+          "p99": 190.0409499999999
+        },
+        "process_cpu_pct": 114.67858868164782,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 206.0175493645508,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.0458335,
+          "p95": 0.06807289999999999,
+          "p99": 0.08447977999999995
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.000625,
+          "p99": 0.0007047199999999998
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.7976875058375299,
+          "p95": 3.1115312449401245,
+          "p99": 7.597783537639787
+        },
+        "latency_ms": {
+          "p50": 49.247474999999994,
+          "p95": 191.4232974999999,
+          "p99": 245.79378549999979
+        },
+        "lookup_ms": {
+          "p50": 0.10207275,
+          "p95": 0.9933552249999997,
+          "p99": 1.3923164199999976
+        },
+        "pipeline_latency_ms": {
+          "p50": 25.7225,
+          "p95": 142.73724999999996,
+          "p99": 208.9722499999998
+        },
+        "process_cpu_pct": 111.71172790790351,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 201.36652979403806,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_key_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.37902074109297246,
+          "p95": 0.8097998361336067,
+          "p99": 0.9145209894631985
+        },
+        "latency_ms": {
+          "p50": 10.89715,
+          "p95": 11.709555,
+          "p99": 15.988538499999994
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 8.2025,
+          "p95": 8.818999999999999,
+          "p99": 12.205499999999994
+        },
+        "process_cpu_pct": 58.903571797446396,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 88.97417404875618,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.3773854987230152,
+          "p95": 0.7428385608363897,
+          "p99": 0.9065408131573349
+        },
+        "latency_ms": {
+          "p50": 10.8774,
+          "p95": 11.660942499999999,
+          "p99": 13.180591999999997
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 8.155000000000001,
+          "p95": 8.737499999999999,
+          "p99": 9.498299999999997
+        },
+        "process_cpu_pct": 58.77918937190722,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 90.77169019575214,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.3138957399642095,
+          "p95": 1.1529836701811291,
+          "p99": 1.4794892416102807
+        },
+        "latency_ms": {
+          "p50": 16.593225,
+          "p95": 29.063502499999988,
+          "p99": 43.10038649999994
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 11.4025,
+          "p95": 21.66574999999999,
+          "p99": 36.54209999999994
+        },
+        "process_cpu_pct": 112.95188543188539,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 210.1414126959121,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.3157079918310046,
+          "p95": 1.3789381569949908,
+          "p99": 5.475657348870301
+        },
+        "latency_ms": {
+          "p50": 16.672224999999997,
+          "p95": 32.329514999999994,
+          "p99": 58.94287399999995
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 11.572500000000002,
+          "p95": 23.431249999999984,
+          "p99": 46.46439999999989
+        },
+        "process_cpu_pct": 114.08891202028079,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 198.56013654255312,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.7481977518182248,
+          "p95": 2.878511445305776,
+          "p99": 3.4130424336763103
+        },
+        "latency_ms": {
+          "p50": 45.35445,
+          "p95": 148.1037649999999,
+          "p99": 249.07830499999997
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 22.96,
+          "p95": 119.60899999999997,
+          "p99": 195.30669999999992
+        },
+        "process_cpu_pct": 107.4316422168215,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 213.04249744017136,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.7320005097426474,
+          "p95": 2.978426283516455,
+          "p99": 4.671948561153838
+        },
+        "latency_ms": {
+          "p50": 44.559075,
+          "p95": 177.23363,
+          "p99": 260.7900494999999
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 24.2575,
+          "p95": 97.99799999999998,
+          "p99": 212.24364999999966
+        },
+        "process_cpu_pct": 94.94847114933184,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 183.7980719253878,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "long_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.0233125,
+          "p95": 0.029886925,
+          "p99": 0.034896594999999975
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005415,
+          "p95": 0.0007110749999999998,
+          "p99": 0.0008211099999999999
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.24454150116071105,
+          "p95": 0.5763980385381728,
+          "p99": 0.8978472650051119
+        },
+        "latency_ms": {
+          "p50": 10.637374999999999,
+          "p95": 11.7234125,
+          "p99": 12.764971999999997
+        },
+        "lookup_ms": {
+          "p50": 0.012635750000000001,
+          "p95": 0.01895852499999999,
+          "p99": 0.032019154999999945
+        },
+        "pipeline_latency_ms": {
+          "p50": 7.7675,
+          "p95": 8.350249999999999,
+          "p99": 9.145399999999999
+        },
+        "process_cpu_pct": 56.07748388953691,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 92.19376806668612,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02680175,
+          "p95": 0.03491264999999999,
+          "p99": 0.04440980999999998
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005205,
+          "p95": 0.0006685999999999999,
+          "p99": 0.0008058749999999993
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.2323125081602484,
+          "p95": 0.6217508853296748,
+          "p99": 1.259631158318371
+        },
+        "latency_ms": {
+          "p50": 10.620000000000001,
+          "p95": 12.979484999999997,
+          "p99": 17.798479499999992
+        },
+        "lookup_ms": {
+          "p50": 0.01206225,
+          "p95": 0.02508124999999998,
+          "p99": 0.04367077999999994
+        },
+        "pipeline_latency_ms": {
+          "p50": 7.7725,
+          "p95": 9.33475,
+          "p99": 13.761999999999988
+        },
+        "process_cpu_pct": 54.94738368517157,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 89.35638460596533,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "proxy_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02205225,
+          "p95": 0.027750699999999996,
+          "p99": 0.032992779999999985
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.0006065749999999998,
+          "p99": 0.0006802349999999997
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.19961499492637813,
+          "p95": 0.7387290825136005,
+          "p99": 1.031223362369929
+        },
+        "latency_ms": {
+          "p50": 15.3606,
+          "p95": 25.2060175,
+          "p99": 36.53259949999999
+        },
+        "lookup_ms": {
+          "p50": 0.03421875,
+          "p95": 0.18102794999999994,
+          "p99": 0.27800002999999956
+        },
+        "pipeline_latency_ms": {
+          "p50": 10.4475,
+          "p95": 17.339499999999994,
+          "p99": 24.52684999999997
+        },
+        "process_cpu_pct": 119.83933830456286,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 231.9977732411128,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.025052249999999998,
+          "p95": 0.029585575000000003,
+          "p99": 0.03693391999999995
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.000646,
+          "p99": 0.0006630149999999999
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.2077499812003225,
+          "p95": 0.925216714676935,
+          "p99": 1.2602144034462976
+        },
+        "latency_ms": {
+          "p50": 15.446975,
+          "p95": 31.13482249999999,
+          "p99": 53.64222399999984
+        },
+        "lookup_ms": {
+          "p50": 0.031698000000000004,
+          "p95": 0.19299567499999995,
+          "p99": 0.3099292499999998
+        },
+        "pipeline_latency_ms": {
+          "p50": 9.809999999999999,
+          "p95": 20.150499999999994,
+          "p99": 37.809449999999906
+        },
+        "process_cpu_pct": 110.90209684734828,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 219.93156119147358,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "proxy_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02160425,
+          "p95": 0.025337524999999996,
+          "p99": 0.030841794999999984
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.00046925,
+          "p95": 0.0005840749999999999,
+          "p99": 0.000633405
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.6003645103191957,
+          "p95": 2.0272757159546013,
+          "p99": 2.509542712359689
+        },
+        "latency_ms": {
+          "p50": 33.7349,
+          "p95": 150.2540524999999,
+          "p99": 208.8277369999999
+        },
+        "lookup_ms": {
+          "p50": 0.07520824999999999,
+          "p95": 0.4254123249999999,
+          "p99": 0.5017368749999997
+        },
+        "pipeline_latency_ms": {
+          "p50": 18.1875,
+          "p95": 102.79724999999995,
+          "p99": 175.32359999999983
+        },
+        "process_cpu_pct": 110.88621648329296,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 240.38892236494178,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "miss": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.025937500000000002,
+          "p95": 0.033981975,
+          "p99": 0.03862051499999999
+        },
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0005,
+          "p95": 0.00060505,
+          "p99": 0.0007007349999999996
+        },
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.7073124870657921,
+          "p95": 2.3643284468562333,
+          "p99": 3.0070152462576516
+        },
+        "latency_ms": {
+          "p50": 41.307675,
+          "p95": 149.167815,
+          "p99": 237.04873649999985
+        },
+        "lookup_ms": {
+          "p50": 0.08506274999999999,
+          "p95": 0.4637895749999999,
+          "p99": 0.6965011099999994
+        },
+        "pipeline_latency_ms": {
+          "p50": 21.22,
+          "p95": 56.99499999999987,
+          "p99": 166.70179999999988
+        },
+        "process_cpu_pct": 111.15553858798614,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 234.01881553786458,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "proxy_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "semantic": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02821875,
+          "p95": 0.035594324999999996,
+          "p99": 0.03890785999999999
+        },
+        "embedding_memo_hits": 354,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0014377500000000002,
+          "p95": 0.0018391749999999998,
+          "p99": 2.7454740649999776
+        },
+        "encoder_outputs": 6,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.12116649304516613,
+          "p95": 0.7761136264889501,
+          "p99": 0.9531893717939963
+        },
+        "latency_ms": {
+          "p50": 3.900575,
+          "p95": 4.625002499999999,
+          "p99": 7.88547299999998
+        },
+        "lookup_ms": {
+          "p50": 0.20600025,
+          "p95": 0.2585314249999999,
+          "p99": 3.0751627649999773
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.185,
+          "p95": 1.4342499999999996,
+          "p99": 4.360799999999978
+        },
+        "process_cpu_pct": 102.3529128800872,
+        "process_peak_rss_bytes": 321257472.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 242.68575169274072,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "semantic": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02831225,
+          "p95": 0.031758325,
+          "p99": 0.03384659499999999
+        },
+        "embedding_memo_hits": 354,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.001459,
+          "p95": 0.00168855,
+          "p99": 2.6004814699999788
+        },
+        "encoder_outputs": 6,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.12097899161744863,
+          "p95": 0.6763262179447338,
+          "p99": 0.8167958582635036
+        },
+        "latency_ms": {
+          "p50": 3.86355,
+          "p95": 4.4313224999999985,
+          "p99": 7.262170499999982
+        },
+        "lookup_ms": {
+          "p50": 0.199125,
+          "p95": 0.23548887499999993,
+          "p99": 2.8622638599999783
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.16,
+          "p95": 1.3789999999999991,
+          "p99": 4.200349999999979
+        },
+        "process_cpu_pct": 101.81692486917495,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 251.19714231349496,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.027208,
+          "p95": 0.0326396,
+          "p99": 0.03485660999999999
+        },
+        "embedding_memo_hits": 280,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0014795,
+          "p95": 5.052062499999997,
+          "p99": 6.663070779999999
+        },
+        "encoder_outputs": 5,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.3380209964234382,
+          "p95": 0.9461040928727014,
+          "p99": 1.1610333144199099
+        },
+        "latency_ms": {
+          "p50": 6.7446,
+          "p95": 17.518859999999982,
+          "p99": 41.61579099999988
+        },
+        "lookup_ms": {
+          "p50": 0.23316625,
+          "p95": 5.254893574999997,
+          "p99": 6.9429869549999985
+        },
+        "pipeline_latency_ms": {
+          "p50": 2.1475,
+          "p95": 12.051749999999988,
+          "p99": 23.833099999999988
+        },
+        "process_cpu_pct": 136.5788605876466,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 410.99134396306056,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.02807275,
+          "p95": 0.033078125,
+          "p99": 0.039502735
+        },
+        "embedding_memo_hits": 280,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0015,
+          "p95": 4.913679199999999,
+          "p99": 6.6627639699999985
+        },
+        "encoder_outputs": 5,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.38489575672429055,
+          "p95": 1.0011842168751173,
+          "p99": 1.359669644152746
+        },
+        "latency_ms": {
+          "p50": 6.85135,
+          "p95": 17.016457499999998,
+          "p99": 33.54052649999999
+        },
+        "lookup_ms": {
+          "p50": 0.29070850000000004,
+          "p95": 5.2599728999999975,
+          "p99": 7.022501204999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 2.0625,
+          "p95": 11.014249999999997,
+          "p99": 18.00344999999993
+        },
+        "process_cpu_pct": 136.21994722435605,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 424.23503445682536,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 120,
+          "semantic": 240
+        },
+        "cache_key_ms": {
+          "p50": 0.02773925,
+          "p95": 0.03347049999999999,
+          "p99": 0.04185301499999999
+        },
+        "embedding_memo_hits": 228,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.001417,
+          "p95": 0.061493899999996646,
+          "p99": 5.525942984999993
+        },
+        "encoder_outputs": 4,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.942822986165993,
+          "p95": 3.0595540345530026,
+          "p99": 3.2790162856690586
+        },
+        "latency_ms": {
+          "p50": 27.444074999999998,
+          "p95": 63.47841749999999,
+          "p99": 79.57002449999997
+        },
+        "lookup_ms": {
+          "p50": 0.24950025,
+          "p95": 0.991449124999999,
+          "p99": 5.7432238899999914
+        },
+        "pipeline_latency_ms": {
+          "p50": 5.745,
+          "p95": 14.86799999999996,
+          "p99": 30.260749999999923
+        },
+        "process_cpu_pct": 137.91487596104372,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 417.03016901277124,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 120,
+          "semantic": 240
+        },
+        "cache_key_ms": {
+          "p50": 0.02809375,
+          "p95": 0.0324719,
+          "p99": 0.03613915499999999
+        },
+        "embedding_memo_hits": 227,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0014482499999999999,
+          "p95": 0.07977514999999574,
+          "p99": 5.693102659999994
+        },
+        "encoder_outputs": 4,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 2.1119272569194436,
+          "p95": 3.2188581084483303,
+          "p99": 3.4765883156796913
+        },
+        "latency_ms": {
+          "p50": 27.945525,
+          "p95": 54.94256999999998,
+          "p99": 70.16128799999996
+        },
+        "lookup_ms": {
+          "p50": 0.28815599999999997,
+          "p95": 0.9978998499999986,
+          "p99": 5.787701169999993
+        },
+        "pipeline_latency_ms": {
+          "p50": 5.6075,
+          "p95": 11.34174999999999,
+          "p99": 24.85914999999992
+        },
+        "process_cpu_pct": 151.014949871944,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 448.5610633427002,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_hit"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 96,
+          "miss": 52,
+          "semantic": 212
+        },
+        "cache_key_ms": {
+          "p50": 0.032364500000000004,
+          "p95": 0.039518775000000006,
+          "p99": 0.047823094999999954
+        },
+        "embedding_memo_hits": 118,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0021349999999999997,
+          "p95": 6.595825825,
+          "p99": 6.792334735
+        },
+        "encoder_outputs": 146,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.1854375150287524,
+          "p95": 0.6703663806547411,
+          "p99": 0.8126431080745533
+        },
+        "latency_ms": {
+          "p50": 4.419625,
+          "p95": 11.679974999999999,
+          "p99": 12.260874999999999
+        },
+        "lookup_ms": {
+          "p50": 0.176625,
+          "p95": 6.6692614500000005,
+          "p99": 6.75034186
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.3475000000000001,
+          "p95": 8.177249999999999,
+          "p99": 8.444199999999999
+        },
+        "process_cpu_pct": 101.38729149795392,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 147.01439074919148,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 52
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 96,
+          "miss": 52,
+          "semantic": 212
+        },
+        "cache_key_ms": {
+          "p50": 0.03393725,
+          "p95": 0.04427869999999999,
+          "p99": 0.053304154999999964
+        },
+        "embedding_memo_hits": 118,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.00230225,
+          "p95": 6.89974675,
+          "p99": 7.194794179999999
+        },
+        "encoder_outputs": 146,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.21954148542135954,
+          "p95": 0.843627817812376,
+          "p99": 1.1812685176846562
+        },
+        "latency_ms": {
+          "p50": 4.8891,
+          "p95": 13.133795,
+          "p99": 15.286943499999989
+        },
+        "lookup_ms": {
+          "p50": 0.1786975,
+          "p95": 6.6851404500000005,
+          "p99": 7.042670764999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.4449999999999998,
+          "p95": 8.808250000000001,
+          "p99": 9.426549999999999
+        },
+        "process_cpu_pct": 99.5447013955715,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 133.29083411762377,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 52
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_mixed"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 136,
+          "miss": 9,
+          "semantic": 215
+        },
+        "cache_key_ms": {
+          "p50": 0.0330005,
+          "p95": 0.040955174999999996,
+          "p99": 0.04686638999999995
+        },
+        "embedding_memo_hits": 120,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.00271875,
+          "p95": 7.34138005,
+          "p99": 7.646311605000001
+        },
+        "encoder_outputs": 105,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.31368748750537634,
+          "p95": 1.0598301683785394,
+          "p99": 1.3456076604779819
+        },
+        "latency_ms": {
+          "p50": 9.537500000000001,
+          "p95": 22.850092499999988,
+          "p99": 40.613981499999966
+        },
+        "lookup_ms": {
+          "p50": 0.44134375,
+          "p95": 7.637080525,
+          "p99": 7.941315734999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 3.8075,
+          "p95": 13.14974999999999,
+          "p99": 31.92984999999996
+        },
+        "process_cpu_pct": 211.77080103908997,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 336.98598793620164,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 9
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 136,
+          "miss": 9,
+          "semantic": 215
+        },
+        "cache_key_ms": {
+          "p50": 0.0332295,
+          "p95": 0.0431991,
+          "p99": 0.053811904999999945
+        },
+        "embedding_memo_hits": 119,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.6002707500000001,
+          "p95": 7.223531425,
+          "p99": 7.424054559999998
+        },
+        "encoder_outputs": 105,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.26079174131155014,
+          "p95": 1.0117020778125148,
+          "p99": 1.3178702953155155
+        },
+        "latency_ms": {
+          "p50": 9.703675,
+          "p95": 22.449017499999968,
+          "p99": 39.215323999999896
+        },
+        "lookup_ms": {
+          "p50": 0.4999585,
+          "p95": 7.626881074999999,
+          "p99": 7.941690779999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 4.0625,
+          "p95": 11.84225,
+          "p99": 17.274999999999988
+        },
+        "process_cpu_pct": 214.63853000261344,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 346.306404281597,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 9
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_mixed"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 145,
+          "miss": 3,
+          "semantic": 212
+        },
+        "cache_key_ms": {
+          "p50": 0.03307325,
+          "p95": 0.04530192499999999,
+          "p99": 0.04926934499999999
+        },
+        "embedding_memo_hits": 113,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.002813,
+          "p95": 7.5980652499999985,
+          "p99": 8.033926529999999
+        },
+        "encoder_outputs": 98,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.7404999816790223,
+          "p95": 3.6563034489518027,
+          "p99": 3.885355265229009
+        },
+        "latency_ms": {
+          "p50": 32.78305,
+          "p95": 68.09836,
+          "p99": 80.71939499999993
+        },
+        "lookup_ms": {
+          "p50": 0.7003855,
+          "p95": 8.06047765,
+          "p99": 8.360906439999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 11.3225,
+          "p95": 19.82774999999998,
+          "p99": 31.026499999999928
+        },
+        "process_cpu_pct": 213.14938009185332,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 378.7795371106901,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 3
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 145,
+          "miss": 3,
+          "semantic": 212
+        },
+        "cache_key_ms": {
+          "p50": 0.03170825,
+          "p95": 0.04123124999999999,
+          "p99": 0.04917389
+        },
+        "embedding_memo_hits": 113,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.002875,
+          "p95": 7.30556045,
+          "p99": 7.42458466
+        },
+        "encoder_outputs": 98,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.7743544885888696,
+          "p95": 3.420343724428676,
+          "p99": 4.185341238626279
+        },
+        "latency_ms": {
+          "p50": 31.51965,
+          "p95": 66.60555499999998,
+          "p99": 84.34966299999996
+        },
+        "lookup_ms": {
+          "p50": 0.7113434999999999,
+          "p95": 7.925864575,
+          "p99": 8.275499345
+        },
+        "pipeline_latency_ms": {
+          "p50": 8.962499999999999,
+          "p95": 20.4425,
+          "p99": 28.788249999999994
+        },
+        "process_cpu_pct": 247.67055093667383,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 395.40034343448224,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 3
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_mixed"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 167,
+          "miss": 6,
+          "semantic": 187
+        },
+        "cache_key_ms": {
+          "p50": 0.0325105,
+          "p95": 0.038357274999999996,
+          "p99": 0.04384286
+        },
+        "embedding_memo_hits": 2,
+        "embedding_or_memo_access_ms": {
+          "p50": 6.3715209999999995,
+          "p95": 6.8275016,
+          "p99": 7.0602520900000005
+        },
+        "encoder_outputs": 193,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.23843749659135938,
+          "p95": 0.77524155494757,
+          "p99": 0.9278389377868733
+        },
+        "latency_ms": {
+          "p50": 10.417225,
+          "p95": 11.166772499999995,
+          "p99": 14.997737999999988
+        },
+        "lookup_ms": {
+          "p50": 6.30119775,
+          "p95": 6.590044649999999,
+          "p99": 7.187811564999998
+        },
+        "pipeline_latency_ms": {
+          "p50": 7.505,
+          "p95": 7.808999999999999,
+          "p99": 9.307999999999996
+        },
+        "process_cpu_pct": 101.354914288304,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 107.48638550435079,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 6
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 167,
+          "miss": 6,
+          "semantic": 187
+        },
+        "cache_key_ms": {
+          "p50": 0.034093750000000006,
+          "p95": 0.0413146,
+          "p99": 0.04719374999999995
+        },
+        "embedding_memo_hits": 2,
+        "embedding_or_memo_access_ms": {
+          "p50": 6.28875,
+          "p95": 6.716826899999999,
+          "p99": 7.087415419999999
+        },
+        "encoder_outputs": 193,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.2812710008583963,
+          "p95": 0.74246886651963,
+          "p99": 0.923031527199782
+        },
+        "latency_ms": {
+          "p50": 10.53425,
+          "p95": 11.615175,
+          "p99": 16.989866499999987
+        },
+        "lookup_ms": {
+          "p50": 6.287573,
+          "p95": 6.738990625,
+          "p99": 7.202694684999997
+        },
+        "pipeline_latency_ms": {
+          "p50": 7.5325,
+          "p95": 8.308,
+          "p99": 10.30619999999999
+        },
+        "process_cpu_pct": 100.03645850861129,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 106.01041290740326,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 6
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_unique"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 94,
+          "miss": 34,
+          "semantic": 232
+        },
+        "cache_key_ms": {
+          "p50": 0.037552,
+          "p95": 0.04659327499999999,
+          "p99": 0.052784684999999984
+        },
+        "embedding_memo_hits": 6,
+        "embedding_or_memo_access_ms": {
+          "p50": 7.189791250000001,
+          "p95": 8.3778075,
+          "p99": 9.450860474999995
+        },
+        "encoder_outputs": 266,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.33589600934647024,
+          "p95": 1.1282794934231786,
+          "p99": 1.715673153521493
+        },
+        "latency_ms": {
+          "p50": 14.835474999999999,
+          "p95": 25.366737499999996,
+          "p99": 35.76506549999996
+        },
+        "lookup_ms": {
+          "p50": 7.441052,
+          "p95": 8.75418095,
+          "p99": 9.632006154999996
+        },
+        "pipeline_latency_ms": {
+          "p50": 9.5175,
+          "p95": 14.940749999999998,
+          "p99": 17.824399999999997
+        },
+        "process_cpu_pct": 257.4813042574102,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 259.44409578776975,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 34
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 94,
+          "miss": 34,
+          "semantic": 232
+        },
+        "cache_key_ms": {
+          "p50": 0.03795825,
+          "p95": 0.050405349999999995,
+          "p99": 0.056734219999999995
+        },
+        "embedding_memo_hits": 6,
+        "embedding_or_memo_access_ms": {
+          "p50": 7.2559585,
+          "p95": 8.167828075,
+          "p99": 8.471806
+        },
+        "encoder_outputs": 266,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.36368750443216413,
+          "p95": 1.3325637351954356,
+          "p99": 1.8536119745112942
+        },
+        "latency_ms": {
+          "p50": 15.1294,
+          "p95": 25.2574325,
+          "p99": 33.44826649999999
+        },
+        "lookup_ms": {
+          "p50": 7.510552,
+          "p95": 8.593118749999999,
+          "p99": 9.09532158
+        },
+        "pipeline_latency_ms": {
+          "p50": 9.75,
+          "p95": 17.93549999999999,
+          "p99": 26.14974999999998
+        },
+        "process_cpu_pct": 264.06186520169217,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 251.36881139899808,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 34
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_unique"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 94,
+          "miss": 32,
+          "semantic": 234
+        },
+        "cache_key_ms": {
+          "p50": 0.0375625,
+          "p95": 0.053356799999999996,
+          "p99": 0.06951159499999987
+        },
+        "embedding_memo_hits": 11,
+        "embedding_or_memo_access_ms": {
+          "p50": 7.3297705,
+          "p95": 8.10916035,
+          "p99": 8.644458245
+        },
+        "encoder_outputs": 266,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.5433332446264103,
+          "p95": 3.8444416932179593,
+          "p99": 5.220410844485742
+        },
+        "latency_ms": {
+          "p50": 46.121425,
+          "p95": 81.644325,
+          "p99": 96.61819549999996
+        },
+        "lookup_ms": {
+          "p50": 7.829594,
+          "p95": 9.054403825,
+          "p99": 9.618539235
+        },
+        "pipeline_latency_ms": {
+          "p50": 19.89,
+          "p95": 34.67149999999998,
+          "p99": 37.57269999999998
+        },
+        "process_cpu_pct": 306.8870139739822,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 294.4513838965279,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 32
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 94,
+          "miss": 32,
+          "semantic": 234
+        },
+        "cache_key_ms": {
+          "p50": 0.0391565,
+          "p95": 0.05779967499999999,
+          "p99": 0.08478812499999996
+        },
+        "embedding_memo_hits": 11,
+        "embedding_or_memo_access_ms": {
+          "p50": 7.63358375,
+          "p95": 8.768994875,
+          "p99": 9.27839895
+        },
+        "encoder_outputs": 266,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 1.734447490889579,
+          "p95": 4.0285844399477355,
+          "p99": 5.341570157033857
+        },
+        "latency_ms": {
+          "p50": 45.800425000000004,
+          "p95": 84.96905999999998,
+          "p99": 101.74010949999999
+        },
+        "lookup_ms": {
+          "p50": 8.2005,
+          "p95": 9.628173799999999,
+          "p99": 10.103103874999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 18.402500000000003,
+          "p95": 33.72275,
+          "p99": 36.355949999999986
+        },
+        "process_cpu_pct": 307.39872881780525,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 291.9989899981931,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 32
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "semantic_unique"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.19791699014604092,
+          "p95": 0.5570583278313279,
+          "p99": 0.676913428469561
+        },
+        "latency_ms": {
+          "p50": 10.490350000000001,
+          "p95": 11.72622,
+          "p99": 12.185208999999999
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 7.73,
+          "p95": 8.54875,
+          "p99": 8.7193
+        },
+        "process_cpu_pct": 55.22338142493336,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 94.3009255373106,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.18553152040112764,
+          "p95": 0.5681805181666277,
+          "p99": 0.6283026630990207
+        },
+        "latency_ms": {
+          "p50": 10.439825,
+          "p95": 10.951664999999998,
+          "p99": 14.254687999999978
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 7.717499999999999,
+          "p95": 8.033000000000001,
+          "p99": 10.672949999999982
+        },
+        "process_cpu_pct": 53.51416579780235,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 94.6500174024257,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "short_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.19545824034139514,
+          "p95": 0.6997972595854662,
+          "p99": 0.8217894632252862
+        },
+        "latency_ms": {
+          "p50": 13.815375,
+          "p95": 23.95168499999999,
+          "p99": 41.382017999999974
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 9.2975,
+          "p95": 17.815249999999995,
+          "p99": 34.92134999999996
+        },
+        "process_cpu_pct": 112.06781831943631,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 244.8900734688012,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.21618747268803418,
+          "p95": 0.8683741325512526,
+          "p99": 1.1432526292628613
+        },
+        "latency_ms": {
+          "p50": 15.43305,
+          "p95": 27.282919999999997,
+          "p99": 36.846470999999966
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 10.2125,
+          "p95": 17.9165,
+          "p99": 24.961149999999947
+        },
+        "process_cpu_pct": 115.91885856080559,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 228.6437308525484,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "short_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.6011665100231767,
+          "p95": 2.1075996774015944,
+          "p99": 6.137537221657106
+        },
+        "latency_ms": {
+          "p50": 33.381275,
+          "p95": 162.04823749999997,
+          "p99": 219.80502399999983
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 18.292499999999997,
+          "p95": 143.66199999999998,
+          "p99": 184.04424999999986
+        },
+        "process_cpu_pct": 103.9950689317457,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 223.97523725984206,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "before": {
+        "cache_classes": {
+          "bypass": 360
+        },
+        "cache_key_ms": null,
+        "embedding_memo_hits": 0,
+        "embedding_or_memo_access_ms": null,
+        "encoder_outputs": 0,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.6109792739152908,
+          "p95": 2.2967292607063428,
+          "p99": 2.5876708445139225
+        },
+        "latency_ms": {
+          "p50": 36.361025,
+          "p95": 149.131755,
+          "p99": 211.20413899999983
+        },
+        "lookup_ms": null,
+        "pipeline_latency_ms": {
+          "p50": 19.23,
+          "p95": 100.84499999999993,
+          "p99": 183.99814999999987
+        },
+        "process_cpu_pct": 102.81162679197956,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 237.33480126086783,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 360
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "short_miss"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.0278955,
+          "p95": 0.03274752499999999,
+          "p99": 0.05772374999999993
+        },
+        "embedding_memo_hits": 290,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.001458,
+          "p95": 0.0018812499999999997,
+          "p99": 6.297819029999999
+        },
+        "encoder_outputs": 10,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.09718799265101552,
+          "p95": 0.7908286992460487,
+          "p99": 0.9319007580052134
+        },
+        "latency_ms": {
+          "p50": 4.4989,
+          "p95": 6.9443775,
+          "p99": 11.893363999999996
+        },
+        "lookup_ms": {
+          "p50": 0.06110425,
+          "p95": 0.08899657499999994,
+          "p99": 6.374267124999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.0550000000000002,
+          "p95": 1.6364999999999994,
+          "p99": 7.658249999999999
+        },
+        "process_cpu_pct": 98.73608052937553,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 203.7445700590039,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.0289165,
+          "p95": 0.03703332499999999,
+          "p99": 0.044030029999999984
+        },
+        "embedding_memo_hits": 290,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0015625,
+          "p95": 0.002279149999999998,
+          "p99": 6.5902952799999985
+        },
+        "encoder_outputs": 10,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.08908349263947457,
+          "p95": 0.6122748483903702,
+          "p99": 0.9264547121711075
+        },
+        "latency_ms": {
+          "p50": 4.684150000000001,
+          "p95": 6.779482499999997,
+          "p99": 11.558978
+        },
+        "lookup_ms": {
+          "p50": 0.065865,
+          "p95": 0.11017234999999996,
+          "p99": 6.508040844999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.0925000000000002,
+          "p95": 1.7107499999999964,
+          "p99": 7.653249999999999
+        },
+        "process_cpu_pct": 100.19825377120503,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 195.86199297639638,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 1,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "tenant_semantic"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.0277185,
+          "p95": 0.032298225,
+          "p99": 0.037122845
+        },
+        "embedding_memo_hits": 280,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0015,
+          "p95": 3.698052399999994,
+          "p99": 6.777410969999999
+        },
+        "encoder_outputs": 10,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.1980624656425789,
+          "p95": 0.7973270243383013,
+          "p99": 0.9496993481297977
+        },
+        "latency_ms": {
+          "p50": 7.1044,
+          "p95": 20.091517499999945,
+          "p99": 67.33246999999986
+        },
+        "lookup_ms": {
+          "p50": 0.10887525,
+          "p95": 3.483984349999992,
+          "p99": 6.853686874999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.4825,
+          "p95": 8.321499999999999,
+          "p99": 26.516499999999983
+        },
+        "process_cpu_pct": 128.06353815018636,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 362.25782489675214,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "exact": 60,
+          "semantic": 300
+        },
+        "cache_key_ms": {
+          "p50": 0.02793725,
+          "p95": 0.032475025,
+          "p99": 0.03560980999999999
+        },
+        "embedding_memo_hits": 280,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0014585000000000002,
+          "p95": 4.554871449999998,
+          "p99": 6.728012939999999
+        },
+        "encoder_outputs": 10,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.18977072613779455,
+          "p95": 0.8711394810234196,
+          "p99": 1.0077456428552978
+        },
+        "latency_ms": {
+          "p50": 7.585825,
+          "p95": 25.76496249999999,
+          "p99": 54.164874499999925
+        },
+        "lookup_ms": {
+          "p50": 0.09253125,
+          "p95": 3.7589458499999946,
+          "p99": 6.880221984999999
+        },
+        "pipeline_latency_ms": {
+          "p50": 1.595,
+          "p95": 8.760499999999997,
+          "p99": 30.24614999999993
+        },
+        "process_cpu_pct": 124.25405539120024,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 360.40421285848083,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 4,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "tenant_semantic"
+    },
+    {
+      "after": {
+        "cache_classes": {
+          "semantic": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.0270935,
+          "p95": 0.034543424999999996,
+          "p99": 0.042012219999999975
+        },
+        "embedding_memo_hits": 341,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.00141675,
+          "p95": 0.08738227499999515,
+          "p99": 7.03686614
+        },
+        "encoder_outputs": 12,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.5940414848737419,
+          "p95": 2.374932142265606,
+          "p99": 2.6019171514781188
+        },
+        "latency_ms": {
+          "p50": 28.08195,
+          "p95": 79.36221749999996,
+          "p99": 133.86526649999985
+        },
+        "lookup_ms": {
+          "p50": 0.18194775,
+          "p95": 0.9240407749999984,
+          "p99": 7.308501765
+        },
+        "pipeline_latency_ms": {
+          "p50": 7.59,
+          "p95": 16.89624999999998,
+          "p99": 50.727249999999955
+        },
+        "process_cpu_pct": 122.3855381537094,
+        "process_peak_rss_bytes": 322052096.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 353.87219450720767,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "before": {
+        "cache_classes": {
+          "semantic": 360
+        },
+        "cache_key_ms": {
+          "p50": 0.02816675,
+          "p95": 0.03274985,
+          "p99": 0.041479544999999965
+        },
+        "embedding_memo_hits": 341,
+        "embedding_or_memo_access_ms": {
+          "p50": 0.0014375,
+          "p95": 0.12154319999999322,
+          "p99": 7.207670625
+        },
+        "encoder_outputs": 12,
+        "errors": 0,
+        "event_loop_lag_ms": {
+          "p50": 0.4451872518984601,
+          "p95": 2.24924270005431,
+          "p99": 3.4579548076726496
+        },
+        "latency_ms": {
+          "p50": 28.472274999999996,
+          "p95": 100.23805999999996,
+          "p99": 135.4204219999998
+        },
+        "lookup_ms": {
+          "p50": 0.19191675000000002,
+          "p95": 1.0580628249999977,
+          "p99": 7.39852553
+        },
+        "pipeline_latency_ms": {
+          "p50": 9.21,
+          "p95": 32.386999999999965,
+          "p99": 87.33084999999988
+        },
+        "process_cpu_pct": 119.22426724509836,
+        "process_peak_rss_bytes": 325443584.0,
+        "process_peak_rss_bytes_scope": "whole-process cumulative high-water mark",
+        "throughput_rps": 322.57411267852484,
+        "trials_with_timeout": 0,
+        "upstream_attempts": 0
+      },
+      "concurrency": 16,
+      "paired_cache_class_match_trials": 6,
+      "paired_status_match_trials": 6,
+      "paired_trials": 6,
+      "paired_upstream_attempt_match_trials": 6,
+      "workload": "tenant_semantic"
+    }
+  ],
+  "schema": 1,
+  "seeds": [
+    62351,
+    62352
+  ],
+  "trials_per_workload_concurrency_per_seed": 3
+}
