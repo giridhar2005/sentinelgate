@@ -1,8 +1,8 @@
 # Phase 6A — Gateway performance baseline and bottleneck investigation
 
-**Status:** complete as a local diagnostic baseline; no production-path optimization accepted.  
-**Reference:** start checkpoint `75257ccc2a50979a67fb0d3c625c1736c89eac57`.  
-**A/B source comparison:** `bc610a0` → `75257ccc`; the only runtime source change in that interval is reuse of the already computed exact digest when the request context is the exact message list.  
+**Status:** complete as a local diagnostic baseline; no production-path optimization accepted.
+**Reference:** start checkpoint `75257ccc2a50979a67fb0d3c625c1736c89eac57`.
+**A/B source comparison:** `bc610a0` → `75257ccc`; the only runtime source change in that interval is reuse of the already computed exact digest when the request context is the exact message list.
 **Next:** Phase 6B may take up one narrowly scoped bottleneck from the ranked backlog below. It must retain the deterministic production router and cache contracts.
 
 ## Scope and reproducibility
@@ -95,4 +95,3 @@ Complexity remains: scoped exact lookup is expected O(1) for digest-keyed primar
 | 3 | Single-flight overhead for unique identities | Direct synthetic 16-thread profile lost ~26% throughput / +1.23 ms p95, while repeated identity reduced encoder calls 16→1. | Improve unique burst throughput; could lose duplicate coalescing. | Low-to-medium; bypass decision and synchronization races. | Representative production duplicate-rate evidence plus repeated/unique/mixed A/B at configured pool size; no loss in repeated workload or resource bounds. |
 | 4 | Stage-wise SQL/cache tail under concurrency | Current semantic cache lookup p95 bucket upper bounds reach 25 ms at c16/c32, despite sub-ms serial calls and prior SQL p95 0.682 ms at 1,024 rows. | Reduce database contention and tail on semantic paths. | Medium; query/order semantics and write amplification. | Profile actual supported population and SQLite waits; query-plan and cache-decision parity; end-to-end improvement, not just query microbenchmark. |
 | 5 | Large-request identity CPU and temporary memory | Historical 9 MiB canonicalization/digest profile about 36 ms and 21 MiB traced peak; request cap bounds input but copies remain linear. | Improve large-prompt CPU and allocation; low benefit for typical short prompts. | Low-to-medium; risk of canonicalization identity changes. | Compare frozen byte-identical vectors/keys, stress size limits, allocate less and improve end-to-end p95 for long-key workload. |
-
