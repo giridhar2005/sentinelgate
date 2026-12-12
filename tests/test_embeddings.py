@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pytest
 
@@ -59,8 +61,10 @@ def test_shared_text_embedding_reuses_instance(monkeypatch):
 
     class TestEmbedding:
         def __init__(self, model_name, **kwargs):
+            assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"
             constructions.append(model_name)
 
+    monkeypatch.delenv("ORT_DISABLE_TELEMETRY", raising=False)
     monkeypatch.setattr(fastembed, "TextEmbedding", TestEmbedding)
     monkeypatch.setattr(embeddings, "verify_model_files", lambda path: None)
     with ThreadPoolExecutor(4) as workers:

@@ -88,7 +88,7 @@ async def collect() -> dict[str, Any]:
                 task is not asyncio.current_task() for task in asyncio.all_tasks()
             )
             assert stopped["pending_tasks"] == 0
-            assert stopped["open_descriptors"] <= baseline["open_descriptors"] + 2
+            assert stopped["open_descriptors"] <= baseline["open_descriptors"] + 2, stopped
             cycles.append({"index": index, "active": active, "stopped": stopped, "window": report})
     finally:
         tracemalloc.stop()

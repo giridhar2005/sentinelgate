@@ -333,6 +333,7 @@ async def gateway(
             {
                 "SENTINELGATE_ADMIN_TOKEN": admin,
                 "HF_HUB_OFFLINE": "1",
+                "HF_HUB_DISABLE_TELEMETRY": "1",
                 "DEMO_MODE": "false",
                 "NO_PROXY": "*",
                 "OTEL_EXPORTER_OTLP_ENDPOINT": "",

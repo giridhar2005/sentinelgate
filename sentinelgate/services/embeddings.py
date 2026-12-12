@@ -68,6 +68,8 @@ def normalized_vector(raw: Any) -> np.ndarray:
 
 def get_shared_text_embedding(model_name: str = MODEL_NAME) -> Any:
     """Load only the verified snapshot and share its bounded ONNX session."""
+    # The SDK can start its native uploader during initialization.
+    os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
     from fastembed import TextEmbedding
 
     if model_name != MODEL_NAME:
