@@ -113,7 +113,9 @@ def prompt(job: Job) -> str:
     if job.kind == "semantic":
         return PARAPHRASE
     if job.kind == "semantic_cold":
-        return f"Name the capital city of France. The unrelated reference is {job.identity}."
+        label = hashlib.blake2s(job.identity.encode(), digest_size=6).hexdigest()
+        letters = label.translate(str.maketrans("0123456789abcdef", "abcdefghijklmnop"))
+        return f"Name the capital city of Fiction{letters}."
     if job.kind == "repeated":
         return "Please repeat the fixed gateway fixture."
     if job.kind == "long":
