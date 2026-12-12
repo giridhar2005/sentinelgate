@@ -61,14 +61,13 @@ async function waitFor(expression, message) {
 
 await waitFor("document.body.innerText.includes('Authentication required')", "auth screen did not load");
 assert.equal(await evaluate("document.querySelector('#admin-token')?.type"), "password");
-await evaluate(`(() => {
-  const input = document.querySelector('#admin-token');
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-  setter.call(input, ${JSON.stringify(token)});
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.dispatchEvent(new Event('change', { bubbles: true }));
-  input.focus();
-})()`);
+await evaluate("document.querySelector('#admin-token').focus()");
+await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Control", code: "ControlLeft", modifiers: 2, windowsVirtualKeyCode: 17 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyDown", key: "a", code: "KeyA", modifiers: 2, windowsVirtualKeyCode: 65 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA", modifiers: 2, windowsVirtualKeyCode: 65 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Control", code: "ControlLeft", modifiers: 0, windowsVirtualKeyCode: 17 }, sessionId);
+await command("Input.insertText", { text: token }, sessionId);
+await waitFor("document.querySelector('button[type=submit]')?.disabled === false", "token entry did not enable sign-in");
 await pressKey("Enter", "Enter", 13);
 await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
 assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");

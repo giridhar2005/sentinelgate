@@ -2,13 +2,11 @@
 
 ## Final blocker execution — latest recovery (2026-12-13)
 
-- Source checkpoints `3011dd588a86088d27e736a6b6fcb512d1ab202a`,
-  `496989667005e47d4583a41ba6fb3cd071dbdeea`, and
-  `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb` are pushed to
-  `v2/foundation-audit`; `origin/main` remains
+- Source checkpoints through `237d6046ab9ab050e52b5a88b4781b81ebe10416` are
+  pushed to `v2/foundation-audit`; `origin/main` remains
   `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. No merge, release, image
   publication or learned-feature activation occurred. Local handoff/report
-  updates are in progress.
+  updates are in progress. Branch is 210 commits ahead of unchanged main.
 - Latest local verification: **657 passed, 9 skipped**; coverage was not
   measured in this invocation. Focused benchmark profile tests pass 8/8; mypy
   passes on 62 source files; frontend ESLint/build pass; npm audit reports zero
@@ -19,15 +17,29 @@
   blocking Trivy scans fail with 11 HIGH CVEs per architecture. Its browser job
   stopped at Actionlint because the DHI credential diagnostic used an unused
   shell variable; `d592a0f` fixes it and local Actionlint passes. Chrome did not
-  start, so a fresh exact-source browser run is needed.
+  start in `49012705217`. Workflow `native-validation.yml` now also triggers
+  when the candidate workflow changes. Exact-source run `49016604140` at
+  `237d604` has started. Chrome launched but the auth flow failed at sign-in;
+  the loopback API accepted its authorized setup request, then saw the browser's
+  unauthenticated dashboard requests. Root cause was the harness setting a DOM
+  value without reliably updating React's controlled form state. The harness
+  now types through CDP keyboard events and asserts the submit control becomes
+  enabled before Enter; node syntax passes. A new exact-source browser rerun is
+  pending this commit.
 - Prior 8d5f5ef holdout `49006257514` completed and failed its zero-generator-
   drop gate: 108,000 scheduled, 297 drops, 107,702 successful responses,
   successful p99 349.62 ms, RSS peak 420,614,144 bytes. Recovery was 3.14 s
   after probe admission and 33.18 s after restoration. One probe per provider
   circuit is valid; the false global one-probe assertion is fixed and regression
-  tested in `3011dd5`. Corrected holdout `49012705217` is active and includes
-  the provider-specific probe correction; inspect its final artifact when it
-  completes.
+  tested in `3011dd5`. Holdout `49009351153` failed zero-drop and p99 gates
+  (5,233 generator drops; p99 1,295.5 ms); recovery met elapsed bounds but
+  missed success-count and steady-p99 gates. Corrected run `49012705217`
+  completed: 108,000 scheduled, 11,499 generator drops, 96,501 admitted,
+  96,497 valid 200s, p99 1,556.4 ms, peak RSS 418,308,096 B, queue peak 28/32.
+  Admitted goodput (99.996%), zero gateway rejections, memory and accounting
+  passed. Recovery produced 142/180 successes with 1,945.3 ms p99; probe and
+  restoration times passed at 3.53 s and 33.65 s, and accounting invariants
+  passed. The holdout failed unchanged latency/drop/recovery-volume criteria.
 - Candidate workflow `49013895597` and subsequent corrected run `49014783592`
   still saw username present and password absent on both architectures. DHI
   login, digest resolution, builds, restricted smoke, SBOM and scans were

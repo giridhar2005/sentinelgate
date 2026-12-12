@@ -14,7 +14,9 @@ selector and keyboard activation were corrected in `3011dd5`. Exact-source run
 unchanged Trivy gates failed on 11 HIGH findings per architecture. Its browser
 job stopped at Actionlint due to an unused shell variable in the DHI credential
 diagnostic; that variable was removed in `d592a0f` and pinned local Actionlint
-passes. The holdout on `49009351153`
+passes. The `237d604` workflow path-filter fix makes candidate-workflow edits
+trigger native validation; exact-source run `49016604140` is queued behind the
+active holdout. The holdout on `49009351153`
 completed: of 108,000 scheduled offers, 5,233 were generator drops, 102,767
 were admitted, and 102,766 completed valid 200 responses. Goodput among
 admitted requests passed, and the gateway rejected no requests, but p99 was
@@ -24,8 +26,20 @@ admitted requests passed, and the gateway rejected no requests, but p99 was
 restoration timers (3.44 s and 33.55 s) and all accounting invariants; it
 failed the 500 ms recovered-traffic p99 (1,218.2 ms) and the 180-success
 recovery count (172). Two probes were recorded, one each for independent
-OpenAI/Groq circuits. The correction to assert one per provider is in
-`3011dd5`; corrected holdout `49012705217` is active and no target changed.
+OpenAI/Groq circuits. Corrected holdout `49012705217` completed with 11,499
+generator drops, 96,501 admitted, 96,497 valid 200s, p99 1,556.4 ms, 418,308,096
+B peak RSS (~399 MiB), and sampled queue peak 28/32. Admitted goodput (99.996%),
+zero gateway rejections, memory and accounting passed; zero-drop and latency
+gates failed. Recovery reached the probe 3.53 s after admission and steady
+recovery 33.65 s after provider restoration, within time limits, with accounting
+passing; however, only 142/180 recovery responses succeeded and steady p99 was
+1,945.3 ms. All thresholds remain unchanged. Exact-source run `49016604140` at
+`237d604` started the hosted browser, but sign-in failed: the setup's
+authenticated API call passed while browser snapshot calls were 401. The
+harness's direct DOM setter did not update React-controlled state. It now types
+the temporary token through CDP keyboard events and asserts the submit button
+enables before Enter; node syntax passes. The correction will trigger a fresh
+browser rerun. Run `49016604140`'s 30-minute holdout is still running.
 
 Candidate runs `49013895597` and `49014783592` were dispatched after the owner
 reported configuring DHI credentials. Both runs safely detected username
@@ -36,8 +50,8 @@ candidate image digest or clean scan is available. The remaining DHI step is
 to make the password secret available to the repository workflow (or bind its
 GitHub environment explicitly). Container scans remain blocked by 11 HIGH
 CVEs per architecture; Phase 4C-R and Phase 5B independent confirmation remain
-blocked. Latest pushed source is `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb`
-(209 commits ahead before this documentation checkpoint); `origin/main`
+blocked. Latest pushed checkpoint is `237d6046ab9ab050e52b5a88b4781b81ebe10416`
+(210 commits ahead before this documentation checkpoint); `origin/main`
 remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 
 ## Owner-ratified targeted qualification update — 2026-12-12

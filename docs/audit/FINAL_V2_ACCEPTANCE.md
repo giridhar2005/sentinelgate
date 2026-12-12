@@ -9,8 +9,8 @@ Release decision: **NO-GO**. This is a locally verified engineering checkpoint, 
 ## Latest final-blocker execution update — 2026-12-13
 
 Starting remote branch head was `5301e8dcaf4bef3a5cee1289548053e8edc02204`;
-latest verified source head is `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb`
-(209 commits ahead of main before this documentation checkpoint), and
+latest verified checkpoint is `237d6046ab9ab050e52b5a88b4781b81ebe10416`
+(210 commits ahead of main before this documentation checkpoint), and
 `origin/main` remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Commits
 `ec60ec4`, `cb11260` and `3011dd5` add typed response schemas, correct the
 benchmark accounting and provider-probe invariants, and fix a browser harness
@@ -18,8 +18,23 @@ selector. Exact-source native run `49012705217` passed AMD64/ARM64 builds,
 restricted runtime smoke and SBOM, but unchanged blocking Trivy scans fail on
 11 HIGH findings per architecture. Its browser job found an unused variable
 in the DHI credential diagnostic and stopped before Chrome startup. The
-variable was removed in `d592a0f`, and Actionlint passes locally. Its load cell
-remains active. Holdout
+variable was removed in `d592a0f`, and Actionlint passes locally. The `237d604`
+path-filter fix makes candidate-workflow changes trigger native validation;
+exact-source run `49016604140` is running, including the hosted browser check.
+Chrome launched but admin sign-in failed: the gateway setup request with
+authorization returned 200, while browser snapshot requests returned 401.
+This isolates the failure to the harness not updating the React-controlled
+token input; the product API authorization path passed its setup probe. The
+harness now types with CDP key events and checks submit enablement before Enter.
+Node syntax passes; a hosted rerun is pending this change.
+Corrected holdout `49012705217` completed with 108,000 scheduled, 11,499
+generator drops, 96,501 admitted, and 96,497 valid 200 responses. Admitted
+goodput was 99.996%; p99 was 1,556.4 ms, peak RSS 418,308,096 B, worker queue
+peak 28/32, gateway rejections zero, and accounting invariants passed. Zero-drop
+and p99 gates failed. Recovery made one probe for each provider, reached
+recovery 3.53 seconds after probe admission and 33.65 seconds after restoration,
+and passed accounting, but only 142/180 responses succeeded and steady p99 was
+1,945.3 ms. The holdout failed unchanged criteria. Holdout
 `49009351153` completed with 108,000 scheduled, 5,233 generator
 drops, 102,767 admitted and 102,766 valid responses; admitted goodput passed,
 but p99 (1,295.5 ms) and zero-drop targets failed. Peak RSS was 421,842,944 B;
@@ -337,8 +352,8 @@ No new authentication bypass, cross-principal data leak, or financial-accounting
 | Checksum manifests | PASS | 26 manifests, 198 entries. All 198 pass when artifact-local manifest paths are resolved relative to their manifest. Both historical README bytes match their originating Git revisions; no manifest was changed. See `scripts/verify_artifact_checksums.py`. |
 | Actionlint | PASS | `./scripts/run_actionlint.sh -color` verifies bundled actionlint 1.7.12 and reports pass after the latest workflow-path changes. |
 | Trivy / container scans | FAIL (blocking policy) | Hosted native scans on run `48991279381` each found 47 HIGH package records / 11 unique CVEs, zero CRITICAL; no HIGH fix version was available in the report. SBOM generated for both architectures; no finding suppressed. |
-| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Run `49009351153` exact-source native builds, restricted smoke and SBOM pass; unchanged blocking scans fail on 11 HIGH CVEs per architecture. Candidates `49013895597` and `49014783592` made no image: workflow password secret unavailable and Wolfi Python 3.12 builder returned not found. |
-| Mobile viewport / keyboard browser check | PARTIAL | Hosted run `49009351153` passed sign-in and 320/390/768/1440 px responsive checks but failed Traffic navigation because the harness selected a hidden desktop-nav link. Local Brave verified keyboard sign-in, Traffic navigation, matching/empty filters, virtual-key dialog/Escape and focus return, sign-out and controlled degraded refresh. Run `49012705217` stopped at Actionlint before browser startup; dead shell variable fixed in `d592a0f`. No screen-reader, contrast or WCAG 2.2 AA conformance is claimed. |
+| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Run `49012705217` exact-source native builds, restricted smoke and SBOM pass; unchanged blocking scans fail on 11 HIGH CVEs per architecture. Run `49016604140` rechecks current `237d604`; builds/smokes pass and scans remain blocking failures. Candidate runs `49013895597` and `49014783592` made no image: workflow password secret unavailable and Wolfi Python 3.12 builder returned not found. |
+| Mobile viewport / keyboard browser check | PARTIAL | Hosted run `49009351153` passed sign-in and viewport sizing but failed Traffic navigation on a hidden desktop link. Local Brave verified sign-in, Traffic, filters, virtual-key dialog/Escape focus return, sign-out and degraded refresh. Run `49012705217` stopped at Actionlint; `49016604140` passed Actionlint and launched Chrome but failed sign-in because the harness DOM setter did not update React state, causing browser API calls to return 401. The harness now uses CDP keyboard entry and checks submit enablement; hosted rerun is pending. No screen-reader, contrast or WCAG 2.2 AA conformance is claimed. |
 | API contracts | PASS (local) | `API_CONTRACT_INVENTORY.md` records endpoint roles, request families, response/status behavior and stream/file media. Field-level OpenAPI responses cover the previously untyped JSON families; provider extension fields remain extensible. Regression tests and existing route tests pass locally; exact-source hosted verification is pending. |
 | Git integrity / diff | PASS | `git diff --check`; final `git fsck --full` is recorded at final checkpoint. Read-only scan examined 185 branch commits / 2,126 objects, found no private key or GitHub token and left existing dangling objects untouched. |
 
@@ -349,8 +364,8 @@ The seven skips are optional dependency/platform cases documented by the prior l
 - **Container:** no new base image was pulled or scanned in this pass. The latest verified images retain 11 HIGH and zero CRITICAL findings each; the unchanged blocking policy still fails. The exact local build indices are AMD64 `sha256:5508cae103e3e6aae30dbb3730c04a90a1d60df3a2476a2f2a9dd794c6fd3718` and ARM64 `sha256:bd0755548baf417aea6cd5bc6c61c99f9ae62387a27419f78492da892e0f2ed4`; the corresponding manifest digests are `sha256:11f1e4fc740d98cd7b614fbc25a909eb92f4de44eed1744da363d0d4e5457bc8` and `sha256:d791cf48f5b84125601e8d720a54ff1747ac75b8adcd9da3146ff87a20216b62`. Archive SHA-256 values are `275c78a9287643cd9a25493a0e87d90881100bbfda0524d2bfc48a5bb8b25b96` and `2d49efe48e253f864d144ca2c73b2079a7985c7e101197ca452ef6103108e222`. The same unresolved IDs are CVE-2025-69720, CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-16742, CVE-2026-54369, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 and CVE-2026-9538. Per-package records, installed versions and scanner/database evidence are preserved in [Phase X-R container findings](OPERATION_BREAKTHROUGH.md) and [the exact image artifact](../../benchmarks/artifacts/phase6f/release-images.json). No finding was suppressed. The latest GitHub `main` daily supply-chain run failed; it is not evidence that the local branch's image passed.
 - **Phase 4C-R:** historical model identifiers do not establish exact weights. Require the original run manifests, immutable weight and tokenizer revisions/hashes, inference settings, authorized source-disjoint cohort, independent custody, unchanged frozen gates and owner-approved compute. A separately versioned new pair cannot be called validation of the historical candidate.
 - **Phase 5B:** require rights approval, actual response-level examples, independent reviewers/adjudication, grouped partitions, sealed holdout, and ratified wrong-hit/coverage/latency/subgroup gates. SQuAD 2.0 extractive research remains a proposal only.
-- **Performance:** the first ratified holdout failed p99 and open-loop generator-drop limits; recovery elapsed bounds and memory passed. Event-loop p99 lag reached 118.2 ms while the four-vCPU runner used 93.3% CPU, so the measured loopback result is host-limited and does not isolate application capacity. Preserve 1.22 s burst p99 and 30.48 s post-outage probe. Corrected ledger validation treats `uncertain` as terminal while preserving uncertain spend exposure; no production accounting code changed.
-- **Product:** the disposable mock-provider guided demo is covered by passing application tests. Existing Brave also verified authenticated keyboard sign-in, navigation, matching/empty request filtering, virtual-key dialog/Escape focus return, sign-out and controlled degraded refresh. The hosted Chrome harness has not passed end-to-end because its latest run stopped at actionlint; the fixed diagnostic is pushed in `d592a0f`. The older `scripts/record_demo.py` targets retired selectors and was not run.
+- **Performance:** corrected holdout `49012705217` failed zero generator-drop and p99 gates: 11,499/108,000 scheduled offers dropped, p99 1,556.4 ms, and 96,497 valid responses from 96,501 admitted. Admitted goodput was 99.996%; peak RSS 418,308,096 B; worker queue peak 28/32; no gateway rejections; accounting invariants passed. Recovery reached the probe 3.53 s after admission and steady recovery 33.65 s after restoration, and passed accounting; 142/180 success-count and 1,945.3 ms steady p99 failed. Preserve earlier 1.22 s burst p99 and 30.48 s post-outage probe. No thresholds changed.
+- **Product:** the disposable mock-provider guided demo is covered by passing application tests. Existing Brave verified authenticated keyboard sign-in, navigation, filters, dialog/Escape focus return, sign-out and controlled degraded refresh. Hosted run `49016604140` passed Actionlint and launched Chrome; it exposed a harness input-state defect before dashboard entry. The script now types via CDP keyboard events and checks submit enablement; a hosted rerun is pending. The older `scripts/record_demo.py` targets retired selectors and was not run.
 
 ## GitHub synchronization and owner actions
 
@@ -358,7 +373,7 @@ GitHub MCP access is read-only; authenticated normal Git pushes were authorized
 and used for the development branch only. At source verification, remote
 [main](https://github.com/giridhar2005/sentinelgate/commit/aafd095ff5838bb174e492c8f3ec54a33c78eb59)
 is unchanged at `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; source commit
-`d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb` was 209 commits ahead. The report
+`237d6046ab9ab050e52b5a88b4781b81ebe10416` was 210 commits ahead. The report
 checkpoint is documentation-only. No force push, main update, merge, image
 publication or release occurred.
 
@@ -373,7 +388,12 @@ Run `49012705217` passed native AMD64/ARM64 builds, restricted runtime smoke and
 SBOM, while unchanged Trivy gates failed on 11 HIGH findings per architecture.
 Its browser job stopped during Actionlint on an unused variable; the issue is
 fixed in `d592a0f` and local Actionlint passes. Chrome did not start. Its
-30-minute holdout is still active. Candidate runs `49013895597` and
+30-minute holdout failed the zero-drop, p99 and recovery-volume gates; detailed
+measurements are above. Run `49016604140` passed Actionlint, built/smoked both
+architectures and launched Chrome, but auth failed because the DOM setter did
+not update React state. The harness now enters the temporary token through CDP
+keyboard events. Its fresh holdout is still active; a fresh browser rerun is
+pending the harness fix. Candidate runs `49013895597` and
 `49014783592` reported
 username-present/password-unavailable on both DHI jobs; DHI build, smoke, SBOM
 and Trivy were skipped. Their public Wolfi Python 3.12 builder returned `not
@@ -385,7 +405,7 @@ Remaining owner/external requirements:
 2. Complete independent Phase 4C-R acceptance: frozen historical model provenance or a separately governed successor study, licensed source-disjoint cohort, independent custody, unchanged gates and compute envelope. The eight-example development pilot is not confirmation.
 3. Complete Phase 5B review: rights-cleared actual response labels, independent reviewers/adjudication, leakage-resistant sealed holdout, and ratified risk/coverage/subgroup/latency gates. Keep general learned reuse disabled.
 4. Meet the already ratified workload requirements in the corrected exact-source holdout; do not relax 60 RPS, 30 minutes, c32, 99.9% admitted goodput, p99 <=500 ms, zero scheduled drops/rejections, or the 10/40-second recovery bounds.
-5. Finish the exact-source keyboard modal, degraded refresh and sign-out workflow. Screen-reader, contrast and full WCAG conformance remain unverified.
+5. Pass the fixed exact-source browser workflow through keyboard sign-in, modal, degraded refresh and sign-out. Screen-reader, contrast and full WCAG conformance remain unverified.
 
 ## Remaining-action checklist
 
@@ -393,9 +413,10 @@ Remaining owner/external requirements:
 - [x] Run hosted native AMD64/ARM64 builds, restricted smoke, SBOM and unchanged blocking Trivy policy on the prior source. Build/smoke pass; scans fail on 11 HIGH CVEs.
 - [x] Run hosted Actionlint and responsive/initial keyboard checks; authenticated browser flow exposed the still-unverified modal activation.
 - [x] Complete local response-schema, NDJSON reference, benchmark-gate, and regression-test corrections.
-- [x] Inspect completed holdout `49009351153`; it fails zero-drop, p99 and recovery response-count gates. Corrected exact-source provider-probe run `49012705217` remains active.
+- [x] Inspect completed corrected holdout `49012705217`; it also fails zero-drop, p99 and recovery response-count gates.
 - [x] Dispatch and inspect candidate runs `49013895597` and `49014783592`; DHI password was unavailable to the workflow, and public Wolfi Python 3.12 was not found. No image was built.
-- [ ] Re-run exact-source native/browser workflow after the Actionlint correction; the earlier run did not start Chrome.
+- [x] Inspect `49016604140` browser logs: Actionlint/build/startup passed; auth flow failed in the harness and returned 401s. A keyboard-entry fix is locally syntax-checked.
+- [ ] Inspect the `49016604140` performance artifact when complete and rerun the fixed browser harness.
 - [ ] Obtain authenticated DHI registry access or approve a technically compatible alternative with provenance/license review; remediate all HIGH findings and rebuild both architectures.
 - [ ] Approve Phase 4C-R provenance/new-pair scope, rights-cleared cohort, independent custody/reviewers, frozen gates and compute ceiling; then execute only under that approval.
 - [ ] Approve Phase 5B rights, reviewers/adjudicator, sealed grouped holdout and frozen risk/coverage/subgroup/latency gates; collect legitimate actual-response labels.

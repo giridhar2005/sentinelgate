@@ -8,7 +8,7 @@ decisions received on 2026-12-12.
 - **GitHub:** normal fast-forward pushes to `v2/foundation-audit` and zero-cost
   standard hosted qualification are authorized. Remote `main` remains
   `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest pushed source is
-  `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb` (209 commits ahead before the
+  `237d6046ab9ab050e52b5a88b4781b81ebe10416` (210 commits ahead before the
   current documentation update). Exact-source run `49012705217` passed native
   builds, restricted smokes and SBOM creation; scans retain 11 HIGH findings
   per architecture. Its 30-minute load cell is active. Prior runs
@@ -16,7 +16,14 @@ decisions received on 2026-12-12.
   cancellation action. The browser job in `49012705217` failed workflow
   validation before Chrome start due to an unused
   variable in the DHI diagnostics; this is fixed in `d592a0f` and passes local
-  Actionlint. Candidate runs `49013895597` and `49014783592`, the latter after
+  Actionlint. The path-filter fix in `237d604` has queued exact-source run
+  `49016604140` has started. Its browser job passed Actionlint and launched
+  Chrome, but sign-in failed because the CDP DOM setter did not update React's
+  controlled field; subsequent dashboard snapshot requests received 401. The
+  loopback setup's authorized API probe had succeeded. The browser harness now
+  enters the temporary token through keyboard events and checks submit
+  enablement; rerun pending. Candidate runs
+  `49013895597` and `49014783592`, the latter after
   the workflow lint correction, dispatched after the owner reported configuring
   DHI credentials, found username present/password unavailable to both jobs.
   DHI authentication and all image/smoke/SBOM/scan steps were skipped. Public
@@ -54,7 +61,15 @@ decisions received on 2026-12-12.
   probe admission and 33.55 seconds after provider restoration, and passed
   accounting; however recovered count was 172/180 and steady p99 1,218.2 ms,
   so the recovery cell failed. The proper one-probe-per-provider gate is in
-  queued exact-source run `49012705217`. Thresholds are unchanged.
+  completed exact-source run `49012705217` then passed the per-provider probe
+  invariant but failed performance gates: 11,499 generator drops, 96,501
+  admitted, 96,497 valid 200s, p99 1,556.4 ms; RSS 418,308,096 B; worker queue
+  peak 28/32; no gateway rejections and accounting passed. Recovery reached the
+  probe in 3.53 s and restoration-to-steady in 33.65 s; 142/180 successes and
+  1,945.3 ms steady p99 failed, while accounting passed. New exact-source run
+  `49016604140` is active after the Actionlint fix. Prior completed holdout
+  `49012705217` failed p99/drop/recovery-volume thresholds as recorded above.
+  Thresholds are unchanged.
   GitHub-hosted hardware qualifies only the declared mock workload,
   not any production deployment until its hardware is separately declared.
 - **Phase 4C-R:** a distinct, zero-cost, max-12-example-per-arm Qwen2.5
