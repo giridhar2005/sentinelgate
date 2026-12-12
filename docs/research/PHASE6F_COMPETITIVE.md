@@ -50,3 +50,9 @@ mkdir -p /tmp/phase6f-competitive
 python -m benchmarks.gateway_competitive --litellm /tmp/litellm-phase6f/bin/litellm \
   --scratch /tmp/phase6f-competitive --output /tmp/phase6f-competitive.json.gz
 ```
+
+## 6F.3 paired runtime regression check
+
+Compare the pre-correction production source at `02d3983` with the full corrected production source, using the same qualification harness and telemetry opt-out in both. Use exact-only, short-miss and mixed cells at c4 and c16, with 160, 160 and 280 measured requests per cell, respectively. Use seeds 65537, 65543 and 65551 and reverse arm and cell order for the middle pair. Each arm starts fresh, primes the same reusable cache keys, and generates 40 independent warmup misses per cell. Capture pinned model behavior, query and encoder counts, attempted and settled provider work, complete responses, goodput and latency. Require decision and billing parity on these nominal paths. Escalate a consistent 20% or greater p95 regression for causal follow-up. Three trial pairs give descriptive sensitivity. Historical profile percentiles have different boundaries.
+
+Check the historical decision paths against the measurements. The earlier single-flight crossover isolates a duplicate-rate trade-off. The SQLite writer gate reflects transactional durability, and exact-hit pre-ingress delay shares the client, event-loop and operating-system boundary. Streaming waits for full validation. Canonicalization and large-body lifetime experiments already excluded speculative changes. These outcomes motivate the exact-scope comparison without modifying those paths.
