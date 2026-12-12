@@ -22,7 +22,7 @@
 
 Official source metadata was checked label-blind; no protected final labels or new outcome files were fetched or opened. The official Qwen model cards currently list Apache-2.0 for their published weights, but that says nothing about historic weight identity or third-party benchmark prompt rights. The [Qwen3.5-9B card](https://huggingface.co/Qwen/Qwen3.5-9B), [Qwen3.5-27B card](https://huggingface.co/Qwen/Qwen3.5-27B), [GPQA card](https://huggingface.co/datasets/Idavidrein/gpqa), [SPROUT card](https://huggingface.co/datasets/CARROT-LLM-Routing/SPROUT) and [RouterBench card](https://huggingface.co/datasets/withmartian/routerbench) are mutable public metadata. Freeze content digests and rights receipts in a custodian manifest before any future use.
 
-The vCache/SPROUT numbers above are screening bounds only. A hosted total is not a count of independent, overlap-free eligible groups. Rights and source-lineage review can only reduce the usable cohort.
+The GPQA and SPROUT counts are screening bounds. Rights and source-lineage review can only reduce the number of eligible, independent groups.
 
 ## Power and exact work quantity
 
@@ -32,7 +32,7 @@ The frozen protocol's historical planning remains in force:
 |---|---|---:|---:|
 | Marginal mixture comparison | 20% discordance; +1.5 pp planned effect against +1.0 pp point gate; 90% marginal power | 13,125 | 26,250 |
 | Conservative joint design | 32% discordance; union-bound planning across 13 registered gates; 90% family design target | 75,108 overall | 150,216 |
-| Six confirmatory slices under conservative design | Frozen Bonferroni allocation; 90% marginal slice power | 4,640 effective groups per slice | Included in overall only if the sampling plan gives the required slice counts |
+| Six confirmatory slices under conservative design | Frozen Bonferroni test level and planning miss probability $0.10/13$ per gate | 4,640 effective requests per slice | Included in overall only if the sampling plan gives the required slice counts |
 
 The frozen 5,000 independent-group and 200-per-slice values are minimum floors, not proof of power. Clustered sources/templates or unequal group sizes reduce effective sample size, so the raw acquisition count may need to exceed 75,108. Do not count overlapping requests twice toward independent groups. All counts remain conditional planning estimates, not a power certification for an unknown new source. The archived design and assumptions are in `docs/research/CONFIRMATION_EXECUTION.md` and `research/routing/artifacts/phase4cr/`.
 
