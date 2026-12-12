@@ -1,17 +1,16 @@
 # SentinelGate V2 owner approval packet
 
-Updated 2026-12-12 after read-only preflight, authorized branch push, and
-hosted workflow evidence and owner decisions received on 2026-12-12.
+Updated 2026-12-12 after branch push, hosted workflow evidence and owner
+decisions received on 2026-12-12.
 
 ## Current owner decisions and remaining actions
 
 - **GitHub:** normal fast-forward pushes to `v2/foundation-audit` and zero-cost
-  standard hosted qualification are authorized. The branch was pushed at
-  `5301e8dcaf4bef3a5cee1289548053e8edc02204`; `main` was not changed. The
-  later local checkpoints `a902bae` (typed API response work) and `5fe8a46`
-  (hosted qualification tooling) passed staged diff, credential-pattern and
-  license/scope review. They await a normal push to the already authorized
-  branch; new hosted evidence is not yet available.
+  standard hosted qualification are authorized. Remote `main` remains
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; the latest pushed checkpoint
+  is `aa874d8a74acb673d1bee03c8133806d33b2db87`. Local browser/workflow
+  follow-ups are `f4d7e15` and `8b5eb21` and await exact-head qualification.
+  No main update, merge, publication or release is authorized.
 - **Performance:** targets are ratified: 60 scheduled requests/s for 30
   minutes, concurrency 32, >=99.9% admitted goodput, successful-response p99
   <=500 ms, zero rejected scheduled load requests in the normal-load cell,
@@ -27,10 +26,19 @@ hosted workflow evidence and owner decisions received on 2026-12-12.
   RSS peak. The 30-second single-probe cooldown remains unchanged; the 10 s
   clock starts on authenticated, budget-reserved half-open probe admission,
   with recovery no later than 40 s after restoration during continuous
-  eligible traffic. Execution evidence is pending the hosted run.
+  eligible traffic. Exact-source run `49004790040` is executing the first
+  fresh 30-minute holdout at this checkpoint; no threshold result is yet
+  available. GitHub-hosted hardware qualifies only the declared mock workload,
+  not any production deployment until its hardware is separately declared.
 - **Phase 4C-R:** a distinct, zero-cost, max-12-example-per-arm Qwen2.5
-  development feasibility run is approved. No approval is inferred for the
-  frozen historical candidate. Independent confirmation still requires the
+  development feasibility study is approved and has run on standard hosted
+  CPU for eight source-grouped training examples per arm. Exact model revisions,
+  tokenizer/config/weight file hashes, Apache-2.0 metadata and SQuAD source
+  attribution were checked. Run `49002892548` had a missing attention mask;
+  corrected run `49005399769` passed without that inference warning. Outputs
+  remain weak, non-human development artifacts, not candidate acceptance. No
+  approval is inferred for the frozen historical candidate. Independent
+  confirmation still requires the
   historical run-to-weight chain or a separately approved successor protocol,
   rights-cleared source-disjoint cohort covering all six subjects, independent
   custody, ratified unchanged acceptance gates, and a hard compute envelope.
@@ -69,26 +77,28 @@ any package/image disposition. DHI Debian 13 is the nearest ABI candidate;
 Wolfi/Chainguard is a distinct ecosystem requiring same-family native builds.
 No alternative was pulled, built or scanned. No extra workflow was triggered.
 
-The proposed 10-second recovery SLO is incompatible with a 30-second
-fixed-cooldown measurement from provider restoration. Proposed safe
-interpretation: retain the 30-second cooldown and one ordinary half-open probe;
-measure the 10 seconds from admission of that authenticated,
-budget-reserved probe until normal p99 resumes. With continuous eligible
-traffic, restoration-to-recovery is then up to 40 seconds; with no traffic, no
-probe is scheduled. A failed probe reopens normally. No retry/probe behavior
-or billing semantics change. **Owner ratification is required**; the 10/40
-second interpretation is not yet an accepted target.
+The owner ratified the safe 10/40-second recovery interpretation: retain the
+30-second cooldown and one ordinary half-open probe; measure the 10 seconds
+from admission of that authenticated, budget-reserved probe until recovery.
+With continuous eligible traffic, restoration-to-recovery is capped at 40
+seconds; with no traffic, no probe is scheduled. A failed probe reopens
+normally. No retry/probe behavior or billing semantics change. The exact-source
+qualification uses a mock provider and will report whether these criteria pass.
 
-The separate current 4C-R proposal is the pinned Qwen2.5-0.5B/1.5B pair in
-`docs/audit/artifacts/phase-xr/new-routing-pair-v1.json`; the older Qwen3
-0.6B/4B language in historical Operation Breakthrough notes is a prior
-proposal, not a verified run. Neither pair has been evaluated or is authorized.
-The 13,125 marginal and 75,108 conservative joint effective-sample plans
-remain unchanged and unapproved. Phase 5B's at-most-600 SQuAD pilot is
-feasibility-only; 2,995 independent accepted groups are needed for a 0-error
-95% upper bound of 0.1% marginal risk, or 4,786 for a six-subgroup Bonferroni
-bound. Neither is an observed result or a substitute for rights, review and a
-sealed independent holdout.
+The development pair is separately versioned Qwen2.5-0.5B/1.5B in
+`docs/audit/artifacts/phase-xr/new-routing-pair-v2.json`, selected over the
+earlier Qwen3 MLX-converted proposal because both arms share the original
+family/instruction format, immutable original safetensors have upstream
+checksums, and the pinned CPU Python 3.12 environment ran on standard hosted
+hardware. Qwen3 remains a preserved alternative proposal and is not silently
+substituted. This work does not recover the historical Qwen3.5 model pair.
+The 13,125 marginal and 75,108 conservative joint effective-sample planning
+scenarios remain unchanged; the pilot is far too small to satisfy either.
+SQuAD-derived model outputs and exact reference matches remain development
+diagnostics; no human review, independent holdout or general response-validity
+claim follows. The existing exact-zero-risk sample calculations (2,995
+independent groups for the marginal 0.1% upper bound; 4,786 per Bonferroni
+subgroup design) are planning figures, not observed results.
 
 See [targeted blocker closure](TARGETED_BLOCKER_CLOSURE_2026-12-12.md) for
 run artifact hashes, CVE/package families, candidate comparisons, current
@@ -129,58 +139,58 @@ dashboard contract work, and the consolidated exact decision list.
 - Frozen historical candidate remains signed ridge vs analytic mixture. The
   historical exact weight revision/digest, tokenizer hashes, run-to-weight
   link, independent authorized cohort and outcome custodian remain unavailable.
-- **Decisions required:** (a) provide original immutable model/run artifacts or
-  approve a separately versioned new-pair study; (b) approve a source-disjoint,
-  rights-cleared cohort covering the six registered subjects; (c) name an
-  independent custodian and reviewers; (d) ratify the already frozen gates and
-  leakage/overlap screening plan; (e) authorize a compute ceiling and eligible
-  local/remote hardware. No cohort, weights, paid calls or outcomes are
-  authorized by this request. No model training or inference cost estimate is
-  represented as a vendor quote; exact workload sizing must precede spend.
+- New-pair development is approved only for bounded zero-cost feasibility.
+  It does not supply the historical run-to-weight link or independent
+  confirmatory outcomes.
+- **Decisions still required for confirmatory study:** (a) original immutable
+  historical run artifacts, or a separately frozen successor-study scope;
+  (b) written rights for a source-disjoint cohort covering six subjects;
+  (c) named independent custodian and blinded outcome process; (d) ratified
+  applicable frozen gates plus overlap/partition manifests; (e) exact remote
+  compute authorization and cost ceiling. No paid inference is authorized.
 
 ## 4. Phase 5B response-validity evidence
 
 - No actual-response independently adjudicated holdout is available. SQuAD 2.0
   is only a scoped extractive-domain research proposal and does not replace the
   general response-validity goal.
-- **Decisions required:** approve rights/attribution and retention for the
-  proposed development pilot; nominate two independent reviewers plus an
-  adjudicator; approve group-based partitioning by article, passage and question
-  family; approve sealed holdout custody; and ratify coverage, conditional
-  wrong-hit risk, subgroup, latency and memory gates before outcomes are
-  unsealed. Review labels must be collected from actual cached answers against
-  new requests. Synthetic diagnostics cannot be confirmatory evidence.
+- The SQuAD 2.0 training-source pilot is approved under CC BY-SA 4.0. The
+  bounded hosted run generated actual Qwen2.5 answers and grouped hard-negative
+  pairs; its reference-agreement flags are explicitly automatic and every pair
+  still requires review. This pilot does not replace general response-validity
+  requirements.
+- **Decisions still required for confirmation:** two independent reviewers
+  plus an adjudicator, blinded holdout custody, rights for any additional
+  sources/retention, group-based partitions by article/passage/question family,
+  and frozen coverage, conditional wrong-hit, subgroup, latency and memory
+  gates before outcomes are unsealed.
 
 ## 5. Production workload targets
 
 Historical observations remain adverse evidence: burst p99 reached 1.22 s and
-post-outage recovery included the configured 30.48 s circuit delay. No
-production threshold is owner-ratified.
-
-**Proposed targets for owner decision only** (not acceptance criteria until
-ratified): at the release deployment's declared hardware and provider-mock
-behavior, sustain 60 requests/second for 30 minutes at concurrency 32 with at
-least 99.9% admitted goodput; normal-load p99 <= 500 ms; overload rejection
-before memory exceeds the documented process budget; return to normal p99
-within 10 seconds after provider restoration; zero duplicate settlement and
-zero unauthorized request on all fault cases. The 60 rps/500 ms/10 s values are
-proposals and must be replaced with deployment-specific capacity requirements
-if the owner rejects them. No paid provider traffic is in scope.
+post-outage recovery included the configured 30.48 s circuit delay. The owner
+has ratified the controlled mock-workload qualification targets listed above;
+they are not production-capacity claims. The active holdout reports open-loop
+scheduled arrivals, response-completion p99, goodput, generator drops and
+gateway rejections, process RSS, queue depth, circuit timing and exactly-once
+settlement. No paid provider traffic is in scope. The release deployment's
+actual hardware and traffic envelope still need to be declared before those
+mock measurements can establish production readiness.
 
 ## Owner decision checklist
 
-- [x] Authorized branch push and branch-only workflow trigger completed; current remote branch verified at `4592a82`.
-- [x] Native ARM64 hosted runner availability verified by successful native qualification in run `48992595881`.
-- [ ] Supply CI-managed authenticated hardened-registry access or approve a named alternative.
-- [ ] Approve Phase 4C-R scope, data rights, independent custodian/reviewers, gates and compute ceiling.
-- [ ] Approve Phase 5B development rights, two reviewers/adjudicator, holdout custodian and frozen risk/coverage gates.
-- [ ] Ratify or replace proposed production throughput, latency, overload and recovery targets.
+- [x] Authorized normal push, public zero-cost hosted qualification, bounded Qwen2.5/SQuAD development pilot, and mock-workload performance targets.
+- [x] Native AMD64/ARM64 runner availability verified by exact-source build/smoke jobs; full vulnerability gate still fails.
+- [ ] Provide DHI registry entitlement or an owner-managed read credential; public Chainguard Python 3.12 tags returned not found; select another compatible accessible source only with provenance review.
+- [ ] For Phase 4C-R confirmation, provide historical manifests or separately freeze successor protocol; approve rights-cleared source-disjoint six-subject cohort, independent custodian/reviewers and compute/cost ceiling.
+- [ ] For Phase 5B confirmation, nominate two independent reviewers and adjudicator, authorize any additional data/retention, establish sealed grouped holdout and ratify risk/coverage/subgroup/latency gates.
+- [ ] Declare target production deployment hardware/traffic envelope; the approved mock qualification does not establish it.
 
-Still required from the owner: CI-managed DHI registry access or a named
-alternative image source; Phase 4C-R study scope, rights-cleared cohort,
-independent custodian/reviewers, frozen-gate ratification and compute ceiling;
-Phase 5B rights, two reviewers/adjudicator, sealed holdout and frozen risk /
-coverage / subgroup / latency gates; and ratification or replacement of the
-proposed production workload targets. Container release, security qualification,
-independent ML validation, learned-cache activation, performance qualification
-and V2 release remain **BLOCKED/NO-GO**.
+Still required from the owner: accessible hardened-image registry entitlement;
+Phase 4C-R confirmatory provenance or separately frozen successor protocol,
+rights-cleared cohort, independent custody and cost ceiling; Phase 5B reviewers,
+adjudication, sealed grouped holdout and frozen gates; and a declared production
+hardware/traffic envelope. The ratified performance targets do not change the
+existing 1.22 s historical result or guarantee that the active holdout will
+pass. Container security, independent ML validation, learned-cache activation,
+production qualification and V2 release remain **BLOCKED/NO-GO**.
