@@ -2,6 +2,8 @@
 
 ## Operation Breakthrough recovery checkpoint
 
+- Local checkpoint: `410880bdaf78e01bca40d7c9afaea8bd75cce999` (`Document alternative blocker recovery paths`); final handoff/register references follow in the next checkpoint.
+- Locked project suite: `634 passed, 7 skipped, 2 deselected` with `ResourceWarning` and `PytestUnraisableExceptionWarning` promoted to errors. The seven skips are optional SciPy/sklearn-dependent cases; the two deselections are model integration tests, which remain a separate ONNX job. Actionlint on the new workflow and `git diff --check` passed.
 - Starting point verified: `7a0b25a1a1b4cb15a9ece23e6d20c45fdc2d9de3`, clean `v2/foundation-audit`.
 - The [root-cause recovery record](docs/audit/OPERATION_BREAKTHROUGH.md) prepares alternatives without repeating Phase 6 qualification. It recovers all 11 HIGH CVEs and current image digests; DHI registry access is HTTP 401, no container engine/scanner is installed, Distroless previously had 19 HIGH, and no vulnerable package was removed without ELF evidence.
 - Added a no-publication native AMD64/ARM64 validation workflow. It is not triggered until the owner authorizes pushing this reviewed branch commit; hosted ARM64 runner entitlement is still to be checked.
