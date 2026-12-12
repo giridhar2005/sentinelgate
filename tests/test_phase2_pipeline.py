@@ -537,26 +537,29 @@ def test_cache_degrades_gracefully_to_exact_match(tmp_path):
 
     with patch("fastembed.TextEmbedding", side_effect=ImportError("ONNX offline / air-gapped")):
         cache = SemanticCache(db_path=db_file, exact_match_fallback=True)
-        assert cache.is_semantic_enabled is False
-        assert cache.model_status == "degraded_exact_match_only"
+        try:
+            assert cache.is_semantic_enabled is False
+            assert cache.model_status == "degraded_exact_match_only"
 
-        # Storing and exact lookup still works
-        messages = [{"role": "user", "content": "What is SQLite WAL?"}]
-        response = {
-            "choices": [{"message": {"role": "assistant", "content": "Write-Ahead Logging"}}]
-        }
+            # Storing and exact lookup still works
+            messages = [{"role": "user", "content": "What is SQLite WAL?"}]
+            response = {
+                "choices": [{"message": {"role": "assistant", "content": "Write-Ahead Logging"}}]
+            }
 
-        cache.store(messages=messages, model="gpt-4o-mini", response=response)
+            cache.store(messages=messages, model="gpt-4o-mini", response=response)
 
-        # Exact match succeeds
-        result = cache.lookup(messages=messages, model="gpt-4o-mini")
-        assert result is not None
-        assert result[1] == 1.0
-        assert result[0]["choices"][0]["message"]["content"] == "Write-Ahead Logging"
+            # Exact match succeeds
+            result = cache.lookup(messages=messages, model="gpt-4o-mini")
+            assert result is not None
+            assert result[1] == 1.0
+            assert result[0]["choices"][0]["message"]["content"] == "Write-Ahead Logging"
 
-        # Semantic/paraphrased match returns None (does not crash or hang)
-        paraphrased = [{"role": "user", "content": "Tell me about SQLite WAL mode"}]
-        assert cache.lookup(messages=paraphrased, model="gpt-4o-mini") is None
+            # Semantic/paraphrased match returns None (does not crash or hang)
+            paraphrased = [{"role": "user", "content": "Tell me about SQLite WAL mode"}]
+            assert cache.lookup(messages=paraphrased, model="gpt-4o-mini") is None
+        finally:
+            cache.close()
 
 
 def test_health_endpoint_exposes_model_status(pipeline_app):
