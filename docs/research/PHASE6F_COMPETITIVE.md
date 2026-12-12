@@ -79,3 +79,17 @@ python -m benchmarks.gateway_qualification --mode paired --seed 65537 \
 python -m benchmarks.gateway_qualification --mode paired --seed 65537 \
   --output /tmp/phase6f-after-65537.json.gz
 ```
+
+## 6F.4 exact-source qualification registration
+
+The proposed local gates are preregistered here and do not constitute an owner-ratified production SLO. Run the three untouched trace seeds 66103, 66109 and 66137, each on a fresh gateway and database, with the fixed 6E mix and independent warmup. Run 320 normal c4, 320 burst c32, 1,200 paced arrivals at 60/s, and separated slow, failed and budget-denied cells. Repeat the controlled eight-slot and one-worker boundary with the same candidate. Bind measured source hashes to this registration checkpoint. Use macOS arm64 local fixture execution with OS loopback egress, then build and smoke both exact-input Linux images through the verification matrix.
+
+- Normal, burst, sustained and slow cells require complete 200 responses for every offered identity. The fixed-rate cohort requires zero generator drops, goodput at least 58/s, p95 at most 250 ms, p99 at most 500 ms and process high-water RSS at most 600 MiB.
+- Failed-provider cells require 503 for all 48 offers, at most 32 transport attempts per trial and terminal ledger entries. Budget-denied cells require 429 for all 48 offers and zero upstream attempts.
+- Admission recovery must return complete results after the held gate releases, with expected pre-dispatch rejections and aligned transport and ledger counts. Under deliberate one-slot worker contention, every completed provider request must return a fully validated response, settle once and preserve its authentication audit.
+- Reuse classification remains tied to the fixed identity trace and model policy. No learned-outcome score or deployment action is in scope. Production qualification also needs owner-ratified targets, a clean image gate, native supported runner evidence and a representative deployment environment.
+
+```sh
+# With the model and loopback sandbox as in 6E.4, use this exact registration source.
+python -m benchmarks.gateway_qualification --mode holdout --seed 66103 --output /tmp/phase6f-holdout-66103.json.gz
+```
