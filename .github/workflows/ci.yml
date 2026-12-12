@@ -180,8 +180,9 @@ jobs:
         run: bash scripts/test_package_acceptance.sh dist/*.whl
       - name: Audit the pinned Python build backend
         run: |
-          uv run --no-sync python -c 'import tomllib; print(*tomllib.load(open("pyproject.toml", "rb"))["build-system"]["requires"], sep="\n")' > "$RUNNER_TEMP/build-requirements.txt"
-          uv run --no-sync pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/build-requirements.txt" -f json -o "$RUNNER_TEMP/build-audit.json"
+          uv run --no-sync python -c 'import tomllib; print(*tomllib.load(open("pyproject.toml", "rb"))["build-system"]["requires"], sep="\n")' > "$RUNNER_TEMP/build-requirements.in"
+          uv pip compile --generate-hashes "$RUNNER_TEMP/build-requirements.in" -o "$RUNNER_TEMP/build-requirements.txt"
+          uv run --no-sync pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/build-requirements.txt" -f json -o "$RUNNER_TEMP/build-audit.json"
       - name: Upload wheel audit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
