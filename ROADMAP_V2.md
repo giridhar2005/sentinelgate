@@ -23,10 +23,24 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 The owner explicitly authorized independent product development for Phase 7 on
 2026-12-12. This supersedes the earlier Phase 4-only scope instruction for
 product work on this branch. It does not change any release gate or permit
-learned feature activation. The [initial product acceptance report](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md)
-records the implemented dashboard, access-boundary and developer-documentation
-work, its verification evidence, and incomplete UX/qualification items. Phase 7
-is in progress; final release refinement has not started.
+learned feature activation. Phase 7 product work is partially implemented:
+protected snapshot polling, bounded trace exports, narrow-screen section
+navigation, and dialog keyboard handling were refined at `8a1691c`. Mobile and
+assistive-technology verification, the complete endpoint contract audit, and a
+guided budget/outage/recovery demo remain incomplete. See the [Phase 7 product
+record](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md) and [final V2 acceptance
+matrix](docs/audit/FINAL_V2_ACCEPTANCE.md). The branch is not release-ready.
+
+## Final V2 engineering decision — 2026-12-12
+
+The locked project suite passes on Python 3.11.18, 3.12.16 and 3.13.18, and
+the local frontend, static-analysis, dependency-audit and clean-wheel checks
+pass. The final local source checkpoint is `8a1691c`; the acceptance report
+captures the verified matrix and remaining deviations. **Release decision:
+NO-GO.** The container policy still rejects 11 HIGH findings on both
+architectures, native hosted qualification has not run, independent 4C-R and
+5B evidence is unavailable, and production workload thresholds are not
+owner-ratified. Phase 7 remains partial. No learned feature is enabled.
 
 ## Phase 1 checkpoints
 

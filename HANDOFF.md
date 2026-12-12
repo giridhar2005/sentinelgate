@@ -1,43 +1,38 @@
 # SentinelGate v2 handoff
 
-## Phase 7 independent product checkpoint — 2026-12-12
+## Final V2 engineering checkpoint — 2026-12-12
 
-- Owner authorization explicitly allows independent Phase 7 product development
-  despite the older Phase 4-only scope in `AGENTS.md`. This does not waive any
-  release requirement. GitHub MCP was used read-only; no remote workflow,
-  branch, image, or release was changed.
-- Starting checkpoint `b7379b6`; implementation checkpoint `d58cb75` on
-  `v2/foundation-audit`. The interactive React operations dashboard now uses
-  protected backend data APIs, a public static shell, memory-only admin bearer,
-  recent-request filters, runtime cache availability, and honest provider
-  circuit labels. Compiled UI is included in the offline wheel.
-- README, authentication/integration docs, CLI defaults and startup banner were
-  corrected. The previous 24-hour/estimated-cost semantics are explained; old
-  unsupported performance claims were removed.
-- Verification at this checkpoint: **632 passed, 7 skipped, 2 deselected** with
-  `ResourceWarning` and `PytestUnraisableExceptionWarning` fatal; frontend ESLint
-  and production build PASS; Ruff and formatting PASS; mypy on five changed
-  backend modules PASS; offline wheel build and dashboard asset inventory PASS;
-  `git diff --check` PASS. The full report records exact commands and checksums.
-- Browser inspection rendered the actual empty-data dashboard on desktop. The
-  sandbox's built-in provider is deterministic/offline. The browser playground
-  was not submitted; mobile viewport, complete keyboard journey, and the
-  interactive budget/outage workflow remain unverified. No prompt was sent to
-  an upstream provider.
-- The dashboard excludes routine `auth.success` rows from its visible event
-  list, but protected polling still persists those events. A consolidated
-  read-only snapshot endpoint or an explicitly reviewed audit-volume policy is
-  needed before treating polling load as fully solved.
-- Release blockers are unchanged: 11 HIGH findings per container architecture,
-  native architecture qualification, DHI/registry trust access, 4C-R independent
-  paired evidence, 5B response-level labels and holdout, and owner-ratified
-  production workload targets. Learned features remain disabled.
-- See [Phase 7 product acceptance](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md) and
-  the [updated issue register](docs/audit/PHASE_XR_ISSUES.md#phase-7-product-dispositions-independent-scope-release-gates-preserved).
-- **Next action:** continue the unresolved Phase 7 accessibility, mobile,
-  complete API-contract, and guided demo requirements. Do not start final
-  release refinement until those product items are reviewed; all inherited
-  scientific, security and deployment gates remain independent requirements.
+- Branch `v2/foundation-audit`; source checkpoint `8a1691c`, based on clean
+  Phase 7 checkpoint `3c64823`. The complete evidence and decision matrix is
+  [FINAL_V2_ACCEPTANCE.md](docs/audit/FINAL_V2_ACCEPTANCE.md). The separately
+  committed handoff/roadmap update is the final local checkpoint for this
+  session; no remote writes were made.
+- Dashboard refresh now uses one protected snapshot request rather than seven,
+  while preserving one durable `auth.success` record per refresh. Hidden tabs
+  defer polling. JSONL/CSV exports enforce a 1–500 row limit. Narrow-screen
+  navigation, dialog focus containment and packaged React assets were updated.
+- Strict project suite: **643 passed, 7 skipped, 2 deselected** on Python
+  3.11.18, 3.12.16 and 3.13.18. Ruff, formatting, all 61 mypy source files,
+  frontend lint/build, pip-audit, npm audit, offline lock and clean temporary
+  wheel inventory pass. 26 checksum manifests contain 198 entries; 196 match.
+  Two old manifests hash mutable `README.md` content and now differ; evidence is
+  preserved and the manifests were not rewritten.
+- Mobile and assistive-technology verification remain blocked because the CUA
+  browser host was unavailable. Full API response/status/stream contract audit
+  and guided end-to-end budget/outage demo remain partial. Phase 7 is not
+  complete. No performance speedup or WCAG conformance is claimed.
+- Release decision is **NO-GO**: both container architectures retain 11 HIGH
+  findings; hosted native validation has not run; Phase 4C-R provenance/cohort
+  and Phase 5B response labels/holdout remain blocked; production performance
+  targets need owner ratification. Learned features remain disabled.
+- GitHub MCP authentication and read-only repository inspection succeeded.
+  Remote `main` is `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; the local branch
+  has two additional local checkpoints over the previously verified 181-commit
+  ahead baseline. No push, merge, release, workflow or image publication was
+  performed.
+- **Next action:** resolve or explicitly retain the external release gates,
+  complete browser/API/demo qualification, and re-run native security scans on
+  exact release-source images before considering release acceptance.
 
 ## Operation Breakthrough recovery checkpoint
 

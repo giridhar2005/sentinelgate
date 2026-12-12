@@ -6,6 +6,37 @@ Starting checkpoint: `b7379b6`
 Implementation checkpoint: `d58cb75`
 Scope: independently authorized product development. Final release refinement was not started.
 
+## Final refinement addendum — `8a1691c`
+
+The following refinements supersede the earlier per-requirement and verification
+rows below only for the specific areas listed. The original section remains a
+historical record of the `d58cb75` checkpoint.
+
+- Dashboard refresh now uses one admin-protected snapshot API instead of seven
+  protected calls. The existing authentication audit remains durable: the
+  regression test verifies one `auth.success` record for each snapshot. Hidden
+  tabs defer polling. This reduces audit-row write count by 85.7% per refresh;
+  it does not claim faster SQLite transactions or measured latency improvement.
+- JSONL and CSV trace exports enforce a 1–500 row bound. Six cases cover
+  negative, zero and over-limit inputs and return 422.
+- Narrow layouts now retain section navigation with keyboard-operable links and
+  44px minimum height. The modal focus loop recognizes visible form and link
+  controls and returns escaped focus to the dialog.
+- The corrected compiled dashboard assets are packaged in the wheel. A clean
+  temporary build contains one HTML entry point and one JS/CSS bundle.
+- The strict locked suite passes on Python 3.11.18, 3.12.16 and 3.13.18 with
+  643 passed, 7 skipped and 2 model tests deselected on each interpreter.
+  Frontend lint/build, full mypy, pip-audit and npm audit pass.
+- **Still incomplete:** browser access was unavailable, so mobile/tablet
+  rendering, keyboard-only completion, screen-reader behavior and WCAG 2.2 AA
+  were not verified. Full endpoint request/response/status/stream contract
+  coverage remains partial. The guided demonstration still lacks a verified
+  end-to-end budget-exhaustion and provider-outage/recovery journey. Phase 7 is
+  not complete, and no inherited release blocker is cleared.
+- The consolidated source and release decisions are in
+  [the final V2 acceptance report](FINAL_V2_ACCEPTANCE.md). Code checkpoint:
+  `8a1691c`.
+
 ## Decision and scope
 
 The owner explicitly authorized Phase 7 product work in the 2026-12-12 request,
@@ -101,7 +132,7 @@ remain open. Learned routing and learned cache verification stay disabled.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Locked project-only suite | PASS | `uv run --locked --offline --no-sync pytest -q -m 'not model_integration' -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning` — **632 passed, 7 skipped, 2 deselected** in 13.31s. The previous 634-pass count included three dashboard route-matrix cases; `/dashboard` is now deliberately public static HTML and is tested separately for a public shell plus a protected metrics API. The net count is two lower after adding the direct regression tests; no security assertion was relaxed. |
+| Locked project-only suite | PASS | `uv run --locked --offline --no-sync pytest -q -m 'not model_integration' -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning` — **632 passed, 7 skipped, 2 deselected** in 13.31s. The previous 634-pass count included four dashboard route-matrix cases; `/dashboard` is now deliberately public static HTML and is tested separately for a public shell plus protected metrics. A new audit-filter test was also added, so removing four route cases and adding two focused tests explains the net reduction of two. The focused boundary regression asserts public shell, unauthenticated metrics rejection and authorized metrics access; no security assertion was relaxed. |
 | Targeted auth/dashboard/audit selection | PASS | `tests/test_phase1_auth.py tests/test_dashboard_evals.py tests/test_audit_trail.py` — 156 passed before the final metrics-status assertion; final full suite covers that assertion. |
 | Frontend lint | PASS | `cd frontend && npm run lint` (ESLint, zero warnings allowed). |
 | Frontend TypeScript and production build | PASS | `cd frontend && npm run build`; Vite 8.4.2 emitted one JS and one CSS bundle. |
