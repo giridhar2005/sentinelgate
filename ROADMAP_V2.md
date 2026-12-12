@@ -1,5 +1,21 @@
 # SentinelGate v2 roadmap
 
+## Owner-ratified targeted qualification update — 2026-12-12
+
+The owner authorized branch-only, zero-cost public GitHub-hosted qualification,
+a bounded zero-cost Qwen2.5 feasibility study, and a SQuAD 2.0 extractive-QA
+development pilot with CC BY-SA 4.0 attribution/share-alike handling. The
+owner also ratified the 60 rps/30 minute/concurrency 32/goodput and p99 targets
+and the recovery clock: keep the 30-second single-probe cooldown, measure the
+10-second SLO after eligible half-open probe admission, and cap
+restoration-to-normal at 40 seconds under continuous eligible traffic. New
+workflows and scripts are prepared locally, but evidence is pending and gates
+remain open until those exact hosted jobs complete. Qwen2.5 is a distinct
+original-weight family pair with pinned hashes; it does not validate the frozen
+historical candidate. SQuAD's automatic reference comparisons are not human
+review or general semantic-cache evidence. See the latest [handoff](HANDOFF.md)
+and [owner packet](docs/audit/OWNER_APPROVAL_PACKET.md).
+
 ## Targeted release-blocker closure — 2026-12-12
 
 At source checkpoint `68150b9426d2e4fc4d26450bbe41e801ba446f81`, read-only
@@ -141,3 +157,18 @@ Phase 5B remains blocked until response-level correctness labels, source rights,
 - **X.8 · Adversarial verification — source/test scope complete; published-image release gate blocked.** The project matrix passed CPython 3.11/3.12/3.13 and the 630-test research overlay; pinned ONNX passed separately. Fixed an unclosed test cache connection found by Python 3.13 `ResourceWarning`. Ruff, formatting, mypy, locks, npm lint/build/audit, actionlint, checksums and Trivy repository scan passed. Remote Trivy scans of the existing pinned GHCR digest for amd64 and arm64 found 18 unique HIGH CVEs and zero CRITICAL, so the image does not meet the configured release scan gate; no container runtime is installed to rebuild/smoke-test and refresh its digest. One MEDIUM trusted-registry policy finding remains for owner decision. See [X.8 report](docs/audit/PHASE_X8_ADVERSARIAL_VERIFICATION.md) and updated [issue register](docs/audit/PHASE_X1_REVIEW.md).
 - **X.9 · Final hardening acceptance — engineering review complete; release qualification NOT ACCEPTED.** Reconciled every registered finding and reverified frozen artifacts and 24/174 checksums. Python matrix, research overlay, ONNX, frontend, static analysis, lock, license evidence and repository security checks are recorded in [the final acceptance report](docs/audit/PHASE_X9_FINAL_ACCEPTANCE.md). The published immutable image still fails the HIGH vulnerability gate on both architectures; no local container runtime exists for rebuilding/smoke testing. Phase 4C-R and 5B remain scientifically blocked. **Phase 6E is not ready for full gateway/release qualification; stop here.**
 - **X-R · Security and scientific recovery — local engineering verified, release NOT ACCEPTED.** Fixed repeated accounting cancellation and the MCP forwarding deadline. Both rebuilt images passed restricted runtime tests, with AMD64 under emulation. Both blocking scans still fail with 11 HIGH and zero CRITICAL. Phase 4C-R lacks exact historical run-to-weight provenance and an approved independent cohort. Phase 5B lacks rights-cleared response-level outcomes and approved holdout gates. The respective approval and acquisition packets are ready for an owner decision. Performance qualification requires a representative exact-release workload. Deterministic production routing remains active. Phase 6E is unstarted. [Decision and verification matrix](docs/audit/PHASE_XR_FINAL_ACCEPTANCE.md) · [Issue register](docs/audit/PHASE_XR_ISSUES.md)
+# Final blocker execution status — 2026-12-12
+
+The locally verified final-blocker work is recorded in
+[`docs/audit/FINAL_V2_ACCEPTANCE.md`](docs/audit/FINAL_V2_ACCEPTANCE.md).
+Current source verification passes the locked suite (655 passed, 7 skipped, 2
+deselected; 90.14% coverage), focused response-contract tests (52 passed),
+static analysis, frontend build/audit, workflow syntax, locks, and 198 artifact
+checksums. New authenticated browser, hosted 60 rps performance, Qwen2.5/SQuAD
+development, and minimal-runtime candidate jobs are prepared but have not run
+on this source revision. The published image still has 11 HIGH findings per
+architecture; Phase 4C-R and Phase 5B independent acceptance remain blocked.
+No learned feature is active; release remains NO-GO.
+Implementation checkpoints: `a902bae` (API response contracts) and `5fe8a46`
+(hosted qualification tooling). The final documentation checkpoint and hosted
+evidence status are recorded in `HANDOFF.md`.

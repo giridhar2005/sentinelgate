@@ -1,8 +1,51 @@
 # SentinelGate V2 owner approval packet
 
 Updated 2026-12-12 after read-only preflight, authorized branch push, and
-hosted workflow evidence. Scientific and performance approvals remain
-unrecorded; no approval is inferred from the GitHub authorization.
+hosted workflow evidence and owner decisions received on 2026-12-12.
+
+## Current owner decisions and remaining actions
+
+- **GitHub:** normal fast-forward pushes to `v2/foundation-audit` and zero-cost
+  standard hosted qualification are authorized. The branch was pushed at
+  `5301e8dcaf4bef3a5cee1289548053e8edc02204`; `main` was not changed. The
+  later local checkpoints `a902bae` (typed API response work) and `5fe8a46`
+  (hosted qualification tooling) passed staged diff, credential-pattern and
+  license/scope review. They await a normal push to the already authorized
+  branch; new hosted evidence is not yet available.
+- **Performance:** targets are ratified: 60 scheduled requests/s for 30
+  minutes, concurrency 32, >=99.9% admitted goodput, successful-response p99
+  <=500 ms, zero rejected scheduled load requests in the normal-load cell,
+  zero duplicate settlements, zero accepted unauthenticated requests, and
+  bounded process memory. The qualification run uses the public standard
+  `ubuntu-24.04` public-repository runner (four vCPU, 16 GB RAM, 14 GB SSD
+  per [GitHub's runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)) with loopback-only
+  mock providers, two isolated principals and the pinned BGE encoder. Offers
+  are paced open-loop at monotonic 1/60 s intervals; latency starts at the
+  scheduled arrival and ends after the full response is read. Generator drops
+  and 429/503 rejections are reported separately; neither is silently omitted
+  from the offered-load denominator. The engineering guard is 1 GiB process
+  RSS peak. The 30-second single-probe cooldown remains unchanged; the 10 s
+  clock starts on authenticated, budget-reserved half-open probe admission,
+  with recovery no later than 40 s after restoration during continuous
+  eligible traffic. Execution evidence is pending the hosted run.
+- **Phase 4C-R:** a distinct, zero-cost, max-12-example-per-arm Qwen2.5
+  development feasibility run is approved. No approval is inferred for the
+  frozen historical candidate. Independent confirmation still requires the
+  historical run-to-weight chain or a separately approved successor protocol,
+  rights-cleared source-disjoint cohort covering all six subjects, independent
+  custody, ratified unchanged acceptance gates, and a hard compute envelope.
+- **Phase 5B:** a rights-reviewed SQuAD 2.0 extractive-QA development pilot is
+  approved under CC BY-SA 4.0 attribution and ShareAlike obligations. The
+  model outputs and automatic reference comparisons are not independent human
+  labels. Two reviewers, an adjudicator, blinded custody, confirmatory
+  partitions, and ratified wrong-hit/coverage/subgroup/latency gates remain
+  necessary before confirmatory access or activation.
+- **Container:** the public official Python slim candidate can be built
+  without secrets. The DHI job will run only if owner-managed read credentials
+  already exist as CI secrets; no credential is assumed or requested in chat.
+  Any candidate must pass both native builds, restricted ONNX/SQLite/TLS/auth/
+  accounting/restart smoke, SBOM generation and the unchanged blocking Trivy
+  policy.
 
 ## Targeted closure addendum — 2026-12-12
 

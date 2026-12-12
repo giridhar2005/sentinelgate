@@ -6,6 +6,80 @@ Starting checkpoint: `3c64823be39ba4806f69a0fb872e6af3b073b348`
 Implementation checkpoint: `8a1691c`
 Release decision: **NO-GO**. This is a locally verified engineering checkpoint, not a release candidate cleared for deployment.
 
+## Latest final-blocker execution update — 2026-12-12
+
+Starting remote branch head was `5301e8dcaf4bef3a5cee1289548053e8edc02204`;
+`git fetch origin` confirmed the development branch still points there and
+`origin/main` remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. The current
+local work adds field-level response models on additional health, dashboard,
+analytics/tier, and virtual-key success paths; an authenticated Chrome workflow;
+a 60 rps/30 minute open-loop qualification plus outage recovery cell; a
+separate pinned Qwen2.5/SQuAD development feasibility project; and exact-source
+minimal/DHI image candidate workflows. None of those new hosted workflows has
+run yet; their exact-source outcomes must be recorded after branch sync.
+
+Local verification on the current source: the locked project suite reports
+**655 passed, 7 skipped, 2 deselected**, with **90.14%** statement coverage
+(85% required). The two deselections remain model integration tests; seven
+optional dependency cases remain skipped. The focused API/dashboard/tier/key
+selection reports **52 passed**. Ruff and formatting pass for the changed
+Python trees; mypy passes for all 61 production Python files. Frontend ESLint,
+TypeScript/production build and `npm audit --omit=dev` pass with zero findings.
+Actionlint, browser script syntax, both committed lock checks, all 198 artifact
+checksums (26 manifests), `git diff --check`, and Python compilation pass.
+The research project's Linux CPU PyTorch lock cannot be installed offline on
+this Apple Silicon host; no local model/data downloads occurred. Its execution
+is delegated to the already authorized public hosted job, not counted as a
+local pass. The currently available browser bridge is unavailable; the new
+authenticated browser workflow has no remote result yet.
+
+One genuine type-check defect in the new tier response models was corrected by
+validating catalog and assignment rows into their declared Pydantic item types.
+The focused tests and full suite pass after that correction. No image was built
+locally, no CVE was suppressed, no research labels/results were fabricated,
+and learned routing/cache remain disabled. The prior current-source scans still
+show **11 distinct HIGH CVEs per architecture**; exact image candidates and
+scans await hosted execution. The 30-minute performance target remains
+unmeasured until its hosted job completes.
+
+Verified local implementation checkpoints: `a902bae` (API response contracts
+and tests), followed by `5fe8a46` (workload harness, browser flow, image
+candidates and separately locked feasibility study). The acceptance/handoff
+documentation update is the final local checkpoint. The history and credential
+pattern preflight covers the new diff and finds no credential/private-key
+match; the new files contain no weights, private dataset or image archive.
+The model/source licensing scope is Apache-2.0 for the pinned Qwen revisions
+and CC BY-SA 4.0 for the SQuAD-derived pilot, with attribution and ShareAlike
+preserved. The feasible normal branch push is authorized and prepared after
+the documented checks. Release status stays **NO-GO** pending hosted
+exact-source evidence, zero-HIGH scans, remaining dynamic API contracts, and
+independent scientific acceptance.
+
+## Owner-approved final blocker execution — status at 2026-12-12
+
+The owner authorized a normal branch-only push and free public-hosted runs,
+the distinct Qwen2.5 zero-cost development feasibility study, and a SQuAD 2.0
+training-source pilot subject to CC BY-SA 4.0 attribution/share-alike. The
+owner ratified 60 scheduled requests/s for 30 minutes at concurrency 32,
+>=99.9% admitted goodput, normal successful-response p99 <=500 ms, zero normal
+cell generator drops or gateway rejection, zero duplicate/unfinalized
+settlements, zero accepted unauthenticated requests, and a 1 GiB process RSS
+engineering guard. The 30 s single-probe cooldown is retained; the 10 s
+recovery window begins at eligible half-open probe admission, with <=40 s from
+restoration under continuous eligible traffic. An 8-example per arm model
+feasibility workflow, authenticated Chrome flow, 30-minute loopback benchmark,
+and minimal-runtime image comparison are prepared in the working tree only;
+they have not yet produced hosted evidence.
+
+Run `48997382800` executed pushed source
+`5301e8dcaf4bef3a5cee1289548053e8edc02204`: the pre-existing native AMD64 and
+ARM64 image builds, restricted runtime/ONNX/auth/SQLite tests and SBOM
+generation passed; both blocking Trivy scans still failed; the pre-existing
+static dashboard responsive/focus job passed. The authenticated browser,
+minimal-pruning/DHI candidates, research feasibility, and ratified performance
+workloads were added after that run and remain pending their exact-source
+hosted execution. Therefore no result is inferred from the earlier jobs.
+
 ## Targeted final closure from `5975aa15`
 
 The starting worktree was verified clean at `5975aa15b7ea7038deaefb0eb97e78d3e8f9a82a`.

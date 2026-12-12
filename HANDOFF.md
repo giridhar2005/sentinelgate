@@ -1,5 +1,70 @@
 # SentinelGate v2 handoff
 
+## Final blocker execution — 2026-12-12 (in progress)
+
+- Latest pushed baseline: `5301e8dcaf4bef3a5cee1289548053e8edc02204` on
+  `v2/foundation-audit`; `git fetch origin` reconfirmed that head and
+  `origin/main=aafd095ff5838bb174e492c8f3ec54a33c78eb59`. The working tree
+  implementation is checkpointed in `a902bae` (API schemas/tests) and
+  `5fe8a46` (hosted workflows, mock holdout, DHI/minimal candidate and research
+  feasibility). This documentation update will be the final local commit
+  before the already authorized normal branch push. The last push preserved
+  `main`.
+- Run `48997382800` used that exact baseline. Native AMD64/ARM64 builds,
+  restricted runtime/ONNX/auth/SQLite smoke and SBOM generation passed; the
+  unchanged full-severity Trivy gate failed on both architectures. Its browser
+  job passed the existing responsive/focus-only checks. It ran before the
+  authenticated browser workflow update and does not prove authenticated UI
+  completion. The candidate pruning/DHI workflow has not yet been run.
+- Added branch-only workflows for (1) same-ABI, no-publication container
+  candidates with unchanged blocking scans, (2) authenticated Chrome UI against
+  an isolated non-demo gateway, (3) the owner-ratified 60 rps/30 minute
+  performance holdout, and (4) bounded Qwen2.5/SQuAD development inference.
+  These are local and await actionlint/diff/security preflight and an authorized
+  branch push before hosted evidence exists.
+- The fresh 30-minute harness uses open-loop scheduled-arrival latency,
+  explicit 429/503 rejection accounting, a 1 GiB process RSS engineering guard,
+  loopback-only providers, two principals, the pinned BGE encoder, and a
+  SQLite provider-attempt ledger consistency check. The 10/40-second recovery
+  interpretation and performance targets have now been ratified; the workload
+  plus recovery cell is not yet executed.
+- Authorized new-pair feasibility: prepared an isolated hash-locked CPU
+  project and immutable Qwen2.5 file pins. Hardware, model license metadata and
+  per-file hashes are checked before weights download on the hosted job. The
+  8-example SQuAD 2.0 training-source pilot preserves CC BY-SA attribution and
+  separates automatic answer-reference checks from human labels. No weights or
+  dataset were downloaded locally, no pilot output exists yet, and none of this
+  validates the frozen routing candidate or general cache reuse.
+- Existing model pair v1, historical Qwen3 proposal, frozen results and
+  negative evidence remain untouched. Exact maintainer inquiry remains unsent.
+  Confirmatory 4C-R and 5B gates, custody/reviewers, dataset permissions and
+  learned-feature activation remain blocked.
+- Local checks on this execution: locked project suite **655 passed, 7
+  skipped, 2 deselected**, 90.14% coverage; focused API/dashboard/tier/key
+  selection **52 passed**; Ruff/format; mypy on all 61 source files; frontend
+  ESLint, TypeScript/build and npm audit (zero findings); actionlint; browser
+  script `node --check`; both lock checks; 198/198 checksums; Python
+  compilation; and `git diff --check`. The new tier response typing initially
+  failed mypy and was corrected with explicit Pydantic item validation.
+  Expanded field-level and runtime-validated response
+  models now cover health/readiness, analytics/tiers, audit/guardrail events,
+  benchmark/spans envelopes, model listing and virtual-key success contracts.
+  The regression selection passed 51 tests. The full API schema audit remains
+  incomplete for raw provider/chat/MCP/metrics/chaos/replay/export response
+  families; see `API_CONTRACT_INVENTORY.md`. The full suite, latest static
+  matrix, remote workflow results, candidate image digests and clean HIGH scan
+  are still pending.
+- The research feasibility lock is Linux CPU-specific: local offline sync on
+  Apple Silicon cannot install its pinned PyTorch wheel, so no local weights or
+  SQuAD source were downloaded. Script syntax and lock integrity pass; run the
+  bounded study only in its authorized hosted job. No authenticated browser
+  result or performance holdout exists until the current branch revision runs.
+- **Current decision:** release remains NO-GO. Next: complete the final
+  credential/licensing review, commit this change set, push the reviewed branch
+  normally, then inspect exact-SHA browser, image, research and performance
+  workflow results. Keep the 11 HIGH scan findings and scientific evidence
+  blockers open until real evidence passes.
+
 ## Targeted blocker closure — 2026-12-12
 
 - Starting from clean source `68150b9426d2e4fc4d26450bbe41e801ba446f81` on
