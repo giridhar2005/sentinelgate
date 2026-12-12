@@ -69,6 +69,8 @@ jobs:
           fi
           echo "username_present=$username_present" >> "$GITHUB_OUTPUT"
           echo "password_present=$password_present" >> "$GITHUB_OUTPUT"
+          # Safe booleans only: first is username, second is password.
+          printf 'registry_credential_presence_pair=%s,%s\n' "$username_present" "$password_present"
           echo "DHI credential presence check: username=$username_present password=$password_present" >> "$GITHUB_STEP_SUMMARY"
       - name: Authenticate for read-only DHI pulls
         if: steps.credentials.outputs.available == 'true'
