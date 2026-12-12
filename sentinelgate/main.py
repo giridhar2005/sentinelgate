@@ -195,15 +195,26 @@ async def get_openapi_endpoint(request: Request):
     for path in ("/v1/chat/completions", "/v1/messages"):
         operation = schema.get("paths", {}).get(path, {}).get("post")
         if operation is not None:
-            operation.setdefault("responses", {}).setdefault(
+            response = operation.setdefault("responses", {}).setdefault(
                 "200",
                 {
                     "description": "Successful response; JSON when stream is false, Server-Sent Events when true."
                 },
-            )["content"] = {
-                "application/json": {"schema": {"type": "object"}},
-                "text/event-stream": {"schema": {"type": "string"}},
-            }
+            )
+            response.setdefault("content", {}).setdefault(
+                "application/json", {"schema": {"type": "object"}}
+            )
+            response["content"].setdefault(
+                "text/event-stream",
+                {
+                    "schema": {"type": "string"},
+                    "x-event-data-schema": (
+                        "#/components/schemas/OpenAIStreamChunkResponse"
+                        if path.endswith("chat/completions")
+                        else "Anthropic named event payloads; see x-streaming-contract"
+                    ),
+                },
+            )
             operation["x-streaming-contract"] = (
                 "OpenAI data chunks followed by data: [DONE]"
                 if path.endswith("chat/completions")

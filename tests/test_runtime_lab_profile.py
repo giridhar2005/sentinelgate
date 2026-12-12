@@ -126,7 +126,7 @@ def test_budget_contention_limit_isolated_from_other_benchmark_cells() -> None:
     assert budget_limit_for_workload("exact_hit") == DEFAULT_BENCHMARK_BUDGET_USD
 
 
-def test_qualification_ledger_snapshot_counts_unsettled_attempts(tmp_path) -> None:
+def test_qualification_ledger_snapshot_counts_only_unresolved_reservations(tmp_path) -> None:
     database = tmp_path / "qualification.sqlite"
     init_db(str(database))
     with sqlite3.connect(database) as connection:
@@ -166,11 +166,39 @@ def test_qualification_ledger_snapshot_counts_unsettled_attempts(tmp_path) -> No
                     1.0,
                     None,
                 ),
+                (
+                    "uncertain-1",
+                    "request-3",
+                    "principal-3",
+                    "tenant-3",
+                    "2026-12-12",
+                    "mock",
+                    "mock-model",
+                    5,
+                    0,
+                    "uncertain",
+                    1.0,
+                    2.0,
+                ),
+                (
+                    "released-1",
+                    "request-4",
+                    "principal-4",
+                    "tenant-4",
+                    "2026-12-12",
+                    "mock",
+                    "mock-model",
+                    5,
+                    0,
+                    "released",
+                    1.0,
+                    2.0,
+                ),
             ],
         )
 
     assert ledger_snapshot(database) == {
-        "attempts": 2,
+        "attempts": 4,
         "unresolved": 1,
         "duplicate_attempt_ids": 0,
     }

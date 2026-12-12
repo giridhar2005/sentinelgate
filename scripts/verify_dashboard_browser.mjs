@@ -111,14 +111,30 @@ const filteredCount = await evaluate(`(() => {
 assert.match(filteredCount ?? "", /\d+ \/ \d+/, "request filter did not update its result count");
 console.log(JSON.stringify({ flow: "keyboard-navigation-and-filter", outcome: "passed", filterCount: filteredCount }));
 
-await evaluate("document.querySelector('[aria-label=\"Manage virtual keys\"]').focus()");
+const keyButton = await evaluate(`(() => {
+  const button = document.querySelector('[aria-label="Manage virtual keys"]');
+  button?.focus();
+  return { focused: document.activeElement === button, disabled: button?.disabled ?? true };
+})()`);
+assert.equal(keyButton.focused, true, "virtual-key trigger did not receive keyboard focus");
+assert.equal(keyButton.disabled, false, "virtual-key trigger is disabled");
 await pressKey("Enter", "Enter", 13);
+let dialogOpened = await evaluate("document.querySelector('[role=dialog]') !== null");
+let dialogActivationKey = "Enter";
+if (!dialogOpened) {
+  // Native buttons activate on Space as well as Enter. Keep this a keyboard
+  // interaction while accommodating Chrome's button-specific keyup behavior.
+  await pressKey(" ", "Space", 32);
+  dialogOpened = await evaluate("document.querySelector('[role=dialog]') !== null");
+  dialogActivationKey = "Space";
+}
+assert.equal(dialogOpened, true, `virtual-key dialog did not open from keyboard (active label: ${await evaluate("document.activeElement?.getAttribute('aria-label')")})`);
 await waitFor("document.querySelector('[role=dialog]')", "virtual-key dialog did not open");
 assert.equal(await evaluate("document.activeElement?.closest('[role=dialog]') !== null"), true, "dialog did not receive focus");
 await pressKey("Escape", "Escape", 27);
 await waitFor("!document.querySelector('[role=dialog]')", "Escape did not close virtual-key dialog");
 assert.equal(await evaluate("document.activeElement?.innerText.includes('Virtual keys')"), true, "focus did not return to the dialog trigger");
-console.log(JSON.stringify({ flow: "virtual-key-dialog-escape-focus-return", outcome: "passed" }));
+console.log(JSON.stringify({ flow: "virtual-key-dialog-escape-focus-return", activationKey: dialogActivationKey, outcome: "passed" }));
 
 await evaluate(`(() => {
   const realFetch = window.fetch.bind(window);

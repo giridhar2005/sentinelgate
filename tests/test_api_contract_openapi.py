@@ -252,6 +252,129 @@ def test_analytics_and_tier_json_routes_publish_explicit_field_schemas(test_app)
         assert isinstance(response.json(), dict)
 
 
+def test_gateway_protocol_responses_publish_field_level_json_contracts(test_app):
+    client, _ = test_app
+    schema = client.get("/openapi.json").json()
+    components = schema["components"]["schemas"]
+
+    embeddings = schema["paths"]["/v1/embeddings"]["post"]["responses"]["200"]
+    embedding_ref = embeddings["content"]["application/json"]["schema"]["$ref"].rsplit("/", 1)[-1]
+    assert embedding_ref == "EmbeddingsResponse"
+    assert set(components[embedding_ref]["properties"]) == {
+        "object",
+        "data",
+        "model",
+        "embedding_space",
+        "usage",
+    }
+    assert set(components["EmbeddingItemResponse"]["properties"]) == {
+        "object",
+        "index",
+        "embedding",
+    }
+
+    chat_response = schema["paths"]["/v1/chat/completions"]["post"]["responses"]["200"]
+    chat_json_schema = chat_response["content"]["application/json"]["schema"]
+    assert {
+        ref.rsplit("/", 1)[-1] for ref in (item["$ref"] for item in chat_json_schema["anyOf"])
+    } == {"OpenAICompletionResponse", "OpenAIStreamChunkResponse"}
+    assert "text/event-stream" in chat_response["content"]
+    assert components["OpenAICompletionResponse"]["properties"].keys() >= {
+        "id",
+        "object",
+        "created",
+        "model",
+        "choices",
+        "usage",
+    }
+    assert set(components["OpenAICompletionChoiceResponse"]["properties"]) == {
+        "index",
+        "message",
+        "finish_reason",
+    }
+    assert set(components["OpenAIMessageResponse"]["properties"]) == {
+        "role",
+        "content",
+        "tool_calls",
+        "refusal",
+    }
+    assert set(components["OpenAIContentPartResponse"]["properties"]) == {
+        "type",
+        "text",
+        "image_url",
+        "refusal",
+    }
+    assert components["OpenAIErrorResponse"]["properties"].keys() == {"error"}
+
+    anthropic = schema["paths"]["/v1/messages"]["post"]["responses"]["200"]
+    assert anthropic["content"]["application/json"]["schema"]["$ref"].endswith(
+        "/AnthropicMessageResponse"
+    )
+    assert set(components["AnthropicMessageResponse"]["properties"]) == {
+        "id",
+        "type",
+        "role",
+        "model",
+        "content",
+        "stop_reason",
+        "stop_sequence",
+        "usage",
+    }
+    assert set(components["AnthropicUsageResponse"]["properties"]) == {
+        "input_tokens",
+        "output_tokens",
+        "cache_creation_input_tokens",
+        "cache_read_input_tokens",
+    }
+    assert "text/event-stream" in anthropic["content"]
+
+    evals = schema["paths"]["/v1/evals/export"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]
+    assert evals["$ref"].endswith("/EvaluationExportResponse")
+    assert set(components["EvaluationExportResponse"]["properties"]) == {
+        "schema_version",
+        "dataset",
+        "through_id",
+        "next_after_id",
+        "unverified_legacy_count",
+    }
+
+    for route in ("/v1/mcp/inspect", "/v1/mcp/proxy"):
+        response_schema = schema["paths"][route]["post"]["responses"]["200"]["content"][
+            "application/json"
+        ]["schema"]
+        assert response_schema["$ref"].endswith("/MCPJsonRpcResponse")
+    assert set(components["MCPJsonRpcResponse"]["properties"]) == {
+        "jsonrpc",
+        "id",
+        "result",
+        "error",
+    }
+
+    jsonl = schema["paths"]["/api/export/traces.jsonl"]["get"]["responses"]["200"]["content"][
+        "application/x-ndjson"
+    ]["schema"]
+    assert jsonl["type"] == "string"
+    assert set(jsonl["x-line-schema"]["properties"]) == {"messages", "metadata"}
+    csv_schema = schema["paths"]["/api/export/traces.csv"]["get"]["responses"]["200"]["content"][
+        "text/csv"
+    ]["schema"]
+    assert csv_schema["type"] == "string"
+
+    # A real tenant-scoped response is checked against the published schema.
+    response = client.post(
+        "/v1/mcp/inspect",
+        json={"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}},
+    )
+    assert response.status_code == 200
+    assert components["MCPJsonRpcResponse"]["properties"]["jsonrpc"]["const"] == "2.0"
+    assert response.json()["jsonrpc"] == "2.0"
+    from sentinelgate.routers.api_responses import MCPJsonRpcResponse
+
+    assert MCPJsonRpcResponse.model_validate(response.json()).result.isError is False
+
+
 def test_openai_model_and_virtual_key_json_responses_have_field_schemas(test_app):
     client, _ = test_app
     schema = client.get("/openapi.json").json()

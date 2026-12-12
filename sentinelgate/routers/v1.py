@@ -13,6 +13,14 @@ from pydantic import BaseModel, Field, StrictBool, StrictInt
 from sentinelgate.core.runtime import RuntimeOverloaded, current_runtime, run_until_disconnect
 from sentinelgate.core.runtime_metrics import Event, Stage, event, timed
 from sentinelgate.core.security import make_openai_error
+from sentinelgate.routers.api_responses import (
+    AnthropicErrorResponse,
+    AnthropicMessageResponse,
+    EmbeddingsResponse,
+    EvaluationExportResponse,
+    OpenAICompletionJSONResponse,
+    OpenAIErrorResponse,
+)
 from sentinelgate.services.embeddings import EmbeddingUnavailable
 from sentinelgate.services.gateway_pipeline import GatewayPipeline
 from sentinelgate.services.pipeline_guardrails import (
@@ -146,7 +154,22 @@ async def list_models(request: Request) -> ModelListResponse:
     return ModelListResponse(object="list", data=gateway_router.get_all_models())
 
 
-@router.post("/chat/completions")
+@router.post(
+    "/chat/completions",
+    responses={
+        200: {
+            "model": OpenAICompletionJSONResponse,
+            "description": "OpenAI-compatible completion JSON; when stream=true, emits OpenAI chunks followed by [DONE].",
+        },
+        400: {"model": OpenAIErrorResponse},
+        401: {"model": OpenAIErrorResponse},
+        403: {"model": OpenAIErrorResponse},
+        429: {"model": OpenAIErrorResponse},
+        502: {"model": OpenAIErrorResponse},
+        503: {"model": OpenAIErrorResponse},
+        504: {"model": OpenAIErrorResponse},
+    },
+)
 async def chat_completions(
     req: ChatCompletionRequest,
     background_tasks: BackgroundTasks,
@@ -182,7 +205,17 @@ async def chat_completions(
     )
 
 
-@router.post("/embeddings")
+@router.post(
+    "/embeddings",
+    responses={
+        200: {"model": EmbeddingsResponse},
+        400: {"model": OpenAIErrorResponse},
+        401: {"model": OpenAIErrorResponse},
+        403: {"model": OpenAIErrorResponse},
+        429: {"model": OpenAIErrorResponse},
+        503: {"model": OpenAIErrorResponse},
+    },
+)
 async def create_embeddings(req: EmbeddingsRequest, request: Request):
     start_time = time.perf_counter()
     runtime = current_runtime.get()
@@ -301,7 +334,14 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
     return CacheWarmResponse(status="success", prewarmed_count=count)
 
 
-@router.get("/evals/export")
+@router.get(
+    "/evals/export",
+    response_model=EvaluationExportResponse,
+    responses={
+        401: {"model": OpenAIErrorResponse},
+        403: {"model": OpenAIErrorResponse},
+    },
+)
 def export_evals(
     request: Request,
     limit: int = Query(100, ge=1, le=1000),
@@ -313,7 +353,22 @@ def export_evals(
     )
 
 
-@router.post("/messages")
+@router.post(
+    "/messages",
+    responses={
+        200: {
+            "model": AnthropicMessageResponse,
+            "description": "Anthropic Messages JSON; when stream=true, emits named Anthropic events through message_stop.",
+        },
+        400: {"model": AnthropicErrorResponse},
+        401: {"model": OpenAIErrorResponse},
+        403: {"model": OpenAIErrorResponse},
+        429: {"model": OpenAIErrorResponse},
+        502: {"model": AnthropicErrorResponse},
+        503: {"model": AnthropicErrorResponse},
+        504: {"model": AnthropicErrorResponse},
+    },
+)
 async def anthropic_messages(
     request: Request,
     background_tasks: BackgroundTasks,

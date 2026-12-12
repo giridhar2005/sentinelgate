@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from sentinelgate.core.security import reporting_scope
+from sentinelgate.routers.api_responses import TraceJsonlRow
 from sentinelgate.services.router.contracts import UnknownModel
 
 logger = logging.getLogger("sentinelgate.dashboard")
@@ -436,7 +437,22 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
     )
 
 
-@router.get("/api/export/traces.jsonl")
+@router.get(
+    "/api/export/traces.jsonl",
+    responses={
+        200: {
+            "description": "One privacy-filtered JSON object per line.",
+            "content": {
+                "application/x-ndjson": {
+                    "schema": {
+                        "type": "string",
+                        "x-line-schema": TraceJsonlRow.model_json_schema(),
+                    }
+                }
+            },
+        }
+    },
+)
 async def export_traces_jsonl(request: Request, limit: int = Query(default=500, ge=1, le=500)):
     """Export captured SQLite traces in OpenAI Fine-Tuning & Evaluation JSONL format."""
     import sqlite3
@@ -479,7 +495,15 @@ async def export_traces_jsonl(request: Request, limit: int = Query(default=500, 
     )
 
 
-@router.get("/api/export/traces.csv")
+@router.get(
+    "/api/export/traces.csv",
+    responses={
+        200: {
+            "description": "CSV rows with the documented ordered header; prompt snippets are blank.",
+            "content": {"text/csv": {"schema": {"type": "string"}}},
+        }
+    },
+)
 async def export_traces_csv(request: Request, limit: int = Query(default=500, ge=1, le=500)):
     """Export captured SQLite traces as CSV for analytical inspection."""
     import csv

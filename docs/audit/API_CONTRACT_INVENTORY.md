@@ -14,18 +14,18 @@ cannot invoke administrator routes. `public` means no credential is required.
 | `GET /health`, `/livez`, `/health/live`, `/readyz`, `/health/ready` | public | none | Typed field-level health/readiness JSON; `/health/ready` documents both 200 and 503 bodies. |
 | `GET /dashboard` | public | none | Static dashboard shell; contains no tenant data. |
 | `GET /v1/models` | tenant | none | Typed OpenAI-style `{object: list, data: [...]}` model entries. |
-| `POST /v1/chat/completions` | tenant | `ChatCompletionRequest`; OpenAI messages, model, token, tool, stream and hedge fields; cache/trace controls are headers. | OpenAI completion JSON or OpenAI SSE chunks ending in `data: [DONE]`. |
-| `POST /v1/embeddings` | tenant | `EmbeddingsRequest` (`model`, string or 1–128 strings in `input`). | OpenAI embedding list; invalid input 400, unavailable encoder 503. |
-| `POST /v1/messages` | tenant | Anthropic Messages JSON; adapter validates protocol version, messages, tools, stream and supported fields. | Anthropic Messages JSON or named SSE events ending in `message_stop`. |
-| `POST /v1/mcp/inspect` | tenant | MCP inspect request model in `routers/mcp.py`. | Destination-validation/inspection result; rejects prohibited targets. |
-| `GET /api/export/traces.jsonl`, `GET /api/export/traces.csv` | tenant | Optional `limit` 1–500. | Bounded JSONL or CSV attachment. |
+| `POST /v1/chat/completions` | tenant | `ChatCompletionRequest`; OpenAI messages, model, token, tool, stream and hedge fields; cache/trace controls are headers. | Field-level OpenAI completion or chunk JSON schema; SSE media type and `[DONE]` terminal event documented. Provider extension fields remain allowed. |
+| `POST /v1/embeddings` | tenant | `EmbeddingsRequest` (`model`, string or 1–128 strings in `input`). | Field-level embedding list, item, model-space and usage schema; invalid input 400, unavailable encoder 503. |
+| `POST /v1/messages` | tenant | Anthropic Messages JSON; adapter validates protocol version, messages, tools, stream and supported fields. | Field-level Anthropic Messages JSON or named SSE events ending in `message_stop`; vendor-compatible extension fields remain allowed. |
+| `POST /v1/mcp/inspect` | tenant | MCP JSON-RPC envelope; runtime validation rejects malformed requests. | Field-level JSON-RPC result/error envelope. |
+| `GET /api/export/traces.jsonl`, `GET /api/export/traces.csv` | tenant | Optional `limit` 1–500. | Bounded `application/x-ndjson` lines with an explicit per-line schema or CSV string with ordered header; both remain scoped and prompt snippets are blank. |
 | `GET /api/guardrails/audit`, `GET /api/audit/events` | tenant | Bounded pagination/filter query parameters in their router. | Typed scoped event lists; routine success events can be filtered, not deleted. Principal scope omits event IDs. |
 | `GET /api/analytics/summary`, `/api/analytics/keys`, `/api/analytics/models`, `/api/analytics/latency`, `/api/analytics/budget` | tenant for summary/models/latency/budget; admin for keys | Optional bounded time-window parameters where supported. | Typed summary, per-key/model rows, latency histogram/percentiles and budget exposure structures. Empty histories return empty/zero values. |
 | `GET /v1/keys` | admin | none | Typed `{keys: [...]}` metadata; raw bearer keys are not returned. |
 | `POST /v1/keys` | admin | `CreateKeyRequest`; name, budgets, rates, tier and optional known budget group. | Typed created-key response; secret shown on creation only; invalid group/limits 400. `Cache-Control: no-store`. |
 | `DELETE /v1/keys/{key_val}` | admin | path key identifier. | Revocation status or 404. |
 | `POST /v1/cache/warm` | admin | Up to 128 `CacheWarmItem` values. | Success and warmed count; malformed item/schema 422, too many items 400. |
-| `GET /v1/evals/export` | admin | bounded `limit`, `after_id`, optional `through_id`. | Privacy-filtered evaluation export; unverified legacy rows are counted, not exposed. |
+| `GET /v1/evals/export` | admin | bounded `limit`, `after_id`, optional `through_id`. | Field-level `EvaluationExportResponse`; privacy-filtered, unverified legacy rows are counted, not exposed. |
 | `GET /v1/providers/health` | admin | none | Per-provider configured breaker status, failure count and cooldown. This is breaker state, not an upstream live health probe. |
 | `GET /api/dashboard/snapshot` | admin | none | One bounded snapshot containing typed metrics, summary, latency, models, spend, provider breaker state, audit and readiness. Its rendered fields are declared by `DashboardSnapshot`; diagnostic extensions remain allowed in nested payloads. Each poll still writes one durable auth success. |
 | `GET /api/metrics`, `/metrics` | admin | none | JSON operational summary and Prometheus exposition, respectively. |
@@ -36,7 +36,7 @@ cannot invoke administrator routes. `public` means no credential is required.
 | `GET /api/analytics/keys`, `/api/analytics/budget` | admin | bounded query filters where supported. | Key and budget aggregates, restricted to admin. |
 | `GET /api/tiers/catalog`, `/api/tiers/assignments` | admin | optional assignment query. | Tier catalog and assignment rows. |
 | `POST /api/tiers/assign` | admin | tier assignment request model. | Assignment status; invalid key/tier is rejected. |
-| `POST /v1/mcp/proxy` | admin | MCP proxy request model in `routers/mcp.py`. | Bounded upstream MCP response; unsafe destinations and forwarding deadline failures are rejected. |
+| `POST /v1/mcp/proxy` | admin | MCP JSON-RPC envelope and an administrator-approved destination selector. | Field-level JSON-RPC result/error envelope; bounded upstream response, unsafe destinations and forwarding deadline failures are rejected. |
 
 `GET /`, `/docs`, `/redoc`, and `/openapi.json` are explicit admin-protected
 routes but intentionally excluded from the public operation schema (`/` is a
@@ -73,18 +73,15 @@ behavior.
 
 ## Schema coverage and remaining work
 
-On 2026-12-12, field-level schemas and runtime model validation were added for
-health/readiness, the authenticated dashboard snapshot and metrics, provider
-breaker state, chaos controls, replay estimates, dashboard audit, guardrails,
-local benchmark and spans envelopes, analytics and tiers, the OpenAI model
-list, and virtual-key create/list/revoke/cache-warm success payloads.
-Regression tests inspect OpenAPI properties and exercise supported success
-bodies, including the one-time key disclosure/no-store contract.
-
-This is not yet a complete contract audit. Embeddings, chat and Anthropic
-success/error bodies, MCP JSON-RPC variants, eval export, and several generated
-error/status variants still have raw or intentionally dynamic response bodies
-without complete field-level schemas. SSE and file/JSONL/CSV responses require
-protocol-specific contracts. Do not infer those shapes from generic OpenAPI
-objects; complete them with compatibility fixtures before declaring
-API-contract closure.
+On 2026-12-12, field-level OpenAPI response contracts were completed for
+embeddings, chat completion and chunk JSON, Anthropic Messages, evaluation
+exports and MCP JSON-RPC. Streaming remains documented as its actual SSE media
+type with protocol terminal events; NDJSON documents each line's object schema,
+and CSV correctly remains a text response with its ordered columns described.
+Existing dynamic vendor extension fields remain permitted. The schemas do not
+claim to close provider-specific extensions or turn SSE into a JSON response.
+Regression tests check generated component properties, references and actual
+MCP success behavior; the existing endpoint suites cover embeddings, Anthropic,
+firewall and evaluation behavior. Authentication and transport-level errors
+continue to use the app's shared exception behavior, so schemas are not
+fabricated for error shapes the route does not own.

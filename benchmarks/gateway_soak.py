@@ -324,8 +324,10 @@ async def no_discovery() -> dict[str, Any]:
 def ledger_snapshot(database_path: str | Path) -> dict[str, int]:
     with sqlite3.connect(database_path, timeout=30) as connection:
         attempts, unresolved = connection.execute(
-            "SELECT COUNT(*), COALESCE(SUM(state NOT IN ('settled', 'released')), 0) "
-            "FROM provider_attempts"
+            # `uncertain` is a terminal settlement disposition in accounting.py:
+            # it preserves the exposure after an ambiguous provider outcome.
+            # Only a still-reserved attempt is unfinalized.
+            "SELECT COUNT(*), COALESCE(SUM(state = 'reserved'), 0) FROM provider_attempts"
         ).fetchone()
         duplicate_ids = connection.execute(
             "SELECT COUNT(*) FROM (SELECT attempt_id FROM provider_attempts "

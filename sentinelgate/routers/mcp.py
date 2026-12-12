@@ -22,6 +22,7 @@ from httpx import AsyncClient
 from pydantic import BaseModel, Field, StrictInt, StrictStr
 
 from sentinelgate.core.config import MCPDestination
+from sentinelgate.routers.api_responses import MCPJsonRpcResponse
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.request_policy import validate_json
 
@@ -198,8 +199,24 @@ async def forward_mcp(destination: MCPDestination, body: Dict[str, Any]) -> JSON
         )
 
 
-@router.post("/proxy")
-@router.post("/inspect")
+@router.post(
+    "/proxy",
+    responses={
+        200: {"model": MCPJsonRpcResponse},
+        400: {"model": MCPJsonRpcResponse},
+        401: {"description": "Missing or invalid authentication credentials."},
+        403: {"description": "Authenticated principal lacks administrator access."},
+        502: {"model": MCPJsonRpcResponse},
+    },
+)
+@router.post(
+    "/inspect",
+    responses={
+        200: {"model": MCPJsonRpcResponse},
+        400: {"model": MCPJsonRpcResponse},
+        401: {"description": "Missing or invalid authentication credentials."},
+    },
+)
 async def mcp_proxy(
     req: Dict[str, Any],
     request: Request,
