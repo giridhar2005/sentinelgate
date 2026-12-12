@@ -164,15 +164,27 @@ async def test_hedges_share_one_attempt_budget(test_app):
 
 
 @pytest.mark.asyncio
-async def test_attempt_timeout_cleans_up_and_retains_uncertain_charge(test_app):
+async def test_attempt_timeout_cleans_up_and_retains_uncertain_charge(test_app, monkeypatch):
+    from sentinelgate.services.router import failover
+
     _, app = test_app
     app.state.config.runtime.max_provider_attempts = 1
     app.state.config.runtime.attempt_timeout_seconds = 0.05
     app.state.router.providers["openai"].api_keys = ["synthetic"]
     app.state.router.providers["openai"].models["gpt-4o-mini"].fallbacks = []
     cancelled = asyncio.Event()
+    timeout = asyncio.timeout(None)
+
+    def attempt_deadline(delay):
+        assert delay == 0.05
+        return timeout
+
+    monkeypatch.setattr(failover, "asyncio", SimpleNamespace(timeout=attempt_deadline))
 
     async def respond(request):
+        # Exercise actual cancellation after mock transport starts. SQLite thread
+        # scheduling before dispatch is outside this post-dispatch assertion.
+        timeout.reschedule(asyncio.get_running_loop().time() + 0.05)
         try:
             await asyncio.Future()
         finally:
@@ -180,9 +192,12 @@ async def test_attempt_timeout_cleans_up_and_retains_uncertain_charge(test_app):
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as provider:
         app.state.router.client = provider
-        async with httpx.AsyncClient(
-            base_url="http://gateway.test", transport=httpx.ASGITransport(app=app)
-        ) as client:
+        async with (
+            asyncio.timeout(5),
+            httpx.AsyncClient(
+                base_url="http://gateway.test", transport=httpx.ASGITransport(app=app)
+            ) as client,
+        ):
             result = await client.post(
                 "/v1/chat/completions",
                 headers={
