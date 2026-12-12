@@ -4,7 +4,7 @@ import logging
 import time
 import uuid
 from re import fullmatch
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -67,6 +67,65 @@ class CacheWarmItem(BaseModel):
     temperature: Optional[float] = Field(default=0.7, ge=0, le=2)
 
 
+class ModelListItem(BaseModel):
+    id: str
+    object: Literal["model"]
+    created: int
+    owned_by: str
+    permission: list[dict[str, Any]]
+    root: str
+    parent: str | None = None
+
+
+class ModelListResponse(BaseModel):
+    object: Literal["list"]
+    data: list[ModelListItem]
+
+
+class KeyCreateResponse(BaseModel):
+    key: str
+    key_hash: str
+    principal_id: str
+    key_prefix: str
+    name: str
+    tier: str | None = None
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    budget_tenant: str | None = None
+    rate_limit_rpm: int
+    rate_limit_tpm: int
+    created_at: float
+
+
+class VirtualKeyMetadata(BaseModel):
+    key_hash: str
+    principal_id: str
+    key_prefix: str
+    name: str
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    rate_limit_rpm: int
+    rate_limit_tpm: int
+    created_at: float
+    is_active: bool
+    tier: str | None = None
+    budget_tenant: str | None = None
+
+
+class VirtualKeyListResponse(BaseModel):
+    keys: list[VirtualKeyMetadata]
+
+
+class KeyRevocationResponse(BaseModel):
+    status: Literal["revoked"]
+    principal_id: str
+
+
+class CacheWarmResponse(BaseModel):
+    status: Literal["success"]
+    prewarmed_count: int
+
+
 def _get_pipeline(request: Request) -> GatewayPipeline:
     pipeline = getattr(request.app.state, "pipeline", None)
     if pipeline is not None:
@@ -81,10 +140,10 @@ def _get_pipeline(request: Request) -> GatewayPipeline:
     )
 
 
-@router.get("/models")
-async def list_models(request: Request):
+@router.get("/models", response_model=ModelListResponse)
+async def list_models(request: Request) -> ModelListResponse:
     gateway_router = request.app.state.router
-    return JSONResponse(content={"object": "list", "data": gateway_router.get_all_models()})
+    return ModelListResponse(object="list", data=gateway_router.get_all_models())
 
 
 @router.post("/chat/completions")
@@ -185,8 +244,8 @@ async def create_embeddings(req: EmbeddingsRequest, request: Request):
         return make_openai_error("Embedding generation unavailable.", status_code=503)
 
 
-@router.post("/keys")
-async def create_key(req: CreateKeyRequest, request: Request):
+@router.post("/keys", response_model=KeyCreateResponse)
+async def create_key(req: CreateKeyRequest, request: Request) -> JSONResponse:
     app_keys = request.app.state.virtual_keys
     if (
         req.budget_tenant is not None
@@ -211,13 +270,13 @@ async def create_key(req: CreateKeyRequest, request: Request):
     return JSONResponse(content=new_k, headers={"Cache-Control": "no-store"})
 
 
-@router.get("/keys")
-async def list_keys(request: Request):
+@router.get("/keys", response_model=VirtualKeyListResponse)
+async def list_keys(request: Request) -> VirtualKeyListResponse:
     app_keys = request.app.state.virtual_keys
-    return JSONResponse(content={"keys": app_keys.list_keys()})
+    return VirtualKeyListResponse(keys=app_keys.list_keys())
 
 
-@router.delete("/keys/{key_val}")
+@router.delete("/keys/{key_val}", response_model=KeyRevocationResponse)
 async def revoke_key(key_val: str, request: Request):
     app_keys = request.app.state.virtual_keys
     success = app_keys.revoke_key(key_val)
@@ -226,7 +285,7 @@ async def revoke_key(key_val: str, request: Request):
     return JSONResponse(content={"status": "revoked", "principal_id": key_val})
 
 
-@router.post("/cache/warm")
+@router.post("/cache/warm", response_model=CacheWarmResponse)
 async def warm_cache(items: List[CacheWarmItem], request: Request):
     if len(items) > 128:
         return make_openai_error("Cache warming accepts at most 128 entries.", status_code=400)
@@ -239,7 +298,7 @@ async def warm_cache(items: List[CacheWarmItem], request: Request):
             item.temperature if item.temperature is not None else 0.7,
             item.response,
         )
-    return JSONResponse(content={"status": "success", "prewarmed_count": count})
+    return CacheWarmResponse(status="success", prewarmed_count=count)
 
 
 @router.get("/evals/export")

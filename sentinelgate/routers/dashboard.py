@@ -5,7 +5,7 @@ import logging
 import os
 import time
 from contextlib import closing
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -69,6 +69,8 @@ class _DashboardMetrics(_DashboardPayload):
     semantic_cache_enabled: bool
     embedding_model_status: str
     similarity_threshold: float | None
+    chaos: dict[str, Any]
+    hedging: dict[str, int]
 
 
 class _DashboardSummary(_DashboardPayload):
@@ -159,6 +161,47 @@ class ReplayRequest(BaseModel):
     original_response: Optional[str] = None
 
 
+class _ChaosStatus(BaseModel):
+    enabled: bool
+    target_provider: str
+    status_code: int
+
+
+class _ChaosUpdateResponse(_ChaosStatus):
+    message: str
+
+
+class _ProvidersHealthResponse(BaseModel):
+    providers: dict[str, _ProviderStatus]
+
+
+class _ReplayTokens(BaseModel):
+    prompt: int
+    completion: int
+    total: int
+
+
+class _ReplayResponse(BaseModel):
+    prompt: str
+    original_model: str
+    original_provider: str
+    original_response: str
+    original_latency_ms: float
+    original_cost_per_req: float
+    candidate_model: str
+    candidate_provider: str
+    candidate_response: str
+    candidate_latency_ms: float
+    candidate_cost_per_req: float
+    latency_diff_ms: float
+    cost_saved_per_req: float
+    savings_percent: float
+    projected_monthly_savings_100k: float
+    projected_orig_monthly_usd: float
+    projected_cand_monthly_usd: float
+    tokens: _ReplayTokens
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 async def serve_dashboard():
     """Serve the static dashboard shell; data remains behind API authorization."""
@@ -180,7 +223,7 @@ async def serve_dashboard():
     return HTMLResponse(content="<h1>SentinelGate Dashboard not found</h1>", status_code=404)
 
 
-@router.get("/api/metrics")
+@router.get("/api/metrics", response_model=_DashboardMetrics)
 async def get_metrics(request: Request):
     evals = request.app.state.evals
     budget = request.app.state.budget
@@ -219,7 +262,7 @@ async def get_metrics(request: Request):
     )
     summary["embedding_model_status"] = request.app.state.cache.model_status
     summary["similarity_threshold"] = request.app.state.config.cache.similarity_threshold
-    return JSONResponse(content=summary)
+    return _DashboardMetrics.model_validate(summary)
 
 
 @router.get("/api/dashboard/snapshot", response_model=DashboardSnapshot)
@@ -228,8 +271,14 @@ async def dashboard_snapshot(request: Request):
     from sentinelgate.routers import analytics, health
     from sentinelgate.routers.dashboard_api import get_audit_events
 
-    async def content(response: JSONResponse) -> dict:
-        return json.loads(bytes(response.body))
+    async def content(value: Any) -> dict:
+        if isinstance(value, Response):
+            return json.loads(bytes(value.body))
+        if isinstance(value, BaseModel):
+            return value.model_dump(mode="json")
+        if isinstance(value, dict):
+            return value
+        raise TypeError(f"Unsupported dashboard subresponse: {type(value).__name__}")
 
     metrics = await content(await get_metrics(request))
     summary = await content(await analytics.analytics_summary(request))
@@ -254,29 +303,27 @@ async def dashboard_snapshot(request: Request):
         "spend": spend,
         "providers": metrics["providers"],
         "audit": audit_data["events"],
-        "readiness": json.loads(bytes(readiness_response.body)),
+        "readiness": await content(readiness_response),
     }
 
 
-@router.get("/v1/providers/health")
+@router.get("/v1/providers/health", response_model=_ProvidersHealthResponse)
 async def provider_health(request: Request):
     gateway_router = request.app.state.router
-    return JSONResponse(content={"providers": gateway_router.get_provider_statuses()})
+    return _ProvidersHealthResponse(providers=gateway_router.get_provider_statuses())
 
 
-@router.get("/api/chaos")
+@router.get("/api/chaos", response_model=_ChaosStatus)
 async def get_chaos_status(request: Request):
     gateway_router = request.app.state.router
-    return JSONResponse(
-        content={
-            "enabled": gateway_router.chaos_enabled,
-            "target_provider": gateway_router.chaos_target_provider,
-            "status_code": gateway_router.chaos_status_code,
-        }
+    return _ChaosStatus(
+        enabled=gateway_router.chaos_enabled,
+        target_provider=gateway_router.chaos_target_provider,
+        status_code=gateway_router.chaos_status_code,
     )
 
 
-@router.post("/api/chaos")
+@router.post("/api/chaos", response_model=_ChaosUpdateResponse)
 async def toggle_chaos(request: Request, body: Optional[ChaosConfigRequest] = None):
     gateway_router = request.app.state.router
     new_state = (
@@ -294,17 +341,15 @@ async def toggle_chaos(request: Request, body: Optional[ChaosConfigRequest] = No
     )
 
     gateway_router.set_chaos(enabled=new_state, target_provider=target, status_code=status_code)
-    return JSONResponse(
-        content={
-            "enabled": gateway_router.chaos_enabled,
-            "target_provider": gateway_router.chaos_target_provider,
-            "status_code": gateway_router.chaos_status_code,
-            "message": f"Chaos fault injection {'enabled' if new_state else 'disabled'} for provider '{target}' (HTTP {status_code})",
-        }
+    return _ChaosUpdateResponse(
+        enabled=gateway_router.chaos_enabled,
+        target_provider=gateway_router.chaos_target_provider,
+        status_code=gateway_router.chaos_status_code,
+        message=f"Chaos fault injection {'enabled' if new_state else 'disabled'} for provider '{target}' (HTTP {status_code})",
     )
 
 
-@router.post("/api/replay")
+@router.post("/api/replay", response_model=_ReplayResponse)
 async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
     """Replay prompt against a cheaper/candidate model and calculate projected monthly unit economics."""
     gateway_router = request.app.state.router
@@ -363,8 +408,8 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
     orig_lat = payload.original_latency_ms or 0.0
     lat_diff_ms = round(cand_lat_ms - orig_lat, 2)
 
-    return JSONResponse(
-        content={
+    return _ReplayResponse.model_validate(
+        {
             "prompt": prompt,
             "original_model": payload.original_model,
             "original_provider": orig_provider,

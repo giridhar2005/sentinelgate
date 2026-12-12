@@ -1,9 +1,11 @@
 """Regression tests for the research-only runtime histogram export."""
 
 import json
+import sqlite3
 
 import pytest
 
+from benchmarks.gateway_soak import ledger_snapshot
 from benchmarks.phase6b_trace import (
     TRACE_ID,
     CorrelatedASGI,
@@ -20,6 +22,7 @@ from benchmarks.runtime_lab import (
     stage_delta,
     stage_snapshot,
 )
+from sentinelgate.core.database import init_db
 from sentinelgate.core.runtime_metrics import RuntimeMetrics, Stage
 
 
@@ -121,3 +124,53 @@ def test_budget_contention_limit_isolated_from_other_benchmark_cells() -> None:
     assert budget_limit_for_workload("accounting_budget_contention") == CONTENTION_BUDGET_USD
     assert budget_limit_for_workload("accounting_unique") == DEFAULT_BENCHMARK_BUDGET_USD
     assert budget_limit_for_workload("exact_hit") == DEFAULT_BENCHMARK_BUDGET_USD
+
+
+def test_qualification_ledger_snapshot_counts_unsettled_attempts(tmp_path) -> None:
+    database = tmp_path / "qualification.sqlite"
+    init_db(str(database))
+    with sqlite3.connect(database) as connection:
+        connection.executemany(
+            """
+            INSERT INTO provider_attempts
+              (attempt_id, request_id, principal_id, tenant_id, day_key, provider,
+               model, reserved_ns, charged_ns, state, created_at, finalized_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    "settled-1",
+                    "request-1",
+                    "principal-1",
+                    "tenant-1",
+                    "2026-12-12",
+                    "mock",
+                    "mock-model",
+                    5,
+                    5,
+                    "settled",
+                    1.0,
+                    2.0,
+                ),
+                (
+                    "reserved-1",
+                    "request-2",
+                    "principal-2",
+                    "tenant-2",
+                    "2026-12-12",
+                    "mock",
+                    "mock-model",
+                    5,
+                    0,
+                    "reserved",
+                    1.0,
+                    None,
+                ),
+            ],
+        )
+
+    assert ledger_snapshot(database) == {
+        "attempts": 2,
+        "unresolved": 1,
+        "duplicate_attempt_ids": 0,
+    }

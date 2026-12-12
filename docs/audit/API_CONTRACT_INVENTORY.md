@@ -11,28 +11,28 @@ cannot invoke administrator routes. `public` means no credential is required.
 
 | Method and path | Access | Request contract | Success contract |
 | --- | --- | --- | --- |
-| `GET /health`, `/livez`, `/health/live`, `/readyz`, `/health/ready` | public | none | Health/readiness JSON; readiness reflects configured dependencies. |
+| `GET /health`, `/livez`, `/health/live`, `/readyz`, `/health/ready` | public | none | Typed field-level health/readiness JSON; `/health/ready` documents both 200 and 503 bodies. |
 | `GET /dashboard` | public | none | Static dashboard shell; contains no tenant data. |
-| `GET /v1/models` | tenant | none | OpenAI-style `{object: list, data: [...]}`. |
+| `GET /v1/models` | tenant | none | Typed OpenAI-style `{object: list, data: [...]}` model entries. |
 | `POST /v1/chat/completions` | tenant | `ChatCompletionRequest`; OpenAI messages, model, token, tool, stream and hedge fields; cache/trace controls are headers. | OpenAI completion JSON or OpenAI SSE chunks ending in `data: [DONE]`. |
 | `POST /v1/embeddings` | tenant | `EmbeddingsRequest` (`model`, string or 1–128 strings in `input`). | OpenAI embedding list; invalid input 400, unavailable encoder 503. |
 | `POST /v1/messages` | tenant | Anthropic Messages JSON; adapter validates protocol version, messages, tools, stream and supported fields. | Anthropic Messages JSON or named SSE events ending in `message_stop`. |
 | `POST /v1/mcp/inspect` | tenant | MCP inspect request model in `routers/mcp.py`. | Destination-validation/inspection result; rejects prohibited targets. |
 | `GET /api/export/traces.jsonl`, `GET /api/export/traces.csv` | tenant | Optional `limit` 1–500. | Bounded JSONL or CSV attachment. |
-| `GET /api/guardrails/audit`, `GET /api/audit/events` | tenant | Bounded pagination/filter query parameters in `routers/analytics.py`. | Scoped audit event list; routine success events can be filtered, not deleted. |
-| `GET /api/analytics/summary`, `/api/analytics/models`, `/api/analytics/latency` | tenant | Optional bounded time-window parameters. | Summary counters, model usage rows, and measured latency distributions. Empty histories return typed empty/zero values. |
-| `GET /v1/keys` | admin | none | `{keys: [...]}` metadata; secret material is not returned. |
-| `POST /v1/keys` | admin | `CreateKeyRequest`; name, budgets, rates, tier and optional known budget group. | Created key once (secret shown on creation only); invalid group/limits 400. `Cache-Control: no-store`. |
+| `GET /api/guardrails/audit`, `GET /api/audit/events` | tenant | Bounded pagination/filter query parameters in their router. | Typed scoped event lists; routine success events can be filtered, not deleted. Principal scope omits event IDs. |
+| `GET /api/analytics/summary`, `/api/analytics/keys`, `/api/analytics/models`, `/api/analytics/latency`, `/api/analytics/budget` | tenant for summary/models/latency/budget; admin for keys | Optional bounded time-window parameters where supported. | Typed summary, per-key/model rows, latency histogram/percentiles and budget exposure structures. Empty histories return empty/zero values. |
+| `GET /v1/keys` | admin | none | Typed `{keys: [...]}` metadata; raw bearer keys are not returned. |
+| `POST /v1/keys` | admin | `CreateKeyRequest`; name, budgets, rates, tier and optional known budget group. | Typed created-key response; secret shown on creation only; invalid group/limits 400. `Cache-Control: no-store`. |
 | `DELETE /v1/keys/{key_val}` | admin | path key identifier. | Revocation status or 404. |
 | `POST /v1/cache/warm` | admin | Up to 128 `CacheWarmItem` values. | Success and warmed count; malformed item/schema 422, too many items 400. |
 | `GET /v1/evals/export` | admin | bounded `limit`, `after_id`, optional `through_id`. | Privacy-filtered evaluation export; unverified legacy rows are counted, not exposed. |
 | `GET /v1/providers/health` | admin | none | Per-provider configured breaker status, failure count and cooldown. This is breaker state, not an upstream live health probe. |
-| `GET /api/dashboard/snapshot` | admin | none | One bounded snapshot containing metrics, summary, latency, models, spend, provider breaker state, audit and readiness. Its rendered fields are declared by `DashboardSnapshot` in OpenAPI; diagnostic extensions remain allowed in nested payloads. Each poll still writes one durable auth success. |
+| `GET /api/dashboard/snapshot` | admin | none | One bounded snapshot containing typed metrics, summary, latency, models, spend, provider breaker state, audit and readiness. Its rendered fields are declared by `DashboardSnapshot`; diagnostic extensions remain allowed in nested payloads. Each poll still writes one durable auth success. |
 | `GET /api/metrics`, `/metrics` | admin | none | JSON operational summary and Prometheus exposition, respectively. |
 | `GET /api/chaos`, `POST /api/chaos` | admin | optional `ChaosConfigRequest` on POST. | Fault-injection control/status; local demonstration tooling only. |
 | `POST /api/replay` | admin | `ReplayRequest`. | Mock/replay comparison and estimates; values are estimates, not settled provider charges. |
-| `POST /api/benchmark/run` | admin | bounded benchmark request model in `routers/metrics.py`. | Local benchmark result. |
-| `GET /api/traces/otel` | admin | none | OTLP exporter status. |
+| `POST /api/benchmark/run` | admin | bounded benchmark request model in `routers/dashboard_api.py`. | Typed local benchmark summary and latency distribution. |
+| `GET /api/traces/otel` | admin | `limit` 1–200. | Typed bounded OTLP spans envelope. Individual exported span attributes remain dynamic to the configured instrumentation. |
 | `GET /api/analytics/keys`, `/api/analytics/budget` | admin | bounded query filters where supported. | Key and budget aggregates, restricted to admin. |
 | `GET /api/tiers/catalog`, `/api/tiers/assignments` | admin | optional assignment query. | Tier catalog and assignment rows. |
 | `POST /api/tiers/assign` | admin | tier assignment request model. | Assignment status; invalid key/tier is rejected. |
@@ -71,13 +71,20 @@ checks these contracts and visible route coverage. Existing route authorization,
 validation and gateway tests remain the source of executable status and payload
 behavior.
 
-## Remaining schema limitation
+## Schema coverage and remaining work
 
-The authenticated dashboard's `/api/dashboard/snapshot` response now has a
-runtime-validated, field-level OpenAPI model matching the UI's consumed fields.
-Additional diagnostic fields inside nested metric payloads are retained for
-backward compatibility. Numerous other routes still return manually assembled
-`JSONResponse` objects without declared Pydantic response models, so their
-complete field-level schemas are not represented in OpenAPI. Do not treat
-generic object schemas as field-level guarantees; add models route by route
-with compatibility fixtures.
+On 2026-12-12, field-level schemas and runtime model validation were added for
+health/readiness, the authenticated dashboard snapshot and metrics, provider
+breaker state, chaos controls, replay estimates, dashboard audit, guardrails,
+local benchmark and spans envelopes, analytics and tiers, the OpenAI model
+list, and virtual-key create/list/revoke/cache-warm success payloads.
+Regression tests inspect OpenAPI properties and exercise supported success
+bodies, including the one-time key disclosure/no-store contract.
+
+This is not yet a complete contract audit. Embeddings, chat and Anthropic
+success/error bodies, MCP JSON-RPC variants, eval export, and several generated
+error/status variants still have raw or intentionally dynamic response bodies
+without complete field-level schemas. SSE and file/JSONL/CSV responses require
+protocol-specific contracts. Do not infer those shapes from generic OpenAPI
+objects; complete them with compatibility fixtures before declaring
+API-contract closure.

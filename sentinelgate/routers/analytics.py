@@ -23,10 +23,9 @@ import sqlite3
 import time
 from contextlib import closing
 from dataclasses import asdict
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from sentinelgate.core.security import reporting_scope
@@ -34,6 +33,155 @@ from sentinelgate.services.accounting import NANODOLLARS
 from sentinelgate.services.tiers import TIER_ORDER, TIERS, TierManager
 
 router = APIRouter(tags=["Analytics & Tier Management"])
+
+
+class AnalyticsSummaryResponse(BaseModel):
+    window: Literal["last_24h"]
+    total_requests: int
+    successful_requests: int
+    cache_hits: int
+    cache_hit_rate_pct: float
+    total_tokens: int
+    total_cost_usd: float
+    total_saved_usd: float
+    avg_latency_ms: float
+    errors: int
+    blocked_requests: int
+    active_keys: int
+    generated_at: float
+
+
+class KeyAnalyticsItem(BaseModel):
+    key_prefix: str
+    name: str
+    tier: str
+    is_active: bool
+    rate_limit_rpm: int
+    rate_limit_tpm: int
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    requests: int
+    tokens: int
+
+
+class KeyAnalyticsResponse(BaseModel):
+    window_hours: int
+    keys: list[KeyAnalyticsItem]
+
+
+class ModelAnalyticsItem(BaseModel):
+    model: str
+    provider: str
+    requests: int
+    tokens: int
+    cost_usd: float
+    cost_saved_usd: float
+    avg_latency_ms: float
+    min_latency_ms: float
+    max_latency_ms: float
+    cache_hits: int
+    errors: int
+
+
+class ModelAnalyticsResponse(BaseModel):
+    window_hours: int
+    models: list[ModelAnalyticsItem]
+
+
+class LatencyAnalyticsResponse(BaseModel):
+    window_hours: int
+    sample_count: int
+    p50_ms: float
+    p95_ms: float
+    p99_ms: float
+    min_ms: float
+    max_ms: float
+    avg_ms: float
+    histogram: dict[str, int]
+
+
+class SpendWindow(BaseModel):
+    date: str
+    spend_usd: float
+    reserved_usd: float
+    uncertain_usd: float
+    request_count: int
+
+
+class MonthlySpendWindow(BaseModel):
+    month: str
+    spend_usd: float
+    reserved_usd: float
+    uncertain_usd: float
+    request_count: int
+
+
+class ActiveKeyBudget(BaseModel):
+    key_prefix: str
+    name: str
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    requests_24h: int
+    tokens_24h: int
+
+
+class BudgetAnalyticsResponse(BaseModel):
+    today: SpendWindow
+    month: MonthlySpendWindow
+    active_key_budgets: list[ActiveKeyBudget]
+
+
+class TierCatalogItem(BaseModel):
+    name: str
+    rpm: int
+    tpm: int
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    max_keys: int
+    shadow_evals: bool
+    audit_trail: bool
+    prometheus: bool
+    analytics: bool
+    description: str
+    tier_rank: int
+
+
+class TierCatalogResponse(BaseModel):
+    tiers: list[TierCatalogItem]
+
+
+class TierAssignmentItem(BaseModel):
+    key_hash: str
+    tier: str
+    assigned_at: float
+    assigned_by: str
+    notes: str | None = None
+    key_prefix: str | None = None
+    key_name: str | None = None
+
+
+class TierAssignmentsResponse(BaseModel):
+    assignments: list[TierAssignmentItem]
+
+
+class TierLimits(BaseModel):
+    name: str
+    rpm: int
+    tpm: int
+    daily_budget_usd: float
+    monthly_budget_usd: float
+    max_keys: int
+    shadow_evals: bool
+    audit_trail: bool
+    prometheus: bool
+    analytics: bool
+    description: str
+
+
+class TierAssignResponse(BaseModel):
+    key_hash: str
+    tier: str
+    limits: TierLimits
 
 
 # ---------------------------------------------------------------------------
@@ -70,8 +218,8 @@ def _percentile(sorted_vals: List[float], p: float) -> float:
 # ---------------------------------------------------------------------------
 
 
-@router.get("/api/analytics/summary")
-async def analytics_summary(request: Request) -> JSONResponse:
+@router.get("/api/analytics/summary", response_model=AnalyticsSummaryResponse)
+async def analytics_summary(request: Request) -> AnalyticsSummaryResponse:
     """Stats for the caller’s reporting scope over the last 24 hours."""
     scope = reporting_scope(request)
     await _flush_telemetry(request)
@@ -120,7 +268,7 @@ async def analytics_summary(request: Request) -> JSONResponse:
     d = dict(row) if row else {}
     total_requests = int(d.get("total_requests") or 0)
     cache_hits = int(d.get("cache_hits") or 0)
-    return JSONResponse(
+    return AnalyticsSummaryResponse.model_validate(
         {
             "window": "last_24h",
             "total_requests": total_requests,
@@ -139,8 +287,8 @@ async def analytics_summary(request: Request) -> JSONResponse:
     )
 
 
-@router.get("/api/analytics/keys")
-async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
+@router.get("/api/analytics/keys", response_model=KeyAnalyticsResponse)
+async def analytics_per_key(request: Request, hours: int = 24) -> KeyAnalyticsResponse:
     """Per-virtual-key usage breakdown over the last N hours."""
     hours = _clamp_hours(hours)
     db_path = _db(request)
@@ -174,7 +322,7 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
             """,
             (since_minute,),
         ).fetchall()
-    return JSONResponse(
+    return KeyAnalyticsResponse.model_validate(
         {
             "window_hours": hours,
             "keys": [
@@ -196,8 +344,8 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
     )
 
 
-@router.get("/api/analytics/models")
-async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse:
+@router.get("/api/analytics/models", response_model=ModelAnalyticsResponse)
+async def analytics_per_model(request: Request, hours: int = 24) -> ModelAnalyticsResponse:
     """Per-model usage and latency over the last N hours."""
     scope = reporting_scope(request)
     await _flush_telemetry(request)
@@ -227,7 +375,7 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
             """,
             (since, *scope),
         ).fetchall()
-    return JSONResponse(
+    return ModelAnalyticsResponse.model_validate(
         {
             "window_hours": hours,
             "models": [
@@ -248,8 +396,8 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
     )
 
 
-@router.get("/api/analytics/latency")
-async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
+@router.get("/api/analytics/latency", response_model=LatencyAnalyticsResponse)
+async def analytics_latency(request: Request, hours: int = 24) -> LatencyAnalyticsResponse:
     """Latency histogram and percentiles (p50 / p95 / p99) over the last N hours."""
     scope = reporting_scope(request)
     await _flush_telemetry(request)
@@ -268,7 +416,7 @@ async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
         label = f"{buckets[i]}-{buckets[i + 1]}ms"
         histogram[label] = sum(1 for v in vals if buckets[i] <= v < buckets[i + 1])
     histogram[f"{buckets[-1]}ms+"] = sum(1 for v in vals if v >= buckets[-1])
-    return JSONResponse(
+    return LatencyAnalyticsResponse.model_validate(
         {
             "window_hours": hours,
             "sample_count": len(vals),
@@ -283,8 +431,8 @@ async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
     )
 
 
-@router.get("/api/analytics/budget")
-async def analytics_budget(request: Request) -> JSONResponse:
+@router.get("/api/analytics/budget", response_model=BudgetAnalyticsResponse)
+async def analytics_budget(request: Request) -> BudgetAnalyticsResponse:
     """Daily and monthly spend burn rate with configured virtual-key limits."""
     await _flush_telemetry(request)
     db_path = _db(request)
@@ -338,7 +486,7 @@ async def analytics_budget(request: Request) -> JSONResponse:
             (since_minute,),
         ).fetchall()
 
-    return JSONResponse(
+    return BudgetAnalyticsResponse.model_validate(
         {
             "today": {
                 "date": today_key,
@@ -381,26 +529,31 @@ class TierAssignRequest(BaseModel):
     notes: Optional[str] = None
 
 
-@router.get("/api/tiers/catalog")
-async def tiers_catalog() -> JSONResponse:
+@router.get("/api/tiers/catalog", response_model=TierCatalogResponse)
+async def tiers_catalog() -> TierCatalogResponse:
     """Return all available plan tiers with their limits and feature flags."""
-    return JSONResponse(
-        {"tiers": [{**asdict(t), "tier_rank": TIER_ORDER.index(t.name)} for t in TIERS.values()]}
+    return TierCatalogResponse(
+        tiers=[
+            TierCatalogItem.model_validate({**asdict(t), "tier_rank": TIER_ORDER.index(t.name)})
+            for t in TIERS.values()
+        ]
     )
 
 
-@router.get("/api/tiers/assignments")
-async def tiers_assignments(request: Request) -> JSONResponse:
+@router.get("/api/tiers/assignments", response_model=TierAssignmentsResponse)
+async def tiers_assignments(request: Request) -> TierAssignmentsResponse:
     """List current key → tier assignments."""
     tm = getattr(request.app.state, "tiers", None) or TierManager(_db(request))
-    return JSONResponse({"assignments": tm.list_tier_assignments()})
+    return TierAssignmentsResponse(
+        assignments=[TierAssignmentItem.model_validate(item) for item in tm.list_tier_assignments()]
+    )
 
 
-@router.post("/api/tiers/assign")
+@router.post("/api/tiers/assign", response_model=TierAssignResponse)
 async def assign_tier(
     request: Request,
     body: TierAssignRequest,
-) -> JSONResponse:
+) -> TierAssignResponse:
     """Assign or upgrade a virtual key to a named tier."""
     db_path = _db(request)
     tm = getattr(request.app.state, "tiers", None) or TierManager(db_path)
@@ -433,4 +586,4 @@ async def assign_tier(
         )
     except Exception:
         pass
-    return JSONResponse(result, status_code=200)
+    return TierAssignResponse.model_validate(result)
