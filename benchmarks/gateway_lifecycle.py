@@ -91,6 +91,7 @@ async def collect() -> dict[str, Any]:
             )
             stopped["application_collected"] = application() is None
             assert stopped["pending_tasks"] == 0
+            assert stopped["application_collected"]
             assert stopped["open_descriptors"] <= baseline["open_descriptors"] + 2, stopped
             cycles.append({"index": index, "active": active, "stopped": stopped, "window": report})
         deltas = tracemalloc.take_snapshot().compare_to(baseline_allocations, "lineno")

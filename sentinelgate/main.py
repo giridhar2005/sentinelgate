@@ -99,6 +99,27 @@ def check_demo_mode_constraints(config: AppConfig) -> None:
     logger.warning("=" * 78)
 
 
+async def get_openapi_endpoint(request: Request):
+    from fastapi.openapi.utils import get_openapi
+
+    app = request.app
+    return JSONResponse(get_openapi(title=app.title, version=app.version, routes=app.routes))
+
+
+async def get_docs_endpoint(request: Request):
+    from fastapi.openapi.docs import get_swagger_ui_html
+
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json", title=request.app.title + " - Documentation"
+    )
+
+
+async def get_redoc_endpoint(request: Request):
+    from fastapi.openapi.docs import get_redoc_html
+
+    return get_redoc_html(openapi_url="/openapi.json", title=request.app.title + " - ReDoc")
+
+
 def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None) -> FastAPI:
     cfg_file: str = (
         config_path if config_path is not None else os.getenv("SENTINELGATE_CONFIG", "config.yaml")
@@ -198,26 +219,12 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         dependencies=[Depends(verify_auth)],
     )
 
-    @app.get("/openapi.json", include_in_schema=False)
-    async def get_openapi_endpoint():
-        from fastapi.openapi.utils import get_openapi
-        from fastapi.responses import JSONResponse
-
-        return JSONResponse(get_openapi(title=app.title, version=app.version, routes=app.routes))
-
-    @app.get("/docs", include_in_schema=False)
-    async def get_docs_endpoint():
-        from fastapi.openapi.docs import get_swagger_ui_html
-
-        return get_swagger_ui_html(
-            openapi_url="/openapi.json", title=app.title + " - Documentation"
-        )
-
-    @app.get("/redoc", include_in_schema=False)
-    async def get_redoc_endpoint():
-        from fastapi.openapi.docs import get_redoc_html
-
-        return get_redoc_html(openapi_url="/openapi.json", title=app.title + " - ReDoc")
+    # FastAPI caches endpoint callables. Use per-request access to the app.
+    app.add_api_route(
+        "/openapi.json", get_openapi_endpoint, methods=["GET"], include_in_schema=False
+    )
+    app.add_api_route("/docs", get_docs_endpoint, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/redoc", get_redoc_endpoint, methods=["GET"], include_in_schema=False)
 
     @app.exception_handler(RuntimeOverloaded)
     async def runtime_overload_handler(request: Request, exc: RuntimeOverloaded):

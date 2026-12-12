@@ -114,3 +114,38 @@ def test_cache_closes_connection_when_schema_creation_fails(monkeypatch):
             connection.execute("SELECT 1")
     finally:
         connection.close()
+
+
+@pytest.mark.asyncio
+async def test_stopped_app_is_collectible_with_authenticated_docs(tmp_path, monkeypatch):
+    import gc
+    import weakref
+
+    from sentinelgate.main import create_app
+
+    admin = "sg_test_application_lifecycle_xn29"
+    config = tmp_path / "config.yaml"
+    config.write_text("server: {}\n")
+    monkeypatch.setenv("SENTINELGATE_CONFIG", str(config))
+    monkeypatch.setenv("SENTINELGATE_ADMIN_TOKEN", admin)
+
+    async def no_discovery():
+        return {}
+
+    monkeypatch.setattr(ProviderDiscovery, "discover", no_discovery)
+    app = create_app(str(config), str(tmp_path / "lifecycle.db"))
+    reference = weakref.ref(app)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://gateway.test"
+        ) as client,
+    ):
+        for path in ("/openapi.json", "/docs", "/redoc"):
+            assert (await client.get(path)).status_code == 401
+            response = await client.get(path, headers={"Authorization": f"Bearer {admin}"})
+            assert response.status_code == 200
+            assert "SentinelGate" in response.text
+    del client, app
+    gc.collect()
+    assert reference() is None
