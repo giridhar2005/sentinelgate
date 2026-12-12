@@ -158,6 +158,7 @@ def test_guided_mock_provider_budget_outage_and_recovery_demo(test_app):
     )
     assert recovered.status_code == 200
     assert recovered.headers.get("X-Provider-Used") == "openai"
+    assert client.get("/v1/providers/health").json()["providers"]["openai"]["status"] == "healthy"
 
     # A zero-budget principal is denied before dispatch, and accounting is unchanged.
     unfunded = client.post("/v1/keys", json={"name": "unfunded-demo", "daily_budget_usd": 0}).json()
@@ -169,7 +170,12 @@ def test_guided_mock_provider_budget_outage_and_recovery_demo(test_app):
     )
     assert denied.status_code == 429
     assert len(upstream_calls) == calls_before_denial
-    assert client.get("/api/dashboard/snapshot").status_code == 200
+    telemetry = client.get("/api/dashboard/snapshot")
+    assert telemetry.status_code == 200
+    snapshot = telemetry.json()
+    assert snapshot["metrics"]["total_requests"] >= 3
+    assert snapshot["providers"]["openai"]["status"] == "healthy"
+    assert any(event["event_type"] == "budget.exceeded" for event in snapshot["audit"])
 
     with closing(sqlite3.connect(app.state.db_path)) as conn:
         conn.row_factory = sqlite3.Row
