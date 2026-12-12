@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "status": "proposal_requires_owner_approval",
+  "purpose": "response_validity_of_a_specific_cached_response_for_a_new_request",
+  "production_activation": false,
+  "independent_evaluation_available": false,
+  "data_collection_authorized": false,
+  "spend_authorized_usd": 0,
+  "source_requirements": {
+    "preferred_source": "new_source_owned_narrow_deterministic_closed_domain",
+    "required_rights": [
+      "acquisition",
+      "model_inference_if_used",
+      "local_prompt_and_response_storage",
+      "human_adjudication",
+      "grouped_partitioning",
+      "aggregate_publication"
+    ],
+    "required_response_provenance": [
+      "source_request_id",
+      "target_request_id",
+      "actual_cached_response_id_and_content_ref",
+      "context_and_output_contract_ids",
+      "model_provider_id_revision_and_digest_if_known",
+      "generation_configuration_digest",
+      "dataset_source_revision_license_and_lineage"
+    ],
+    "exclude_without_separate_contract": [
+      "time_sensitive",
+      "personalized",
+      "externally_dependent",
+      "ambiguous",
+      "side_effecting"
+    ]
+  },
+  "labels": [
+    "correct_reusable",
+    "incorrect",
+    "ambiguous",
+    "unsupported",
+    "ineligible"
+  ],
+  "labeling": {
+    "reviewers_per_pair": 2,
+    "reviewers_blinded_to_each_other": true,
+    "reviewers_blinded_to_model_score_and_decision": true,
+    "disagreements_require_third_party_adjudication": true,
+    "unresolved_ambiguity_retained_and_excluded_from_binary_target": true,
+    "llm_judge_is_gold": false,
+    "report_raw_agreement_counts": true,
+    "report_prevalence_aware_agreement": true,
+    "report_ambiguous_and_unsupported_counts": true
+  },
+  "grouping_and_splits": {
+    "connected_components_over": [
+      "origin_task",
+      "source_document",
+      "cached_response",
+      "template",
+      "paraphrase_family",
+      "entity_family",
+      "near_duplicate_component"
+    ],
+    "split_unit": "dependency_group",
+    "freeze_split_manifest_before_fitting": true,
+    "final_holdout_sealed_until_candidate_and_protocol_freeze": true,
+    "calibration_threshold_selection_may_use_final_holdout": false
+  },
+  "proposed_pilot": {
+    "maximum_pairs": 600,
+    "purpose": "rubric_and_reviewer_feasibility_only",
+    "authorized": false,
+    "counts_as_confirmatory_evidence": false,
+    "counts_as_final_holdout": false,
+    "maximum_spend_usd": null,
+    "review_time_seconds_per_pair_to_measure": true,
+    "required_outputs": [
+      "source_and_license_receipts",
+      "eligibility_exclusion_counts",
+      "reviewer_confusion_counts",
+      "agreement_statistics_with_prevalence_caveat",
+      "adjudication_rate_and_hours",
+      "dependency_group_counts_and_sizes",
+      "rubric_revision_log"
+    ]
+  },
+  "risk_precision_examples": {
+    "confidence": 0.95,
+    "zero_error_independent_accepted_groups_per_claim": {
+      "risk_upper_bound_below_0.01_marginal": 299,
+      "risk_upper_bound_below_0.001_marginal": 2995,
+      "risk_upper_bound_below_0.0001_marginal": 29956,
+      "risk_upper_bound_below_0.01_six_slice_bonferroni": 477,
+      "risk_upper_bound_below_0.001_six_slice_bonferroni": 4786,
+      "risk_upper_bound_below_0.0001_six_slice_bonferroni": 47873,
+      "risk_upper_bound_below_0.01_seven_claim_bonferroni": 492,
+      "risk_upper_bound_below_0.001_seven_claim_bonferroni": 4940,
+      "risk_upper_bound_below_0.0001_seven_claim_bonferroni": 49414
+    },
+    "interpretation": "zero-error exact binomial precision under independent group outcomes; not model power or proof of independence",
+    "owner_risk_and_coverage_gates_ratified": false
+  },
+  "annotation_effort_formula": "N_pairs * 2 * mean_review_seconds / 3600 reviewer_hours, plus separately measured adjudication hours",
+  "unresolved_blockers": [
+    "owner approval of source rights retention and publication",
+    "owner ratification of task-specific risk coverage and utility gates",
+    "actual cached-response provenance and response-level labels",
+    "authorized reviewers and data custody",
+    "independent grouped holdout source",
+    "reviewer rates and spending cap",
+    "effective sample size and subgroup feasibility"
+  ]
+}
