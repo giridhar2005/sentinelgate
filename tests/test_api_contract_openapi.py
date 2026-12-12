@@ -71,3 +71,30 @@ def test_openapi_covers_every_registered_visible_route(test_app):
         and (path not in paths or method.lower() not in paths[path])
     ]
     assert uncovered == []
+
+
+def test_dashboard_snapshot_publishes_typed_response_and_keeps_admin_boundary(test_app):
+    client, _ = test_app
+    schema = client.get("/openapi.json").json()
+    operation = schema["paths"]["/api/dashboard/snapshot"]["get"]
+    response_schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+
+    assert response_schema["$ref"].endswith("/DashboardSnapshot")
+    snapshot = schema["components"]["schemas"]["DashboardSnapshot"]
+    assert {
+        "demo_mode",
+        "cache_enabled",
+        "semantic_cache_enabled",
+        "embedding_model_status",
+        "similarity_threshold",
+        "metrics",
+        "summary",
+        "latency",
+        "models",
+        "spend",
+        "providers",
+        "audit",
+        "readiness",
+    } <= set(snapshot["properties"])
+    assert operation["x-sentinelgate-authentication"] == "admin"
+    assert operation["security"] == [{"BearerAuth": []}, {"ApiKeyAuth": []}]

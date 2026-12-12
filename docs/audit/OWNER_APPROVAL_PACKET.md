@@ -4,6 +4,53 @@ Updated 2026-12-12 after read-only preflight, authorized branch push, and
 hosted workflow evidence. Scientific and performance approvals remain
 unrecorded; no approval is inferred from the GitHub authorization.
 
+## Targeted closure addendum — 2026-12-12
+
+The latest exact-source evidence is run `48993228335` at
+`68150b9426d2e4fc4d26450bbe41e801ba446f81`, superseding older run references
+below where they differ. AMD64 and ARM64 native builds, restricted application
+smoke, ONNX, authorization, SQLite, and SBOM generation passed. Each
+architecture still has 11 HIGH Trivy identities and zero CRITICAL findings;
+the unchanged blocking scan fails. Browser viewport/focus checks passed, but
+the preview had no API backend. A local disposable browser verified sign-in,
+actual empty-state snapshot and sign-out with a dummy token; this is not full
+keyboard, contrast, screen-reader or WCAG qualification.
+
+ELF review of 144 AMD64 objects found SQLite required by application
+persistence/accounting. Optional CPython `_curses` and `_uuid` account for the
+only inspected direct references to ncurses and libuuid. No inspected app or
+ONNX object directly needs the reported ACL, util-linux, systemd/udev or Perl
+libraries. This is candidate-removal evidence only; ARM64 candidate closure,
+behavior, build, SBOM and unchanged dual-arch scans are still required before
+any package/image disposition. DHI Debian 13 is the nearest ABI candidate;
+Wolfi/Chainguard is a distinct ecosystem requiring same-family native builds.
+No alternative was pulled, built or scanned. No extra workflow was triggered.
+
+The proposed 10-second recovery SLO is incompatible with a 30-second
+fixed-cooldown measurement from provider restoration. Proposed safe
+interpretation: retain the 30-second cooldown and one ordinary half-open probe;
+measure the 10 seconds from admission of that authenticated,
+budget-reserved probe until normal p99 resumes. With continuous eligible
+traffic, restoration-to-recovery is then up to 40 seconds; with no traffic, no
+probe is scheduled. A failed probe reopens normally. No retry/probe behavior
+or billing semantics change. **Owner ratification is required**; the 10/40
+second interpretation is not yet an accepted target.
+
+The separate current 4C-R proposal is the pinned Qwen2.5-0.5B/1.5B pair in
+`docs/audit/artifacts/phase-xr/new-routing-pair-v1.json`; the older Qwen3
+0.6B/4B language in historical Operation Breakthrough notes is a prior
+proposal, not a verified run. Neither pair has been evaluated or is authorized.
+The 13,125 marginal and 75,108 conservative joint effective-sample plans
+remain unchanged and unapproved. Phase 5B's at-most-600 SQuAD pilot is
+feasibility-only; 2,995 independent accepted groups are needed for a 0-error
+95% upper bound of 0.1% marginal risk, or 4,786 for a six-subgroup Bonferroni
+bound. Neither is an observed result or a substitute for rights, review and a
+sealed independent holdout.
+
+See [targeted blocker closure](TARGETED_BLOCKER_CLOSURE_2026-12-12.md) for
+run artifact hashes, CVE/package families, candidate comparisons, current
+dashboard contract work, and the consolidated exact decision list.
+
 ## 1. GitHub validation branch
 
 - `v2/foundation-audit` was pushed normally after the authorized security,

@@ -27,7 +27,7 @@ cannot invoke administrator routes. `public` means no credential is required.
 | `POST /v1/cache/warm` | admin | Up to 128 `CacheWarmItem` values. | Success and warmed count; malformed item/schema 422, too many items 400. |
 | `GET /v1/evals/export` | admin | bounded `limit`, `after_id`, optional `through_id`. | Privacy-filtered evaluation export; unverified legacy rows are counted, not exposed. |
 | `GET /v1/providers/health` | admin | none | Per-provider configured breaker status, failure count and cooldown. This is breaker state, not an upstream live health probe. |
-| `GET /api/dashboard/snapshot` | admin | none | One bounded snapshot containing metrics, summary, latency, models, spend, provider breaker state, audit and readiness. Each poll still writes one durable auth success. |
+| `GET /api/dashboard/snapshot` | admin | none | One bounded snapshot containing metrics, summary, latency, models, spend, provider breaker state, audit and readiness. Its rendered fields are declared by `DashboardSnapshot` in OpenAPI; diagnostic extensions remain allowed in nested payloads. Each poll still writes one durable auth success. |
 | `GET /api/metrics`, `/metrics` | admin | none | JSON operational summary and Prometheus exposition, respectively. |
 | `GET /api/chaos`, `POST /api/chaos` | admin | optional `ChaosConfigRequest` on POST. | Fault-injection control/status; local demonstration tooling only. |
 | `POST /api/replay` | admin | `ReplayRequest`. | Mock/replay comparison and estimates; values are estimates, not settled provider charges. |
@@ -73,10 +73,11 @@ behavior.
 
 ## Remaining schema limitation
 
-The API's externally visible behavior is inventoried above, but numerous
-handlers return manually assembled `JSONResponse` objects without a declared
-Pydantic response model. Their complete field-level response schemas are not
-currently represented in OpenAPI. The inventory is the human contract record;
-introducing response models must be a separate compatibility-preserving change
-with route-specific contract fixtures. Do not treat generic object schemas as
-field-level guarantees.
+The authenticated dashboard's `/api/dashboard/snapshot` response now has a
+runtime-validated, field-level OpenAPI model matching the UI's consumed fields.
+Additional diagnostic fields inside nested metric payloads are retained for
+backward compatibility. Numerous other routes still return manually assembled
+`JSONResponse` objects without declared Pydantic response models, so their
+complete field-level schemas are not represented in OpenAPI. Do not treat
+generic object schemas as field-level guarantees; add models route by route
+with compatibility fixtures.

@@ -1,5 +1,58 @@
 # SentinelGate v2 handoff
 
+## Targeted blocker closure — 2026-12-12
+
+- Starting from clean source `68150b9426d2e4fc4d26450bbe41e801ba446f81` on
+  `v2/foundation-audit`. Read-only GitHub MCP verification of exact-source run
+  `48993228335` confirms native AMD64/ARM64 builds, restricted ONNX/auth/SQLite
+  smoke, and SBOM generation passed. The unchanged blocking Trivy scans fail
+  on 11 distinct HIGH CVEs per architecture (47 package rows, zero CRITICAL).
+  Browser job passed its viewport/focus checks but the preview's API was
+  unavailable; authenticated dashboard behavior was separately exercised
+  with a disposable local app and dummy token.
+- Added field-level runtime validation and OpenAPI response typing for the
+  protected `/api/dashboard/snapshot`; nested diagnostics remain extensible.
+  A focused regression verifies the response schema and admin auth boundary.
+  Other raw-response routes still need exact response schemas. See
+  [targeted blocker closure](docs/audit/TARGETED_BLOCKER_CLOSURE_2026-12-12.md)
+  and the [API inventory](docs/audit/API_CONTRACT_INVENTORY.md).
+- ELF inspection of 144 AMD64 runtime/app objects found SQLite required and
+  optional CPython `_curses`/`_uuid` as the only inspected direct dependencies
+  on vulnerable ncurses/uuid libraries. No app/ONNX object directly required
+  the inspected ACL/util-linux/systemd/Perl libraries. This only informs a
+  candidate minimal image; no package was removed and no alternative image
+  was built or scanned. DHI Debian 13, Wolfi/Chainguard and Distroless
+  evidence, findings and candidate qualification requirements are in the
+  closure report.
+- Dashboard snapshot tests and local frontend lint/build, Ruff, formatting,
+  mypy, and actionlint passed. The snapshot reduces durable dashboard auth
+  event writes six-to-one versus the former fan-out; no latency improvement
+  is claimed. The full API response schema audit remains partial.
+- Performance proposal reconciliation: preserve the fixed 30-second
+  single-probe circuit cooldown. The proposed 10-second recovery target should
+  be measured from half-open probe admission, yielding up to 40 seconds from
+  provider restoration during continuous eligible traffic. This needs owner
+  ratification; breaker behavior is unchanged.
+- Phase 4C-R remains blocked by historical weight/run provenance, cohort
+  rights, independent custody and compute approval. Separate Qwen2.5 pinned
+  pair is a proposal only and not validation of the frozen candidate. Phase
+  5B remains blocked by absent rights-approved actual-response labels,
+  independent review and sealed holdout. Exact owner decisions are in
+  [the approval packet](docs/audit/OWNER_APPROVAL_PACKET.md).
+- No workflow was triggered, remote write/push made, package removed, extra
+  software installed, paid compute used, dataset collected or learned feature
+  activated. Release remains **NO-GO**. After verification, this work is
+  recorded at the local checkpoint listed at the end of this section.
+
+### Verification for this checkpoint
+
+- `uv run --offline --locked pytest -q tests/test_dashboard_evals.py tests/test_api_contract_openapi.py tests/test_sandbox_and_chaos.py` — 22 passed.
+- `npm --prefix frontend run lint` and `npm --prefix frontend run build` — passed.
+- Ruff lint/format and `uv run --offline --locked mypy sentinelgate/routers/dashboard.py` — passed.
+- `./scripts/run_actionlint.sh -color` — passed.
+- Checksum verifier verified 198/198 entries across 26 manifests; `git diff --check` and `git fsck --full` passed (12 pre-existing dangling blobs left untouched). Historical manifests remain unchanged.
+- Latest local checkpoint: **pending commit after the checks above**. Next: obtain the owner decisions in the closure report; then run a branch-only, exact-source candidate qualification without relaxing the scan gate.
+
 ## GitHub synchronization and hosted qualification — 2026-12-12
 
 - The user-authorized ordinary push followed clean-tree, exact-SHA, 188-commit ancestry, repository identity, credential-shaped match, sensitive-artifact/license, and 198/198 checksum preflight. No real secret or disclosure concern was found. Remote `main` stayed `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; `v2/foundation-audit` advanced fast-forward to `4592a825e372aeced9b6b42e9f3fa601bc53cc21`, 190 commits ahead. No merge, force push, publication, or release.

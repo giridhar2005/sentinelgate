@@ -9,7 +9,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from sentinelgate.core.security import reporting_scope
 from sentinelgate.services.router.contracts import UnknownModel
@@ -17,6 +17,131 @@ from sentinelgate.services.router.contracts import UnknownModel
 logger = logging.getLogger("sentinelgate.dashboard")
 
 router = APIRouter(tags=["Observability & Dashboard"])
+
+
+class _DashboardPayload(BaseModel):
+    """A typed dashboard contract that preserves separately versioned diagnostics."""
+
+    model_config = ConfigDict(extra="allow")
+
+
+class _RecentRequest(_DashboardPayload):
+    request_id: str
+    model: str
+    provider: str
+    status: str
+    latency_ms: float
+    cache_hit: bool | int
+    prompt_tokens: int
+    completion_tokens: int
+    cost_usd: float
+    cost_saved_usd: float
+    timestamp: float
+
+
+class _MetricsBudget(_DashboardPayload):
+    spent_today_usd: float
+    limit_usd: float
+    percent_used: float
+    is_allowed: bool
+    request_count_today: int
+
+
+class _ProviderStatus(_DashboardPayload):
+    status: str
+    failures: int
+    cooldown_remaining_sec: float
+
+
+class _DashboardMetrics(_DashboardPayload):
+    total_requests: int
+    cache_hits: int
+    cache_hit_rate: float
+    total_prompt_tokens: int
+    total_completion_tokens: int
+    blocked_guardrail_events: int
+    secrets_scrubbed: int
+    recent_requests: list[_RecentRequest]
+    budget: _MetricsBudget
+    providers: dict[str, _ProviderStatus]
+    demo_mode: bool
+    cache_enabled: bool
+    semantic_cache_enabled: bool
+    embedding_model_status: str
+    similarity_threshold: float | None
+
+
+class _DashboardSummary(_DashboardPayload):
+    total_requests: int
+    total_tokens: int
+    total_cost_usd: float
+    total_saved_usd: float
+    cache_hits: int
+    cache_hit_rate_pct: float
+    errors: int
+    blocked_requests: int
+
+
+class _LatencySnapshot(_DashboardPayload):
+    sample_count: int
+    p50_ms: float
+    p95_ms: float
+    p99_ms: float
+    histogram: dict[str, int]
+
+
+class _ModelUsage(_DashboardPayload):
+    model: str
+    provider: str
+    requests: int
+    tokens: int
+    cost_usd: float
+    avg_latency_ms: float
+    errors: int
+
+
+class _SpendPeriod(_DashboardPayload):
+    spend_usd: float
+    reserved_usd: float
+    uncertain_usd: float
+    request_count: int
+
+
+class _DashboardSpend(_DashboardPayload):
+    today: _SpendPeriod
+    month: _SpendPeriod
+
+
+class _AuditEvent(_DashboardPayload):
+    timestamp: str | float
+    event_type: str
+    action: str
+    outcome: str
+    request_id: str | None = None
+
+
+class _DashboardReadiness(_DashboardPayload):
+    status: str
+    subsystems: dict[str, str]
+    timestamp: float
+
+
+class DashboardSnapshot(_DashboardPayload):
+    """Field-level contract for the authenticated dashboard's rendered data."""
+
+    demo_mode: bool
+    cache_enabled: bool
+    semantic_cache_enabled: bool
+    embedding_model_status: str
+    similarity_threshold: float | None
+    metrics: _DashboardMetrics
+    summary: _DashboardSummary
+    latency: _LatencySnapshot
+    models: list[_ModelUsage]
+    spend: _DashboardSpend
+    providers: dict[str, _ProviderStatus]
+    audit: list[_AuditEvent]
+    readiness: _DashboardReadiness
 
 
 class ChaosConfigRequest(BaseModel):
@@ -97,7 +222,7 @@ async def get_metrics(request: Request):
     return JSONResponse(content=summary)
 
 
-@router.get("/api/dashboard/snapshot")
+@router.get("/api/dashboard/snapshot", response_model=DashboardSnapshot)
 async def dashboard_snapshot(request: Request):
     """Return the dashboard view through one authenticated, durably audited request."""
     from sentinelgate.routers import analytics, health
@@ -116,23 +241,21 @@ async def dashboard_snapshot(request: Request):
     )
     readiness_response = await health.readiness_probe(request)
 
-    return JSONResponse(
-        {
-            "demo_mode": metrics["demo_mode"],
-            "cache_enabled": metrics["cache_enabled"],
-            "semantic_cache_enabled": metrics["semantic_cache_enabled"],
-            "embedding_model_status": metrics["embedding_model_status"],
-            "similarity_threshold": metrics["similarity_threshold"],
-            "metrics": metrics,
-            "summary": summary,
-            "latency": latency,
-            "models": model_data["models"],
-            "spend": spend,
-            "providers": metrics["providers"],
-            "audit": audit_data["events"],
-            "readiness": json.loads(bytes(readiness_response.body)),
-        }
-    )
+    return {
+        "demo_mode": metrics["demo_mode"],
+        "cache_enabled": metrics["cache_enabled"],
+        "semantic_cache_enabled": metrics["semantic_cache_enabled"],
+        "embedding_model_status": metrics["embedding_model_status"],
+        "similarity_threshold": metrics["similarity_threshold"],
+        "metrics": metrics,
+        "summary": summary,
+        "latency": latency,
+        "models": model_data["models"],
+        "spend": spend,
+        "providers": metrics["providers"],
+        "audit": audit_data["events"],
+        "readiness": json.loads(bytes(readiness_response.body)),
+    }
 
 
 @router.get("/v1/providers/health")

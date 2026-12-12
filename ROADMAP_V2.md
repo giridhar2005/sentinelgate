@@ -1,5 +1,25 @@
 # SentinelGate v2 roadmap
 
+## Targeted release-blocker closure — 2026-12-12
+
+At source checkpoint `68150b9426d2e4fc4d26450bbe41e801ba446f81`, read-only
+GitHub MCP recovery of run `48993228335` verified native AMD64/ARM64 build,
+restricted smoke, ONNX/auth/SQLite and SBOM steps. Both unchanged Trivy gates
+still fail on 11 HIGH IDs (47 package rows, no CRITICAL). The remote browser
+job verified responsive widths and initial focus only; its API backend was
+unavailable. A disposable local auth flow confirmed dashboard sign-in,
+snapshot and sign-out. The dashboard snapshot now has a typed validated
+OpenAPI response. Full response schemas for other raw JSON routes remain a
+backlog. Package closure analysis and alternative image research did not
+produce a candidate build or justify package removal. Phase 4C-R and 5B
+remain evidence/authorization blocked. The 10-second recovery proposal needs
+owner clarification against the fixed 30-second single-probe cooldown; the
+safe proposal is 10 seconds after the admitted half-open probe, up to 40
+seconds from restoration under continuous eligible traffic. Details and
+evidence are in [targeted blocker closure](docs/audit/TARGETED_BLOCKER_CLOSURE_2026-12-12.md)
+and [owner decisions](docs/audit/OWNER_APPROVAL_PACKET.md). Release remains
+**NO-GO**.
+
 ## Operation Breakthrough (release blockers; separate Phase 7 product scope)
 
 - Alternative image research recovered the eleven remaining HIGH advisory identities and exact current local AMD64/ARM64 digests. DHI's Python 3.12 Debian 13 runtime is the leading ABI-compatible candidate, but registry access requires authentication and returned HTTP 401 here. Distroless' previous verified candidate had 19 HIGH; Wolfi and Chainguard require exact digest, ABI, SBOM and blocking-scan verification before selection. No image or package was modified without ELF/runtime evidence. See [Operation Breakthrough](docs/audit/OPERATION_BREAKTHROUGH.md).
