@@ -69,7 +69,7 @@ No new authentication bypass, cross-principal data leak, or financial-accounting
 | Native AMD64/ARM64 hosted qualification | BLOCKED | Workflow exists but was not pushed or triggered. User authorization to push a reviewed validation branch and confirmation of hosted ARM64 runner availability remain required. |
 | Mobile viewport / assistive technology | BLOCKED | CUA browser host returned unavailable. CSS and keyboard handling received code review/build checks only; no WCAG 2.2 AA conformance claim. |
 | API contracts | PARTIAL | All routed endpoints are covered by the app's explicit route-role matrix. New snapshot and export-boundary behavior has regression coverage. Full per-endpoint request/response schema, status-code and streaming contract coverage remains outstanding; generated OpenAPI still lacks complete typed responses for several raw-response routes. |
-| Git integrity / diff | PASS | `git diff --check`, `git fsck --full`; known pre-existing dangling blobs were left untouched. |
+| Git integrity / diff | PASS | `git diff --check`, `git fsck --full`; it reported 12 dangling blobs and no integrity errors. All dangling objects were left untouched. |
 
 The seven skips are optional dependency/platform cases documented by the prior locked suite; the two deselections are the separately marked ONNX/model integration cases. No test was skipped to mask a failing assertion. The research-overlay result is carried forward, not represented as a fresh run.
 
