@@ -21,3 +21,27 @@ for profile in smoke sweep soak; do
   uv run --locked --offline --extra dev python -m benchmarks.gateway_soak --profile "$profile" --output "/tmp/6e-$profile.json.gz"
 done
 ```
+
+### Measured smoke, sweep and soak
+
+The checked-in [raw windows and checksum manifest](../../benchmarks/artifacts/phase6e/) use `5b02288` on the 8-core, 8 GiB Apple M2 host with CPython 3.12.16. The first harness revision at `e87691b` placed unrelated IDs after the capital question and thereby fell outside `RequestCacheKey.build`'s full-match rule. Its cold arm was invalid for encoder work. Those raw windows are held separately at `/private/tmp/sg-6-evidence/6e-{smoke,sweep,soak}.json.gz`. The corrected harness proved 360 distinct syntax-eligible cold inputs and repeated the affected profiles. Warmup, traced denominator and matching of budget events to upstream counts were independently checked. All 2xx responses validated fully, including SSE. Across nominal cells, 18,480 arrivals were offered.
+
+| Closed-loop clients | Goodput req/s, range of two runs | p95 ms | p99 ms | Sampled peak worker queue |
+|---:|---:|---:|---:|---:|
+| 1 | 82–85 | 22–22 | 119–120 | 1 |
+| 4 | 147–158 | 121–128 | 153–160 | 1–2 |
+| 10 | 139–159 | 224–228 | 603–723 | 4–6 |
+| 16 | 138–151 | 376–400 | 890–921 | 8–9 |
+| 32 | 140–150 | 542–562 | 990–1,021 | 25–26 |
+
+| Paced arrivals/s | Cells | Goodput req/s | Generator drops | Successful p95 ms |
+|---:|---|---:|---:|---:|
+| 60 | 2 × 5 s | 59.8–59.9 | 0/600 | 119–125 |
+| 120 | 2 × 5 s | 117.5–118.3 | 0/1,200 | 165–242 |
+| 220 | 2 × 5 s | 135.8–142.4 | 739/2,200 | 478–557 |
+| 400 | 2 × 5 s | 140.5–141.4 | 2,545/4,000 | 480–536 |
+| 120 | 1 × 60 s | 119.5 | 17/7,200 | 264 |
+
+The 60-second run completed 7,183 successful requests without an HTTP rejection or error among dispatched jobs. p50/p99/max were 55.7/395.5/940.6 ms. It made 360 ONNX encoder calls. Process CPU averaged 105% of one core. Live RSS rose from 240 to 249 MiB in this window. Sampled worker queue reached 24 and loop lag p95 was 23.12 ms. The reservation and settlement p95 buckets both ended at 50 ms. The 220 and 400 arrival cells dropped scheduled client work before gateway admission, so their 136–142 req/s describes delivered goodput in this harness. It is not a sustainable service threshold. Latency percentiles condition on measured arrivals and are interpreted alongside loss.
+
+The 75 ms provider delay completed 64/64 requests. Primary fault completed 64/64 via 10 primary and 64 fallback attempts. Dual failure produced 64 expected 503 responses with ten total attempts. A constrained budget returned 64 expected 429 responses with zero provider attempts. Warmup uses fresh identities but retain the initialized transport and fixtures. Prior configuration/trace effects and the physical host share apply to comparisons with historical phases.
