@@ -37,8 +37,8 @@ jobs:
         env:
           FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed
         run: |
-          uv sync --locked --extra dev --python 3.12
-          uv run --no-sync python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+          uv sync --locked --extra dev --python 3.12.16
+          uv run --no-sync --python 3.12.16 python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
           df -h "$RUNNER_TEMP"
           free -h
       - name: Run fresh 30-minute open-loop mock holdout
@@ -46,12 +46,12 @@ jobs:
           FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed
           HF_HUB_OFFLINE: "1"
         run: |
-          uv run --no-sync python benchmarks/gateway_soak.py \
+          uv run --no-sync --python 3.12.16 python -m benchmarks.gateway_soak \
             --profile qualification --qualification-seed 20261212 \
             --output "$RUNNER_TEMP/performance-qualification.json.gz"
       - name: Enforce the ratified sustained-load thresholds
         run: |
-          uv run --no-sync python - "$RUNNER_TEMP/performance-qualification.json.gz" <<'PY'
+          uv run --no-sync --python 3.12.16 python - "$RUNNER_TEMP/performance-qualification.json.gz" <<'PY'
           import gzip, json, sys
           report = json.loads(gzip.decompress(open(sys.argv[1], "rb").read()))
           main, recovery = report["rows"]
@@ -87,8 +87,8 @@ jobs:
           SENTINELGATE_ADMIN_TOKEN: browser-check-admin-token-not-for-production-0123456789
           SENTINELGATE_DB: ${{ runner.temp }}/browser-gateway.sqlite
         run: |
-          uv sync --locked --no-dev --python 3.12
-          uv run --no-sync uvicorn sentinelgate.main:app --host 127.0.0.1 --port 8000 \
+          uv sync --locked --no-dev --python 3.12.16
+          uv run --no-sync --python 3.12.16 uvicorn sentinelgate.main:app --host 127.0.0.1 --port 8000 \
             > "$RUNNER_TEMP/gateway.log" 2>&1 &
           for ((attempt = 0; attempt < 60; attempt++)); do
             if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then break; fi

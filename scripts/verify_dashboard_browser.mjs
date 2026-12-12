@@ -46,6 +46,11 @@ async function evaluate(expression) {
   return result.value;
 }
 
+async function pressKey(key, code, windowsVirtualKeyCode) {
+  await command("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode }, sessionId);
+  await command("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode }, sessionId);
+}
+
 async function waitFor(expression, message) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (await evaluate(expression)) return;
@@ -56,14 +61,9 @@ async function waitFor(expression, message) {
 
 await waitFor("document.body.innerText.includes('Authentication required')", "auth screen did not load");
 assert.equal(await evaluate("document.querySelector('#admin-token')?.type"), "password");
-await evaluate(`(() => {
-  const input = document.querySelector('#admin-token');
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-  setter.call(input, ${JSON.stringify(token)});
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.dispatchEvent(new Event('change', { bubbles: true }));
-  input.form.requestSubmit();
-})()`);
+await evaluate("document.querySelector('#admin-token').focus()");
+await command("Input.insertText", { text: token }, sessionId);
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
 assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");
 assert.ok(await evaluate("document.body.innerText.includes('Requests · 24h')"), "authenticated dashboard metrics missing");
@@ -86,22 +86,31 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 await command("Emulation.clearDeviceMetricsOverride", {}, sessionId);
-await evaluate("document.querySelector('a[href=\"#traffic\"]').click()");
+await evaluate("document.querySelector('a[href=\"#traffic\"]').focus()");
+await pressKey("Enter", "Enter", 13);
 await waitFor("location.hash === '#traffic'", "Traffic navigation did not work");
 const filterResult = await evaluate(`(() => {
   const input = document.querySelector('input[type="search"]');
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-  setter.call(input, 'gpt-4o-mini'); input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+  return input.value;
+})()`);
+assert.ok(filterResult !== undefined, "request filter is missing");
+await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Control", code: "ControlLeft", modifiers: 2, windowsVirtualKeyCode: 17 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyDown", key: "a", code: "KeyA", modifiers: 2, windowsVirtualKeyCode: 65 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA", modifiers: 2, windowsVirtualKeyCode: 65 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Control", code: "ControlLeft", modifiers: 0, windowsVirtualKeyCode: 17 }, sessionId);
+await command("Input.insertText", { text: "gpt-4o-mini" }, sessionId);
+const filteredCount = await evaluate(`(() => {
   return document.querySelector('.filter-count')?.innerText;
 })()`);
-assert.match(filterResult ?? "", /\d+ \/ \d+/, "request filter did not update its result count");
-console.log(JSON.stringify({ flow: "navigation-and-filter", outcome: "passed", filterCount: filterResult }));
+assert.match(filteredCount ?? "", /\d+ \/ \d+/, "request filter did not update its result count");
+console.log(JSON.stringify({ flow: "keyboard-navigation-and-filter", outcome: "passed", filterCount: filteredCount }));
 
-await evaluate("document.querySelector('button').closest('header') && [...document.querySelectorAll('button')].find((button) => button.innerText.includes('Virtual keys')).click()");
+await evaluate("document.querySelector('[aria-label=\"Manage virtual keys\"]').focus()");
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.querySelector('[role=dialog]')", "virtual-key dialog did not open");
 assert.equal(await evaluate("document.activeElement?.closest('[role=dialog]') !== null"), true, "dialog did not receive focus");
-await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, sessionId);
-await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, sessionId);
+await pressKey("Escape", "Escape", 27);
 await waitFor("!document.querySelector('[role=dialog]')", "Escape did not close virtual-key dialog");
 assert.equal(await evaluate("document.activeElement?.innerText.includes('Virtual keys')"), true, "focus did not return to the dialog trigger");
 console.log(JSON.stringify({ flow: "virtual-key-dialog-escape-focus-return", outcome: "passed" }));
@@ -117,9 +126,11 @@ await waitFor("document.querySelector('.stale-banner')", "dashboard degraded sta
 assert.ok(await evaluate("document.querySelector('.stale-banner').innerText.includes('Showing the last successful snapshot')"));
 console.log(JSON.stringify({ flow: "degraded-refresh-state", outcome: "passed" }));
 
-await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Admin session')).click()");
+await evaluate("document.querySelector('[aria-label=\"Admin session\"]').focus()");
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.body.innerText.includes('Disconnect and clear token')", "admin session menu did not open");
-await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Disconnect and clear token')).click()");
+await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Disconnect and clear token')).focus()");
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.body.innerText.includes('Authentication required')", "sign-out did not return to authentication screen");
 assert.equal(await evaluate("document.querySelector('#admin-token') !== null"), true);
 console.log(JSON.stringify({ flow: "sign-out", outcome: "passed" }));

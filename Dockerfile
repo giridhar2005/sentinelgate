@@ -28,26 +28,15 @@ RUN .venv/bin/python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
 
 FROM python-base AS runner
 
-ARG PRUNE_UNUSED_OS_PACKAGES=0
-
 # The pinned base predates these Debian security updates. Keep the whole
 # glibc/OpenSSL package sets in lockstep and fail if a pinned version is absent.
-RUN if [ "$PRUNE_UNUSED_OS_PACKAGES" = "1" ]; then \
-        apt-get -o APT::Update::Error-Mode=any update && \
-        installed="$(for package in acl libacl1 liblastlog2-2 libsystemd0 libudev1; do \
-            dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null | grep -qx installed && printf '%s\n' "$package"; \
-        done)" && \
-        if [ -n "$installed" ]; then printf '%s\n' "$installed" | xargs apt-get purge --yes --no-install-recommends; fi && \
-        rm -rf /var/lib/apt/lists/*; \
-    else \
-        apt-get -o APT::Update::Error-Mode=any update && \
-        apt-get install --yes --no-install-recommends --only-upgrade \
-            libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 \
-            libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
-            openssl-provider-legacy=3.5.10-1~deb13u1 \
-            libzstd1=1.5.7+dfsg-1+deb13u1 && \
-        rm -rf /var/lib/apt/lists/*; \
-    fi && \
+RUN apt-get -o APT::Update::Error-Mode=any update && \
+    apt-get install --yes --no-install-recommends --only-upgrade \
+        libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 \
+        libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
+        libzstd1=1.5.7+dfsg-1+deb13u1 && \
+    rm -rf /var/lib/apt/lists/* && \
     python3 -m pip uninstall --yes pip && \
     rm -r /usr/local/lib/python3.12/ensurepip/_bundled
 

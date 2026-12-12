@@ -16,6 +16,31 @@
   job passed the existing responsive/focus-only checks. It ran before the
   authenticated browser workflow update and does not prove authenticated UI
   completion. The candidate pruning/DHI workflow has not yet been run.
+- Exact-source runs at `28b107e5fcb62bf242a885f6c9133d789d7a4a12`: research run
+  `49002892548` passed and uploaded the attributed Qwen2.5/SQuAD development
+  artifact (3,721 bytes, SHA-256 recorded in final acceptance). Native run
+  `49002892491` stopped before image/Trivy because Docker ARG scope was wrong;
+  the performance setup stopped before the holdout because offline mode blocked
+  the pinned BGE prefetch; browser setup stopped because keyless demo mode
+  intentionally bypassed the expected missing-token 401. Minimal candidate
+  run `49002892485` stopped at the same Docker ARG issue; DHI jobs were skipped
+  because registry credentials are absent. The failures have been rooted and
+  corrected locally. No holdout, candidate image scan or authenticated browser
+  pass is claimed from these runs.
+- Exact-source run `49003523837` at `7f2dce078738cb2ea45f4f69304e0307dcd3b845`:
+  AMD64/ARM64 builds and restricted runtime smokes passed; unchanged blocking
+  Trivy scans failed on the existing 11 HIGH CVEs. Browser sign-in and
+  authenticated dashboard API passed, then found two unnamed narrow-screen
+  icon controls; their accessible names are corrected locally and the browser
+  flow now drives navigation, filtering, dialog, and sign-out by keyboard.
+  Performance prefetch succeeded but the holdout stopped before traffic due to
+  module invocation and implicit Python patch-version selection; the command
+  now uses `python -m` under exact Python 3.12.16. The Debian package-pruning
+  candidate was rejected by APT because coreutils/login declare PreDepends on
+  the proposed packages. A same-ABI Chainguard Python 3.12 candidate is now
+  prepared; public `latest` is Python 3.15 and is incompatible with the locked
+  runtime, while the documented versioned 3.12 stream may require registry
+  entitlement. No alternative image build or scan is claimed yet.
 - Added branch-only workflows for (1) same-ABI, no-publication container
   candidates with unchanged blocking scans, (2) authenticated Chrome UI against
   an isolated non-demo gateway, (3) the owner-ratified 60 rps/30 minute
@@ -56,14 +81,15 @@
   are still pending.
 - The research feasibility lock is Linux CPU-specific: local offline sync on
   Apple Silicon cannot install its pinned PyTorch wheel, so no local weights or
-  SQuAD source were downloaded. Script syntax and lock integrity pass; run the
-  bounded study only in its authorized hosted job. No authenticated browser
-  result or performance holdout exists until the current branch revision runs.
-- **Current decision:** release remains NO-GO. Next: complete the final
-  credential/licensing review, commit this change set, push the reviewed branch
-  normally, then inspect exact-SHA browser, image, research and performance
-  workflow results. Keep the 11 HIGH scan findings and scientific evidence
-  blockers open until real evidence passes.
+  SQuAD source were downloaded. Script syntax and lock integrity pass; the
+  bounded development study ran on Actions at `49002892548`. No confirmatory
+  labels were accessed. No successful full keyboard browser journey or
+  performance holdout exists until the corrected branch revision runs.
+- **Current decision:** release remains NO-GO. Next: verify and commit the
+  hosted setup, accessibility, and version-compatible candidate corrections;
+  push normally, then inspect exact-SHA browser, image, and performance
+  results. Keep the 11 HIGH scan findings and confirmatory scientific blockers
+  open until real evidence passes.
 
 ## Targeted blocker closure — 2026-12-12
 

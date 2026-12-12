@@ -20,7 +20,7 @@ from typing import Any
 
 import torch
 from huggingface_hub import HfApi, snapshot_download
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
 ROOT = Path(__file__).resolve().parents[2]
 PAIR = ROOT / "docs/audit/artifacts/phase-xr/new-routing-pair-v2.json"
@@ -187,10 +187,19 @@ def main() -> None:
             local,
             local_files_only=True,
             trust_remote_code=False,
-            torch_dtype=getattr(torch, runtime["dtype"]),
+            dtype=getattr(torch, runtime["dtype"]),
             low_cpu_mem_usage=True,
             attn_implementation="eager",
         ).eval()
+        generation_config = GenerationConfig.from_model_config(model.config)
+        # The pilot uses greedy decoding. Normalize sampling-only values found
+        # in upstream generation configs so they cannot imply sampled behavior
+        # or emit misleading warnings when do_sample=False.
+        generation_config.do_sample = False
+        generation_config.num_beams = runtime["num_beams"]
+        generation_config.temperature = 1.0
+        generation_config.top_p = 1.0
+        generation_config.top_k = 50
         generations = []
         for row in selected:
             messages = [
@@ -207,21 +216,21 @@ def main() -> None:
                 messages,
                 add_generation_prompt=True,
                 return_tensors="pt",
+                return_dict=True,
                 truncation=True,
                 max_length=runtime["max_input_tokens"],
             )
             started = time.monotonic()
             with torch.inference_mode():
                 generated = model.generate(
-                    encoded,
+                    **encoded,
                     max_new_tokens=runtime["max_new_tokens"],
-                    do_sample=runtime["do_sample"],
-                    num_beams=runtime["num_beams"],
+                    generation_config=generation_config,
                     pad_token_id=tokenizer.eos_token_id,
                 )
             elapsed = time.monotonic() - started
             response = tokenizer.decode(
-                generated[0, encoded.shape[1] :], skip_special_tokens=True
+                generated[0, encoded["input_ids"].shape[1] :], skip_special_tokens=True
             ).strip()
             normalized = " ".join(response.casefold().strip(" .,!?:;\t\n").split())
             references = [

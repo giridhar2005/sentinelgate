@@ -124,8 +124,8 @@ jobs:
             ${{ runner.temp }}/dhi-runtime-index.sha256
           if-no-files-found: warn
 
-  candidate:
-    name: Build, smoke, scan Linux ${{ matrix.arch }}
+  chainguard-candidate:
+    name: Build, smoke, scan Wolfi Python Linux ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     strategy:
@@ -138,43 +138,60 @@ jobs:
             runner: ubuntu-24.04-arm
     env:
       ARCH: ${{ matrix.arch }}
-      IMAGE: sentinelgate:minimal-${{ matrix.arch }}
-      PYTHON_BASE_TAG: python:3.12-slim-trixie
+      IMAGE: sentinelgate:chainguard-${{ matrix.arch }}
+      # SentinelGate's locked environment and native ONNX wheel were qualified
+      # on Python 3.12. Public `latest` has advanced to Python 3.15; use the
+      # compatible stream when the registry entitlement permits it.
+      PYTHON_BUILDER_TAG: cgr.dev/chainguard/python:3.12-dev
+      PYTHON_RUNTIME_TAG: cgr.dev/chainguard/python:3.12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Resolve and bind the official base-image index digest
-        id: base
+      - name: Check public registry access and bind native image index digests
+        id: access
         run: |
-          docker buildx imagetools inspect --raw "$PYTHON_BASE_TAG" > "$RUNNER_TEMP/python-index.json"
-          digest="sha256:$(shasum -a 256 "$RUNNER_TEMP/python-index.json" | awk '{print $1}')"
-          base_image="${PYTHON_BASE_TAG}@${digest}"
-          docker buildx imagetools inspect "$base_image" >/dev/null
-          echo "image=$base_image" >> "$GITHUB_OUTPUT"
-          printf 'Resolved base: %s\n' "$base_image"
-          sha256sum "$RUNNER_TEMP/python-index.json" > "$RUNNER_TEMP/python-index.sha256"
-      - name: Build exact source with unused runtime package candidates pruned
+          available=true
+          for kind in builder runtime; do
+            if [[ "$kind" == builder ]]; then tag=$PYTHON_BUILDER_TAG; else tag=$PYTHON_RUNTIME_TAG; fi
+            if ! docker buildx imagetools inspect --raw "$tag" > "$RUNNER_TEMP/chainguard-$kind-index.json"; then
+              available=false
+              echo "Anonymous Chainguard registry access unavailable for $tag; no image candidate was built." >> "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+            digest="sha256:$(sha256sum "$RUNNER_TEMP/chainguard-$kind-index.json" | awk '{print $1}')"
+            image="${tag}@${digest}"
+            docker buildx imagetools inspect "$image" >/dev/null
+            echo "$kind=$image" >> "$GITHUB_OUTPUT"
+            sha256sum "$RUNNER_TEMP/chainguard-$kind-index.json" > "$RUNNER_TEMP/chainguard-$kind-index.sha256"
+            printf 'Wolfi %s base: %s\n' "$kind" "$image" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "available=$available" >> "$GITHUB_OUTPUT"
+      - name: Build exact source on the native architecture
+        if: steps.access.outputs.available == 'true'
         id: image
         run: |
           epoch=$(git log -1 --format=%ct)
           docker buildx build --load --platform "linux/$ARCH" \
             --build-arg "SOURCE_DATE_EPOCH=$epoch" \
-            --build-arg "PYTHON_BASE_IMAGE=${{ steps.base.outputs.image }}" \
-            --build-arg PRUNE_UNUSED_OS_PACKAGES=1 \
+            --build-arg "PYTHON_BUILDER_IMAGE=${{ steps.access.outputs.builder }}" \
+            --build-arg "PYTHON_RUNTIME_IMAGE=${{ steps.access.outputs.runtime }}" \
             --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
             --metadata-file "$RUNNER_TEMP/sentinelgate-$ARCH.build.json" \
-            --tag "$IMAGE" -f Dockerfile .
+            --tag "$IMAGE" -f Dockerfile.chainguard .
           test "$(docker inspect -f '{{.Architecture}}' "$IMAGE")" = "$ARCH"
           test "$(docker inspect -f '{{.Id}}' "$IMAGE")" = \
             "$(jq -er '."containerimage.config.digest"' "$RUNNER_TEMP/sentinelgate-$ARCH.build.json")"
           docker image save -o "$RUNNER_TEMP/sentinelgate-$ARCH.tar" "$IMAGE"
           sha256sum "$RUNNER_TEMP/sentinelgate-$ARCH.tar" \
             "$RUNNER_TEMP/sentinelgate-$ARCH.build.json" \
-            "$RUNNER_TEMP/python-index.json" > "$RUNNER_TEMP/sentinelgate-$ARCH.sha256"
+            "$RUNNER_TEMP/chainguard-builder-index.json" \
+            "$RUNNER_TEMP/chainguard-runtime-index.json" > "$RUNNER_TEMP/sentinelgate-$ARCH.sha256"
       - name: Verify restricted app, ONNX, authorization, SQLite, and restart
+        if: steps.image.outcome == 'success'
         run: bash scripts/smoke_container.sh "$IMAGE"
       - name: Enforce full-severity Trivy policy on the final image
+        if: steps.image.outcome == 'success'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
@@ -197,9 +214,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: minimal-candidate-${{ matrix.arch }}
+          name: chainguard-candidate-${{ matrix.arch }}
           path: |
             ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.*
-            ${{ runner.temp }}/python-index.json
-            ${{ runner.temp }}/python-index.sha256
+            ${{ runner.temp }}/chainguard-builder-index.json
+            ${{ runner.temp }}/chainguard-runtime-index.json
+            ${{ runner.temp }}/chainguard-builder-index.sha256
+            ${{ runner.temp }}/chainguard-runtime-index.sha256
           if-no-files-found: warn

@@ -55,6 +55,63 @@ the documented checks. Release status stays **NO-GO** pending hosted
 exact-source evidence, zero-HIGH scans, remaining dynamic API contracts, and
 independent scientific acceptance.
 
+### First exact-source hosted execution and recovery
+
+Run `49002892548` at `28b107e5fcb62bf242a885f6c9133d789d7a4a12` completed the
+separate CPU feasibility job successfully and uploaded the attributed pilot
+artifact (3,721 bytes; SHA-256 `ff7226206a2493004d373b193f354d4f446068fcdfe47ba3a5d341f4e7192b8b`).
+The workflow verified the pinned model license/revisions/files, installed
+Python 3.12.16 and the hash-locked research dependencies, and generated the
+bounded SQuAD training-source outputs. The exact response-level artifact is
+retained by Actions; no reference match is treated as human review or
+confirmatory evidence. The artifact content has not been independently
+reanalyzed locally.
+
+Run `49002892491` exposed three setup defects before the target experiments:
+Docker rejected `PYTHON_BASE_IMAGE` because its `ARG` was declared after the
+first `FROM`; the soak setup inherited `HF_HUB_OFFLINE=1` before fetching the
+pinned BGE encoder; and the browser fixture set `DEMO_MODE=true`, which
+intentionally admits unauthenticated loopback demo requests and therefore
+invalidated the expected 401 check. Both native image builds and the 30-minute
+holdout stopped before image generation/Trivy or offered traffic. Those root
+causes are corrected in the next local changes: the base arg is global; the
+encoder prefetch is online while the measured run stays offline; the browser
+uses `DEMO_MODE` unset (auth remains enforced, no configured provider keys
+select the deterministic sandbox). Run `49002892485` also stopped at the same
+Docker build issue. DHI pull/build/scan steps were skipped because the
+owner-managed `DHI_USERNAME`/`DHI_PASSWORD` secrets are not configured; no DHI
+candidate result exists. These exact-source jobs must be rerun after the
+correction; no candidate Trivy findings are available from this failed run.
+
+Run `49003523837` at `7f2dce078738cb2ea45f4f69304e0307dcd3b845` corrected
+the Python patch-version selection and BGE prefetch setup sufficiently to
+complete setup, but its holdout command failed before offered traffic because
+the benchmark was invoked as a script outside its importable package and the
+runner selected a different locked-environment interpreter. The command now
+uses `python -m benchmarks.gateway_soak` with Python 3.12.16 explicitly for
+setup, execution, and gate evaluation. No performance result is inferred from
+that failed run. The same run completed exact-source native AMD64/ARM64 builds
+and restricted application smokes; its unchanged full-severity Trivy scans
+failed on the known 11 HIGH CVEs (zero CRITICAL). Its browser job passed
+authenticated sign-in and dashboard API checks, then detected two unnamed
+compact controls. Their accessible names have been added. The browser flow is
+being strengthened to activate navigation, filtering, dialogs, and sign-out
+through keyboard events rather than DOM clicks. No full browser result is
+claimed until a new exact-head run passes.
+
+The former Debian runtime package-pruning experiment is closed as infeasible:
+APT refused removing `libacl1`, `liblastlog2-2`, `libsystemd0`, and `libudev1`
+because essential `coreutils`/`login` packages declare `Pre-Depends`; it did
+not produce an image and no dependency metadata was altered. A Wolfi/Chainguard
+same-ABI Python candidate is prepared with Python 3.12 tags and immutable base
+index capture. The public `latest` image currently tracks Python 3.15 and is
+therefore unsuitable for this Python 3.12 locked/native-wheel qualification.
+Chainguard documents version-stream tags and an entitlement boundary for
+versioned private streams. The next hosted run will test registry availability;
+if unavailable, no candidate build or scan is claimed and owner-managed access
+remains the only route to that candidate. DHI likewise remains skipped without
+its registry credentials. The blocking Trivy policy is unchanged.
+
 ## Owner-approved final blocker execution — status at 2026-12-12
 
 The owner authorized a normal branch-only push and free public-hosted runs,
