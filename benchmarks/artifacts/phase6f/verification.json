@@ -1,0 +1,158 @@
+{
+  "checks": {
+    "actionlint": {
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "PASS"
+    },
+    "audit-build-requirements": {
+      "log_sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+      "result": "PASS"
+    },
+    "audit-dev": {
+      "log_sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+      "result": "PASS"
+    },
+    "audit-production": {
+      "log_sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+      "result": "PASS"
+    },
+    "format": {
+      "log_sha256": "be82c960d6afafce522e2ea76d6b934e854b05577f7c339b37f0ac1bcc113074",
+      "result": "PASS"
+    },
+    "frontend-build": {
+      "log_sha256": "053af00d813bbc97f5fc01be1de3a3fdd1fcd78314e76fbc8bf5a7d574571fd7",
+      "result": "PASS"
+    },
+    "frontend-lint": {
+      "log_sha256": "1addbacfbf72fdb37aba639b184c0510f6583dfcca13f3f15458892f6cc5e620",
+      "result": "PASS"
+    },
+    "frontend-types": {
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "PASS"
+    },
+    "lock": {
+      "log_sha256": "22dac0f3420e4f52da8434c34809085ea18f85069e180e7e8fd80fdc2de1302a",
+      "result": "PASS"
+    },
+    "mypy": {
+      "log_sha256": "8e316961dfdb1a73ce376f0c7d60bd7b4157d6d4a3a70a39afcf15c0f190f66d",
+      "result": "PASS"
+    },
+    "native-release-ci": {
+      "result": "BLOCKED"
+    },
+    "npm-audit": {
+      "report_sha256": "4aed45a63d570a434ad227b62ea4b78aee5f29bed78fcd2d05f3a9059d0e7e24",
+      "result": "PASS"
+    },
+    "npm-ci": {
+      "log_sha256": "51e8b9e280335a1cfe91142804a66539c3043dff1f16560454f6167e40db5566",
+      "result": "PASS"
+    },
+    "onnx": {
+      "pytest_summary": "2 passed, 1 skipped, 640 deselected in 1.39s",
+      "report_sha256": "08feb9a06f3758cff14181e29424bc3c64dffce228cd46130795516b8bc516c8",
+      "result": "PASS"
+    },
+    "organizational-signatures": {
+      "result": "BLOCKED"
+    },
+    "overlay": {
+      "coverage": {
+        "covered_branches": 1491,
+        "covered_lines": 5510,
+        "excluded_lines": 3,
+        "missing_branches": 461,
+        "missing_lines": 645,
+        "num_branches": 1952,
+        "num_partial_branches": 361,
+        "num_statements": 6155,
+        "percent_branches_covered": 76.38319672131148,
+        "percent_branches_covered_display": "76",
+        "percent_covered": 86.35746885407673,
+        "percent_covered_display": "86",
+        "percent_statements_covered": 89.52071486596263,
+        "percent_statements_covered_display": "90"
+      },
+      "pytest_summary": "652 passed, 2 deselected in 48.75s",
+      "report_sha256": "0efb5433e2e8853b7ceaced5613fa198b46e5713de4644eeebfe0f56a5e479bb",
+      "result": "PASS"
+    },
+    "owner-ratified-production-workload": {
+      "result": "BLOCKED"
+    },
+    "phase-7": {
+      "result": "BLOCKED"
+    },
+    "project311": {
+      "coverage": {
+        "covered_lines": 5510,
+        "excluded_lines": 3,
+        "missing_lines": 645,
+        "num_statements": 6155,
+        "percent_covered": 89.52071486596263,
+        "percent_covered_display": "90",
+        "percent_statements_covered": 89.52071486596263,
+        "percent_statements_covered_display": "90"
+      },
+      "pytest_summary": "634 passed, 7 skipped, 2 deselected in 19.40s",
+      "report_sha256": "ad3fd1eef94bc9fad9d7178fde560355ccce7be44658e678253e84d81564515a",
+      "result": "PASS"
+    },
+    "project312": {
+      "coverage": {
+        "covered_lines": 5510,
+        "excluded_lines": 3,
+        "missing_lines": 645,
+        "num_statements": 6155,
+        "percent_covered": 89.52071486596263,
+        "percent_covered_display": "90",
+        "percent_statements_covered": 89.52071486596263,
+        "percent_statements_covered_display": "90"
+      },
+      "pytest_summary": "634 passed, 7 skipped, 2 deselected in 19.40s",
+      "report_sha256": "d458894fc8525721f14385dc28cb44e9d91c8c39bcd88cc1402849e2cfc1b9b6",
+      "result": "PASS"
+    },
+    "project313": {
+      "coverage": {
+        "covered_lines": 5510,
+        "excluded_lines": 3,
+        "missing_lines": 645,
+        "num_statements": 6155,
+        "percent_covered": 89.52071486596263,
+        "percent_covered_display": "90",
+        "percent_statements_covered": 89.52071486596263,
+        "percent_statements_covered_display": "90"
+      },
+      "pytest_summary": "634 passed, 7 skipped, 2 deselected in 16.77s",
+      "report_sha256": "bb5d31609810d1ba696c32e81451755b743a8905a27e467ef02f7e9298be4dc7",
+      "result": "PASS"
+    },
+    "release": {
+      "result": "BLOCKED"
+    },
+    "ruff": {
+      "log_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "result": "PASS"
+    },
+    "trivy-amd64": {
+      "result": "FAIL",
+      "unique_critical": 0,
+      "unique_high": 11
+    },
+    "trivy-arm64": {
+      "result": "FAIL",
+      "unique_critical": 0,
+      "unique_high": 11
+    },
+    "trivy-repository": {
+      "log_sha256": "f67d469fa5932b463b8ccc64f67fdfd7f0e989f656f2c5dfddf84cfdda22ab46",
+      "result": "PASS"
+    }
+  },
+  "source_revision": "a946684e7f11cde548de73385ac3c859e4e3f649",
+  "test_revision": "88dd3ee31b8e7ccca60bdf931a625b87f7e807f4"
+}

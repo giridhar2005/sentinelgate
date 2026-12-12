@@ -1,0 +1,145 @@
+{
+  "architectures": {
+    "amd64": {
+      "attestation": "sha256:bd544881866dad2fd492ad67cb9052ea034bbda09aeafec4cd614cec508292fa",
+      "base_inputs": [
+        {
+          "digest": {
+            "sha256": "5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35"
+          },
+          "uri": "pkg:docker/node@24.23.0-alpine3.23?digest=sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35&platform=linux%2Famd64"
+        },
+        {
+          "digest": {
+            "sha256": "5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+          },
+          "uri": "pkg:docker/python@3.12.16-slim-trixie?digest=sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016&platform=linux%2Famd64"
+        },
+        {
+          "digest": {
+            "sha256": "9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb"
+          },
+          "uri": "pkg:docker/ghcr.io/astral-sh/uv@0.13.12?digest=sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb&platform=linux%2Famd64"
+        }
+      ],
+      "blocking_exit": 1,
+      "config": "sha256:96bd7681c9dd1cec776286380f44ac8f4dfff9f27dd9f86764a1c9aa0702db2c",
+      "evidence_sha256": {
+        "attestation-amd64.json": "bd544881866dad2fd492ad67cb9052ea034bbda09aeafec4cd614cec508292fa",
+        "build-amd64.log": "3bdd933048ab6ddd4747ac90b3af2c45d7478d2b4a1d3832a70d69acccb9d6ab",
+        "image-amd64.tar": "275c78a9287643cd9a25493a0e87d90881100bbfda0524d2bfc48a5bb8b25b96",
+        "provenance-amd64.json": "fd7b8383f874a92565b9d0e74d72e8ab0c9ba36a520287109a7529e48dd99ae9",
+        "sbom-amd64.json": "2735df20191f1341d1b1961d4aac19d9afba85f3e87d48e3259c6e97480bdfc1",
+        "smoke-amd64.log": "c26cda7854177ad16569f530e258cf870465a9d2bda45a76144192349bc40ccb",
+        "trivy-amd64.json": "158e4d8a0ea870b0f129232f8f99a35f43f2a87a781493a6e80d894715acd0b2"
+      },
+      "high_ids": [
+        "CVE-2025-69720",
+        "CVE-2026-119373",
+        "CVE-2026-119374",
+        "CVE-2026-119379",
+        "CVE-2026-16742",
+        "CVE-2026-54369",
+        "CVE-2026-76642",
+        "CVE-2026-78408",
+        "CVE-2026-78409",
+        "CVE-2026-78410",
+        "CVE-2026-9538"
+      ],
+      "index": "sha256:5508cae103e3e6aae30dbb3730c04a90a1d60df3a2476a2f2a9dd794c6fd3718",
+      "manifest": "sha256:11f1e4fc740d98cd7b614fbc25a909eb92f4de44eed1744da363d0d4e5457bc8",
+      "mode": "Linux with QEMU 10.2.3",
+      "package_records_by_severity": {
+        "HIGH": 47,
+        "LOW": 70,
+        "MEDIUM": 56,
+        "UNKNOWN": 17
+      },
+      "same_findings_as_phase_xr": true,
+      "sbom_components": 132,
+      "unique_advisories": {
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    },
+    "arm64": {
+      "attestation": "sha256:820d7acc4ab9386a1b952b56f522a908e058d6b7d96a185969ca89ce73c3721b",
+      "base_inputs": [
+        {
+          "digest": {
+            "sha256": "5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35"
+          },
+          "uri": "pkg:docker/node@24.23.0-alpine3.23?digest=sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35&platform=linux%2Farm64"
+        },
+        {
+          "digest": {
+            "sha256": "5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+          },
+          "uri": "pkg:docker/python@3.12.16-slim-trixie?digest=sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016&platform=linux%2Farm64"
+        },
+        {
+          "digest": {
+            "sha256": "9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb"
+          },
+          "uri": "pkg:docker/ghcr.io/astral-sh/uv@0.13.12?digest=sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb&platform=linux%2Farm64"
+        }
+      ],
+      "blocking_exit": 1,
+      "config": "sha256:3b568f6307a3a3bb8aa62638bb96b6b4963b621833b460b38089075c6df2e2f3",
+      "evidence_sha256": {
+        "attestation-arm64.json": "820d7acc4ab9386a1b952b56f522a908e058d6b7d96a185969ca89ce73c3721b",
+        "build-arm64.log": "a110e844316fdc4f32128ce178142ee0de9040c1ca7e487f437c66833bb8edba",
+        "image-arm64.tar": "2d49efe48e253f864d144ca2c73b2079a7985c7e101197ca452ef6103108e222",
+        "provenance-arm64.json": "419620b21a11d43d22a19885f9bfcf23521a2547433f1cad7d4ce6e993c9ce3e",
+        "sbom-arm64.json": "d818e6963590660ab30cc2e4426534cbd1f3cb5fd54019ca97be829a8b4197f4",
+        "smoke-arm64.log": "83e07c41925b177d6af1c1c2b9ed53673dda1247f6f2dc949a2ec34590f1ea2c",
+        "trivy-arm64.json": "a55030b58c8b47d7dc39912192f7591312b5d64a5ead7f9f1b6e0fb293c4e697"
+      },
+      "high_ids": [
+        "CVE-2025-69720",
+        "CVE-2026-119373",
+        "CVE-2026-119374",
+        "CVE-2026-119379",
+        "CVE-2026-16742",
+        "CVE-2026-54369",
+        "CVE-2026-76642",
+        "CVE-2026-78408",
+        "CVE-2026-78409",
+        "CVE-2026-78410",
+        "CVE-2026-9538"
+      ],
+      "index": "sha256:bd0755548baf417aea6cd5bc6c61c99f9ae62387a27419f78492da892e0f2ed4",
+      "manifest": "sha256:d791cf48f5b84125601e8d720a54ff1747ac75b8adcd9da3146ff87a20216b62",
+      "mode": "native Linux",
+      "package_records_by_severity": {
+        "HIGH": 47,
+        "LOW": 70,
+        "MEDIUM": 56,
+        "UNKNOWN": 17
+      },
+      "same_findings_as_phase_xr": true,
+      "sbom_components": 132,
+      "unique_advisories": {
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    }
+  },
+  "runtime_candidate": "a946684e7f11cde548de73385ac3c859e4e3f649",
+  "source_date_epoch": 1797080673,
+  "trivy": {
+    "db_sha256": "128919c335177d21247763f6b989685d76e444dce1cd9a95cfcfab3c5f431abf",
+    "metadata": {
+      "DownloadedAt": "2026-12-12T04:13:36.890611Z",
+      "NextUpdate": "2026-12-13T01:13:03.771656213Z",
+      "UpdatedAt": "2026-12-12T01:13:03.771656443Z",
+      "Version": 2
+    },
+    "severity": "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+    "version": "0.77.0"
+  }
+}

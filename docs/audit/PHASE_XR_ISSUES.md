@@ -38,3 +38,21 @@ Recovered from `e42118b` and the [X.9 acceptance record](PHASE_X9_FINAL_ACCEPTAN
 | XR-10 | P3 | CI audited an unhashed build backend requirements list and emitted an integrity warning. | Generate a hash-pinned backend export and require hashes in `pip-audit`. The build-backend audit completed with zero advisory findings. [Verification matrix](PHASE_XR_FINAL_ACCEPTANCE.md#verification-matrix). | FIXED | `f5cae43` |
 
 The [X.1 issue register](PHASE_X1_REVIEW.md), [X.4 reproductions](PHASE_X4_RUNTIME_CORRECTNESS.md), [X.5 workload disposition](PHASE_X5_PERFORMANCE_CLOSURE.md) and [X.8 verification](PHASE_X8_ADVERSARIAL_VERIFICATION.md) contain the original commands and evidence.
+
+## Phase 6E and 6F dispositions
+
+| Issue | Severity | Finding, root cause and component | Remediation and acceptance evidence | Status | Checkpoint |
+|---|---|---|---|---|---|
+| 6E-01 | P1 | Provider-completed responses could be rejected as new worker work during required tool or stream validation. | Bounded completion inside admitted requests. Two dispatch-synchronized regression controls, cancelled waiter test and 9/96 → 96/96 complete results at one worker. | FIXED | `e4e92fd` |
+| 6E-02 | P2 | Admitted authentication audits could be dropped when the worker was full. | Use completion waiting for those admitted audits. The prior test reproduced the absent row, and the repeat preserved 96/96. | FIXED | `199ca3e` |
+| 6E-03 | P2 | Native Python CLI/service model initialization allowed ONNX SDK telemetry by default. | Set the upstream opt-out before model import. Pinned model test and OS loopback lifecycle verification passed. | FIXED | `649b0a2` |
+| 6E-04 | P2 | FastAPI's classifier cache retained the app through documentation endpoint closures. | Use request-scoped app access. Four post-shutdown apps became collectible and authenticated routes passed. | FIXED | `99681f3` |
+| 6E-05 | Verification | Process exit or SQLite full can interrupt an attempt settlement. | Confirm transactional rollback, persisted prior charge, retained hold and idempotent later completion using known fixture usage. | VERIFIED | `ea13f18` |
+| 6F-01 | P2 | Warm exact-hit c4 p95 rose 12.1–27.5% across three paired trials. | Mixed c16 and exact c16 improved, but c4 causal attribution remains open. Gateway loop, cache bucket and depth data retained. | UNRESOLVED | `c19579c` |
+| 6F-02 | P2 | Short-miss c16 p95 rose 1.0–18.2% and median goodput fell from 222 to 200/s in matched local runs. | Preserve the before/after and SQLite boundary evidence. Retain atomic accounting and bounded validation. | UNRESOLVED | `c19579c` |
+| 6F-03 | Verification | Test-owned cache SQLite connections surfaced warnings after stopped apps became collectible. | Give direct clients explicit teardown. Python 3.13 resource and unraisable-exception checks passed. | FIXED | `cf93d22` |
+| 6F-04 | Verification | The 50 ms provider cancellation case could expire in a pre-dispatch SQLite wait under parallel test load. | Keep actual timeout and charge assertions, with a transport-synchronized fixture and independent final-test deadline. | FIXED | `88dd3ee` |
+| 6F-05 | P1 | The exact-candidate AMD64 and ARM64 archives fail the blocking image security gate. Native AMD64 release execution remains unavailable. | Require supported fixed packages, fresh native scans and reviewed published artifact. Exact current-image evidence is in the [6E/6F acceptance report](PHASE6EF_FINAL_ACCEPTANCE.md). | EXTERNALLY BLOCKED | `a946684` |
+| 6F-06 | Qualification | Exact-source local holdout met proposed gates but c32 burst p99 reached 1.22 s. The sample does not determine deployment capacity. | Obtain owner-ratified workload, reliability targets and representative deployment evidence. | EXTERNALLY BLOCKED | `a0793dc` |
+
+The [6E report](../research/PHASE6E_RELIABILITY.md) and [6F report](../research/PHASE6F_COMPETITIVE.md) give exact reproductions, raw checksums and accepted or rejected changes.

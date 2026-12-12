@@ -1,0 +1,19 @@
+{
+  "colorama": {
+    "version": "0.4.6",
+    "license": "BSD-3-Clause",
+    "wheel_hash": "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+    "license_sha256": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318"
+  },
+  "win32-setctime": {
+    "version": "1.2.1",
+    "license": "MIT",
+    "wheel_hash": "sha256:a9edc685b35414bec69392c866ed82456ad125ac4a6a4b703ec1d8b462d4f477",
+    "license_sha256": "2f2d766c4cef27a40d4b3c17d3e02e5b5b9ddffba2544a93f99ffafe05778518"
+  },
+  "py_rust_stemmers": {
+    "version": "0.1.8",
+    "license": "MIT",
+    "license_sha256": "f79ad92c0936186de30f349d55f5e4162845793661e5f8b4d07e8734a92fed6a"
+  }
+}
