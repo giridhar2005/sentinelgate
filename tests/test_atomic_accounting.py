@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -10,6 +11,7 @@ from sentinelgate.core.config import TenantBudgetConfig
 from sentinelgate.core.database import get_db, init_db
 from sentinelgate.services.accounting import AttemptLedger, BillingScope, BudgetAdmissionError
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
+from sentinelgate.services.router.provider_budget import ProviderAttempt, provider_attempt
 
 _COMPLETION = {
     "choices": [{"message": {"content": "OK"}}],
@@ -42,6 +44,95 @@ def test_concurrent_provider_reservations_and_settlement_are_atomic(tmp_path):
         )
     assert sum(settled) == 1
     assert budget.get_today_spend() == (0.000000075, 1)
+
+
+@pytest.mark.asyncio
+async def test_repeated_cancellation_drains_durable_admission(tmp_path, monkeypatch):
+    path = str(tmp_path / "repeated-admission.db")
+    init_db(path)
+    ledger = AttemptLedger(BudgetManager(path), {})
+    entered, written = asyncio.Event(), asyncio.Event()
+    unblock = threading.Event()
+    loop = asyncio.get_running_loop()
+    original = ledger.reserve
+
+    def reserve(*args):
+        loop.call_soon_threadsafe(entered.set)
+        assert unblock.wait(timeout=5)
+        try:
+            return original(*args)
+        finally:
+            loop.call_soon_threadsafe(written.set)
+
+    monkeypatch.setattr(ledger, "reserve", reserve)
+
+    async def invoke():
+        async with provider_attempt(
+            ledger,
+            BillingScope("system", "repeated-cancel"),
+            "openai",
+            "fixture",
+            "openai",
+            "https://provider.example.test",
+            _REQUEST,
+            _REQUEST,
+            {"openai": {"models": {"fixture": {"input_cost_per_m": 1, "output_cost_per_m": 1}}}},
+        ):
+            pytest.fail("Provider dispatch followed cancelled admission.")
+
+    task = asyncio.create_task(invoke())
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        task.cancel()
+        await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.sleep(0)
+    finally:
+        unblock.set()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, 5)
+    await asyncio.wait_for(written.wait(), 5)
+    with get_db(path) as conn:
+        row = conn.execute("SELECT state, charged_ns FROM provider_attempts").fetchone()
+        assert tuple(row) == ("released", 0)
+    assert ledger.budget.get_today_spend() == (0.0, 0)
+
+
+@pytest.mark.asyncio
+async def test_repeated_cancellation_does_not_interrupt_settlement(tmp_path, monkeypatch):
+    path = str(tmp_path / "repeated-settlement.db")
+    init_db(path)
+    ledger = AttemptLedger(BudgetManager(path), {})
+    attempt_id = ledger.reserve(BillingScope("system", "settle"), "openai", "fixture", 100)
+    attempt = ProviderAttempt(ledger, attempt_id, (1, 1))
+    entered, written = asyncio.Event(), asyncio.Event()
+    unblock = threading.Event()
+    loop = asyncio.get_running_loop()
+    original = ledger.finalize
+
+    def finalize(*args):
+        loop.call_soon_threadsafe(entered.set)
+        assert unblock.wait(timeout=5)
+        try:
+            return original(*args)
+        finally:
+            loop.call_soon_threadsafe(written.set)
+
+    monkeypatch.setattr(ledger, "finalize", finalize)
+    task = asyncio.create_task(attempt.finish("settled", 75))
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        task.cancel()
+        await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.sleep(0)
+    finally:
+        unblock.set()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, 5)
+    await asyncio.wait_for(written.wait(), 5)
+    assert attempt.finished
+    assert ledger.budget.get_today_spend() == (0.000000075, 1)
 
 
 def test_per_key_and_shared_tenant_daily_and_monthly_limits(tmp_path, monkeypatch):

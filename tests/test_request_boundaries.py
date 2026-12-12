@@ -183,6 +183,39 @@ def test_mcp_configuration_requires_a_public_connection_and_https():
         MCPDestination(url="http://mcp.example.test/rpc", connect_ip="1.1.1.1")
 
 
+def test_mcp_forward_deadline_closes_upstream_response(test_app, monkeypatch):
+    client, app = test_app
+    closed = []
+
+    class DelayedResponse(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            await asyncio.sleep(0.15)
+            yield b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+        async def aclose(self):
+            closed.append(True)
+
+    def response(_):
+        return httpx.Response(200, stream=DelayedResponse())
+
+    monkeypatch.setattr(mcp, "MCP_FORWARD_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(
+        mcp,
+        "AsyncClient",
+        lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(response), **kwargs),
+    )
+    app.state.config.mcp_destinations = {
+        "approved": MCPDestination(url="https://mcp.example.test/rpc", connect_ip="1.1.1.1")
+    }
+    result = client.post(
+        "/v1/mcp/proxy",
+        json={"jsonrpc": "2.0", "method": "tools/list", "id": 1},
+        headers={"X-MCP-Destination": "approved"},
+    )
+    assert result.status_code == 502
+    assert closed == [True]
+
+
 def test_all_inference_paths_keep_operator_secret_policy(test_app):
     client, app = test_app
     key = client.post("/v1/keys", json={"name": "policy-tenant"}).json()["key"]

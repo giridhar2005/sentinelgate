@@ -6,6 +6,7 @@ unsafe SQL, and SSRF before forwarding to local or remote MCP servers.
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import json
 import logging
@@ -27,6 +28,7 @@ from sentinelgate.services.request_policy import validate_json
 logger = logging.getLogger("sentinelgate.mcp")
 
 router = APIRouter(prefix="/v1/mcp", tags=["Model Context Protocol (MCP)"])
+MCP_FORWARD_TIMEOUT_SECONDS = 30.0
 
 # Allowed default target schemes
 ALLOWED_MCP_SCHEMES: Set[str] = {"http", "https"}
@@ -167,7 +169,10 @@ async def forward_mcp(destination: MCPDestination, body: Dict[str, Any]) -> JSON
     origin = httpx.URL(str(destination.url))
     connect_url = origin.copy_with(host=destination.connect_ip)
     async with (
-        AsyncClient(timeout=30.0, follow_redirects=False, trust_env=False) as client,
+        asyncio.timeout(MCP_FORWARD_TIMEOUT_SECONDS),
+        AsyncClient(
+            timeout=MCP_FORWARD_TIMEOUT_SECONDS, follow_redirects=False, trust_env=False
+        ) as client,
         client.stream(
             "POST",
             connect_url,

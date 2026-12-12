@@ -8,7 +8,7 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 
@@ -24,6 +24,18 @@ from sentinelgate.services.request_policy import positive_int
 from sentinelgate.services.router.providers.base import get_model_pricing
 
 _REJECTED = {400, 401, 403, 404, 405, 413, 415, 422, 429}
+_Result = TypeVar("_Result")
+
+
+async def _drain_durable_task(task: asyncio.Task[_Result]) -> _Result:
+    """Defer repeated caller cancellation until the SQLite operation resolves."""
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # Cancelling the await does not stop a transaction running in a thread.
+            continue
+    return task.result()
 
 
 def _cost_ns(prompt: int, output: int, prices: tuple[float, float]) -> int:
@@ -63,7 +75,7 @@ class ProviderAttempt:
         try:
             await asyncio.shield(settlement)
         except asyncio.CancelledError:
-            await settlement
+            await _drain_durable_task(settlement)
             raise
 
     async def settle_usage(self, usage: dict[str, Any]) -> None:
@@ -128,7 +140,7 @@ async def provider_attempt(
         attempt_id = await asyncio.shield(admission)
     except asyncio.CancelledError:
         try:
-            attempt_id = await admission
+            attempt_id = await _drain_durable_task(admission)
         except BudgetAdmissionError:
             pass
         else:
