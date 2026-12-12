@@ -77,6 +77,7 @@ class Sample:
     ttft_ms: float | None
     cache_class: str | None
     dispatch_delay_ms: float
+    retry_after: str | None
 
 
 class EncoderCounter:
@@ -141,11 +142,13 @@ async def send(
     }
     status, complete = 0, False
     cache_class = None
+    retry_after = None
     ttft = None
     try:
         async with client.stream("POST", CHAT, json=body, headers=headers) as response:
             status = response.status_code
             cache_class = response.headers.get("x-cache-match")
+            retry_after = response.headers.get("retry-after")
             if status != 200:
                 await response.aread()
             elif body["stream"]:
@@ -177,6 +180,7 @@ async def send(
         ttft,
         cache_class,
         (entered - started) * 1000,
+        retry_after,
     )
 
 
@@ -317,24 +321,34 @@ async def no_discovery() -> dict[str, Any]:
 
 
 @asynccontextmanager
-async def gateway(*, inflight: int = 64) -> AsyncIterator[tuple[Any, ...]]:
+async def gateway(
+    *, inflight: int = 64, worker_threads: int = 4, worker_capacity: int = 128
+) -> AsyncIterator[tuple[Any, ...]]:
     upstream_app, counts, settings = upstream_fixture()
     admin = secrets.token_hex(32)
     with (
         tempfile.TemporaryDirectory(prefix="sentinelgate-soak-") as directory,
         patch.dict(
             os.environ,
-            {"SENTINELGATE_ADMIN_TOKEN": admin, "HF_HUB_OFFLINE": "1", "DEMO_MODE": "false"},
+            {
+                "SENTINELGATE_ADMIN_TOKEN": admin,
+                "HF_HUB_OFFLINE": "1",
+                "DEMO_MODE": "false",
+                "NO_PROXY": "*",
+                "OTEL_EXPORTER_OTLP_ENDPOINT": "",
+                "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "",
+            },
         ),
         patch.object(ProviderDiscovery, "discover", no_discovery),
     ):
         scratch = Path(directory)
         async with serve(upstream_app) as upstream:
-            settings_config = config(upstream, daily_limit_usd=10)
+            settings_config = config(upstream, worker_threads, worker_capacity, daily_limit_usd=10)
             settings_config["runtime"]["max_inflight_requests"] = inflight
             path = scratch / "config.yaml"
             path.write_text(yaml.safe_dump(settings_config))
-            app = create_app(str(path), str(scratch / "gateway.db"))
+            with patch.dict(os.environ, {"SENTINELGATE_CONFIG": str(path)}):
+                app = create_app(str(path), str(scratch / "gateway.db"))
             model = app.state.cache.embedding_model
             if model is None:
                 raise RuntimeError("An offline pinned BGE snapshot is required")
