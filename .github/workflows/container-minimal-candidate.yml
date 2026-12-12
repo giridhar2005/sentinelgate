@@ -59,10 +59,8 @@ jobs:
           password_present=false
           if [[ -n "$DHI_USERNAME" ]]; then username_present=true; fi
           if [[ -n "$DHI_PASSWORD" ]]; then password_present=true; fi
-          available=false
           if [[ "$username_present" == true && "$password_present" == true ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-            available=true
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "DHI candidate not attempted: one or both owner-managed read credentials are unavailable to this workflow." >> "$GITHUB_STEP_SUMMARY"
