@@ -59,9 +59,12 @@ recovery and telemetry assertions. The documentation checkpoint follows.
   does not establish WCAG 2.2 AA conformance.
 - **Git history review:** `origin/main` remains ancestor SHA
   `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. The final source branch contains
-  185 commits ahead (184 at task start plus this closure) and no merge-base
-  divergence. The scan examined 2,126 unique reachable Git objects / 1,941
-  unique blobs. No private-key header, GitHub token, blob >=10 MiB or model
+  187 commits ahead at final source checkpoint `8525a4a90fb5a4704a5616852972c1fbfe53290f`
+  (184 at task start plus three local commits) and no merge-base divergence.
+  The scan examined 2,126 unique reachable Git objects / 1,941 unique blobs
+  through source checkpoint `1c9dff2`; later commits added only demo assertions
+  and documentation, which were reviewed separately. No private-key header,
+  GitHub token, blob >=10 MiB or model
   weight candidate >1 MiB was found. One AWS-key-shaped test fixture and one
   provider-key-shaped sample secret file matched scanner patterns; they are
   test/sample artifacts, not production credentials. No dependency, dataset
@@ -108,7 +111,7 @@ historical evidence was altered.
 | `5975aa15b7ea7038deaefb0eb97e78d3e8f9a82a` | Verified task starting checkpoint. |
 | `1c9dff2b76785199fe85012f5fe8b379205a069a` | OpenAPI/auth/SSE fixes, regression tests, checksum verifier, browser workflow and script. |
 | `ea1903e4ece624f50ddc63b9d16da683c34892e8` | Guided demo recovery and telemetry assertion. |
-| documentation checkpoint | Handoff, roadmap, issue register and this acceptance report. |
+| `8525a4a90fb5a4704a5616852972c1fbfe53290f` | Handoff, roadmap, issue register, API inventory, owner packet and acceptance report. |
 
 ## Decision
 
