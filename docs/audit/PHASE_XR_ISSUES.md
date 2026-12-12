@@ -66,3 +66,21 @@ The [X.1 issue register](PHASE_X1_REVIEW.md), [X.4 reproductions](PHASE_X4_RUNTI
 | OB-05 | P2 | Burst p99 reaches 1.22 s; competitor post-outage probe waits 30.48 s due to deliberate fixed 30 s circuit cooldown; unique-request single-flight penalty did not reproduce in synchronized wave tests. | Existing phase 6F evidence correlated delay to breaker cooldown. No runtime policy change justified; open-loop worker/queue/SQLite/transport attribution is incomplete. | Owner ratifies burst/recovery targets; run a correlated open-loop failure/recovery comparison with bounded probe policy and accounting checks. | UNRESOLVED | `410880b` |
 
 The [6E report](../research/PHASE6E_RELIABILITY.md) and [6F report](../research/PHASE6F_COMPETITIVE.md) give exact reproductions, raw checksums and accepted or rejected changes.
+
+## Phase 7 product dispositions (independent scope; release gates preserved)
+
+| Issue | Severity | Finding, root cause and affected component | Correction and verification evidence | Status | Checkpoint |
+|---|---|---|---|---|---|
+| P7-01 | P1 | The React app sent no admin bearer while `GET /dashboard` itself required admin authorization, so an unauthenticated browser could not load the app. | Serve a static public shell; keep metrics and control APIs protected; add explicit no-header/valid-admin regression coverage in `tests/test_phase1_auth.py`. | FIXED | `d58cb75` |
+| P7-02 | P2 | Source and wheel installs could fall back to the legacy HTML because the built React UI was not included in package data. | Include compiled UI in package assets, serve it before the legacy template, and verify the offline wheel contains the index and exactly one JS/CSS pair. | FIXED | `d58cb75` |
+| P7-03 | P1 | Dashboard controls had no authenticated browser request path. | Add a memory-only bearer helper; key-management requests use the same helper. Static source review plus auth/dashboard tests; no browser storage persistence. | FIXED | `d58cb75` |
+| P7-04 | P2 | Prior dashboard copy conflated provider circuit state with live provider health and configuration with runtime semantic embedding availability. | Label circuits as breaker state, expose runtime semantic-cache and embedding status, and label price-derived savings as estimates. Verified by full tests and desktop zero-data render. | FIXED | `d58cb75` |
+| P7-05 | P2 | Ten-second multi-endpoint dashboard polling records several durable `auth.success` rows per refresh; a long-lived console increases audit DB writes. | The UI can exclude routine token-verification rows from the displayed event list, with a regression test. Durable write volume remains; a consolidated read endpoint or reviewed audit policy is still needed. | UNRESOLVED | `d58cb75` |
+| P7-06 | P2 | CLI host/port defaults could diverge from configured host/port, making startup instructions inaccurate. | Resolve CLI defaults from configuration, persist explicit bind values for app startup diagnostics, and test explicit bind propagation. | FIXED | `d58cb75` |
+| P7-07 | P2 | README/integration copy contained unsupported latency, savings, discovery, and offline behavior claims. | Replaced with verified scope, exact instructions, limitations, release blockers, and configured local provider guidance. Manual doc review. | FIXED | `d58cb75` |
+| P7-08 | P3 | Mobile layout, complete keyboard journey, and all public API contracts are not fully qualified. | Responsive styles, basic dialog focus handling, and recent-request filters are implemented; no stable mobile browser or complete contract sweep was available. See [Phase 7 report](PHASE7_PRODUCT_ACCEPTANCE.md). | UNRESOLVED | `d58cb75` |
+| P7-09 | Product | The current interface does not demonstrate budget exhaustion and provider-outage recovery as one guided workflow. | Built-in local deterministic sandbox remains labelled as illustrative; no new failure/budget claims were added. Requires a bounded demo workflow and targeted tests before claiming full 7.8 acceptance. | UNRESOLVED | `d58cb75` |
+
+These product changes do not close or downgrade OB-01 through OB-05, 6F-05,
+6F-06, X1-08, or X1-09. The [Phase 7 report](PHASE7_PRODUCT_ACCEPTANCE.md)
+records the current verification and release decision.

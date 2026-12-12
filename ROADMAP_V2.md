@@ -1,12 +1,12 @@
 # SentinelGate v2 roadmap
 
-## Operation Breakthrough (blocker alternatives; no Phase 7)
+## Operation Breakthrough (release blockers; separate Phase 7 product scope)
 
 - Alternative image research recovered the eleven remaining HIGH advisory identities and exact current local AMD64/ARM64 digests. DHI's Python 3.12 Debian 13 runtime is the leading ABI-compatible candidate, but registry access requires authentication and returned HTTP 401 here. Distroless' previous verified candidate had 19 HIGH; Wolfi and Chainguard require exact digest, ABI, SBOM and blocking-scan verification before selection. No image or package was modified without ELF/runtime evidence. See [Operation Breakthrough](docs/audit/OPERATION_BREAKTHROUGH.md).
 - Prepared a read-only native AMD64/ARM64 CI workflow with exact-source build, restricted smoke, ONNX, SQLite recovery, auth, blocking Trivy and evidence artifacts. Owner authorization to push the reviewed branch commit and native ARM runner availability are required to execute it. No images are published.
 - Historical Phase 4C-R weight linkage remains missing. A separate Qwen3 0.6B/4B MLX 4-bit exact-revision feasibility pair is proposed, not run, and cannot validate historical evidence. Frozen statistical gates remain unchanged.
 - SQuAD 2.0's official CC BY-SA 4.0 terms make a narrowly scoped extractive response-validity development study feasible with attribution and ShareAlike review. It is not general semantic-cache evidence; actual model responses, independent annotation, source-group holdout, and owner-ratified gates are still required.
-- No Phase 7 entry requirements are met. Release readiness remains no-go until all applicable security, science, native platform, performance, operations, and owner-approval gates pass.
+- Release entry requirements remain unmet. The owner separately authorized independent Phase 7 product development on 2026-12-12; this does not waive security, science, native platform, performance, operations, or approval gates. See the [Phase 7 product report](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md).
 
 Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements are in [the baseline audit](docs/audit/BASELINE_AUDIT.md). Operational progress is in [the handoff](HANDOFF.md).
 
@@ -17,6 +17,16 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 | 3. Stabilize inference and measure it | Contract-test provider adapters and SSE, establish explicit model capabilities, bound work off the event loop, and ship versioned exact caching. Add stage histograms and a workload harness. | SDK and provider fixtures pass. Sustained tests report error rate, p95/p99, TTFT, throughput, memory, and per-attempt cost for identified commits and workloads. |
 | 4. Build an evaluation dataset and learn routing | Use one representative workload and one cheap/strong model pair. Collect paired, de-identified outcomes. Compare always-cheap, always-strong, the rule baseline, and calibrated logistic regression using prompt features and frozen embeddings. Shadow before canary. | Publish cost–quality curves with confidence intervals, worst-slice regressions, abstention rate, overhead, and cost per accepted answer. Gate promotion on an agreed quality floor. [RouteLLM](https://arxiv.org/abs/2406.18665) |
 | 5. Learn when semantic reuse is safe | Audit response-validity labels and source rights before evaluating reuse. Compare exact-only, fixed cosine, and a calibrated verifier or adaptive threshold on grouped task/template splits. | Report wrong-hit risk with confidence bounds, hit rate at a ratified error budget, verification latency, and estimated avoided inference cost. Any production expansion requires separate explicit authorization and the security/privacy gates. [vCache](https://arxiv.org/abs/2502.03771) |
+
+## Phase 7 authorization and current progress
+
+The owner explicitly authorized independent product development for Phase 7 on
+2026-12-12. This supersedes the earlier Phase 4-only scope instruction for
+product work on this branch. It does not change any release gate or permit
+learned feature activation. The [initial product acceptance report](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md)
+records the implemented dashboard, access-boundary and developer-documentation
+work, its verification evidence, and incomplete UX/qualification items. Phase 7
+is in progress; final release refinement has not started.
 
 ## Phase 1 checkpoints
 
@@ -64,7 +74,7 @@ Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements 
 - **6D · Computational efficiency and resource boundedness — complete.** Profiled large-prompt cleanup, actual `RequestCacheKey.build`, canonical JSON/SHA-256 alternatives, body buffering, and paired mocked gateway workloads. Retained exact canonicalization and one-digest reuse; rejected no-op regex and streaming-serializer candidates because CPU cost/complexity outweighed narrow allocation savings. Accepted only early release of the consumed ASGI `bytearray` after creating the identical immutable replay bytes; a 9 MiB request releases about 9 MiB per in-flight downstream request without changing replay or financial behavior. The paired c16/c32 gateway results were mixed and noisy. Added the Starlette-recommended, dev-only locked `httpx2` to resolve the TestClient deprecation. See [Phase 6D report](docs/research/PHASE6D_COMPUTATIONAL_EFFICIENCY.md) and checksummed [profiles](benchmarks/artifacts/phase6dr/).
 
 - **6E · Sustained load and recovery reliability — local verification complete.** Recorded paced loss, admission recovery, SQLite fault injection and bounded resource ownership. Fixed charged responses lost at worker saturation, saturated inference audit writes, native ONNX telemetry defaults and retained application objects after shutdown. See the [reliability acceptance](docs/research/PHASE6E_RELIABILITY.md).
-- **6F · Competitive performance and release qualification — local qualification complete, production blocked.** Finished the pinned competitor review, matched local proxy trials, paired regression review, exact-source holdout and strict test matrix. Both Linux images pass restricted smoke but still fail blocking Trivy scans. Require supported patches, native release evidence and owner-ratified production workload gates. Phase 7 remains unstarted. [Final acceptance and readiness](docs/audit/PHASE6EF_FINAL_ACCEPTANCE.md)
+- **6F · Competitive performance and release qualification — local qualification complete, production blocked.** Finished the pinned competitor review, matched local proxy trials, paired regression review, exact-source holdout and strict test matrix. Both Linux images pass restricted smoke but still fail blocking Trivy scans. Require supported patches, native release evidence and owner-ratified production workload gates. Separate Phase 7 product work is authorized and in progress; it does not affect this release decision. [Final acceptance and readiness](docs/audit/PHASE6EF_FINAL_ACCEPTANCE.md)
 
 Performance work must use repeated identical workload arms, report p50/p95/p99 and errors, retain queue and resource measures, and avoid trading security or accounting invariants for latency. Phase 4C-R independent routing validation and Phase 5B response-level cache labels remain blockers; Phase 6 does not authorize learned model training or activation.
 

@@ -1,5 +1,44 @@
 # SentinelGate v2 handoff
 
+## Phase 7 independent product checkpoint — 2026-12-12
+
+- Owner authorization explicitly allows independent Phase 7 product development
+  despite the older Phase 4-only scope in `AGENTS.md`. This does not waive any
+  release requirement. GitHub MCP was used read-only; no remote workflow,
+  branch, image, or release was changed.
+- Starting checkpoint `b7379b6`; implementation checkpoint `d58cb75` on
+  `v2/foundation-audit`. The interactive React operations dashboard now uses
+  protected backend data APIs, a public static shell, memory-only admin bearer,
+  recent-request filters, runtime cache availability, and honest provider
+  circuit labels. Compiled UI is included in the offline wheel.
+- README, authentication/integration docs, CLI defaults and startup banner were
+  corrected. The previous 24-hour/estimated-cost semantics are explained; old
+  unsupported performance claims were removed.
+- Verification at this checkpoint: **632 passed, 7 skipped, 2 deselected** with
+  `ResourceWarning` and `PytestUnraisableExceptionWarning` fatal; frontend ESLint
+  and production build PASS; Ruff and formatting PASS; mypy on five changed
+  backend modules PASS; offline wheel build and dashboard asset inventory PASS;
+  `git diff --check` PASS. The full report records exact commands and checksums.
+- Browser inspection rendered the actual empty-data dashboard on desktop. The
+  sandbox's built-in provider is deterministic/offline. The browser playground
+  was not submitted; mobile viewport, complete keyboard journey, and the
+  interactive budget/outage workflow remain unverified. No prompt was sent to
+  an upstream provider.
+- The dashboard excludes routine `auth.success` rows from its visible event
+  list, but protected polling still persists those events. A consolidated
+  read-only snapshot endpoint or an explicitly reviewed audit-volume policy is
+  needed before treating polling load as fully solved.
+- Release blockers are unchanged: 11 HIGH findings per container architecture,
+  native architecture qualification, DHI/registry trust access, 4C-R independent
+  paired evidence, 5B response-level labels and holdout, and owner-ratified
+  production workload targets. Learned features remain disabled.
+- See [Phase 7 product acceptance](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md) and
+  the [updated issue register](docs/audit/PHASE_XR_ISSUES.md#phase-7-product-dispositions-independent-scope-release-gates-preserved).
+- **Next action:** continue the unresolved Phase 7 accessibility, mobile,
+  complete API-contract, and guided demo requirements. Do not start final
+  release refinement until those product items are reviewed; all inherited
+  scientific, security and deployment gates remain independent requirements.
+
 ## Operation Breakthrough recovery checkpoint
 
 - Local evidence checkpoint: `410880bdaf78e01bca40d7c9afaea8bd75cce999` (`Document alternative blocker recovery paths`). The issue-register and handoff record were finalized in the following two commits; use the current branch HEAD as the final local recovery checkpoint.
