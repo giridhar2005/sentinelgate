@@ -34,7 +34,7 @@ uv run --locked --extra dev python -m benchmarks.runtime_lab \
   --output /tmp/sentinelgate-x4-runtime.json
 ```
 
-Environment: macOS arm64, Apple M4 Pro (8 reported CPUs), CPython 3.12.16, four application worker threads, worker queue capacity 128, mocked loopback upstream, in-process ASGI client. The artifact records the exact platform, config, sample fields, random seed and all 70 trials. Each cell has 20 measured requests per trial and 10 warmup requests; total measured requests: 1,400. Two trials and 40 observations per cell are too few for stable tail estimates, so the following median-of-trial percentiles are descriptive only. They are not production or SLA measurements.
+Environment: MacBook Air, hardware identifier `Mac14,2`, Apple M2, 8 GB host memory, macOS arm64, CPython 3.12.16, four application worker threads, worker queue capacity 128, mocked loopback upstream, in-process ASGI client. The profile artifact independently records `Mac14,2`, macOS, arm64 and eight reported CPUs; local `system_profiler` confirms Apple M2 / 8 GB. The earlier handoff mistakenly called this an M4 Pro; that host label is corrected here and in the current handoff. The artifact records the config, sample fields, seed and all 70 trials. Each cell has 20 measured requests per trial and 10 warmup requests; total measured requests: 1,400. Two trials and 40 observations per cell are too few for stable tail estimates, so the following median-of-trial percentiles are descriptive only. They are not production or SLA measurements.
 
 | Workload | c1 p50/p95/p99 ms; req/s | c4 p50/p95/p99 ms; req/s | c10 p50/p95/p99 ms; req/s | c16 p50/p95/p99 ms; req/s | c32 p50/p95/p99 ms; req/s | Outcome / attempts per two trials |
 |---|---:|---:|---:|---:|---:|---|
