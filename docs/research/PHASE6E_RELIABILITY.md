@@ -99,3 +99,18 @@ HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREA
 sandbox-exec -p '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))' \
 .venv/bin/python -m benchmarks.gateway_lifecycle --output /tmp/lifecycle.json.gz
 ```
+
+## 6E.5 reliability acceptance
+
+| Invariant | Local result | Evidence and boundary |
+|---|---|---|
+| Authentication and authorization | PASS | Locked security suite, negative docs tests and one-slot audit reconciliation. |
+| Tenant isolation and quota | PASS | Two principals in every nominal cell, per-principal cache identity and atomic key quota regressions. The global gate can reject another principal while all slots are occupied. |
+| Cache eligibility and selection | PASS | Exact and real pinned ONNX semantic fixtures, distinct eligible cold identities, malformed-model fallback and invalid response tests. |
+| Deterministic routing and provider execution | PASS | Frozen artifact hashes, deterministic routing suite, counted fixture attempts, circuit and failover controls. |
+| Reservation, settlement and rollback | PASS | Exact event and ledger reconciliation, actual SQLite full and process interruption, cancellation and idempotence tests. A crash can leave a conservative hold. |
+| Graceful shutdown and restart | PASS | Four independent lifespans released all owned resources, and the database subprocess recovery preserved committed spend. |
+| Deployment acceptance | BLOCKED | Exact-source container and representative qualification are Phase 6F checks. Native AMD64 infrastructure and successful blocking security scans remain required. |
+| Independent learned capabilities | BLOCKED | Phase 4C-R and 5B retain their independent evidence and approval requirements. |
+
+The locked Python 3.12.16 project suite passed 634 tests with 89.57% line coverage and `ResourceWarning` treated as an error. Seven optional research cases were skipped for the isolated overlay, and two real-model tests were selected separately. Git integrity and all 6E checksums passed. The Phase 6E acceptance decision is **PASS for the local reliability scope** and **BLOCKED for production deployment**.
