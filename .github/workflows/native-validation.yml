@@ -18,6 +18,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  performance-qualification:
+    name: Ratified 60 rps loopback holdout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    env:
+      HF_HUB_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install the committed lock and pinned embedding artifact
+        env:
+          FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed
+        run: |
+          uv sync --locked --extra dev --python 3.12
+          uv run --no-sync python scripts/prepare_embedding_model.py "$FASTEMBED_CACHE_PATH"
+          df -h "$RUNNER_TEMP"
+          free -h
+      - name: Run fresh 30-minute open-loop mock holdout
+        env:
+          FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed
+        run: |
+          uv run --no-sync python benchmarks/gateway_soak.py \
+            --profile qualification --qualification-seed 20261212 \
+            --output "$RUNNER_TEMP/performance-qualification.json.gz"
+      - name: Enforce the ratified sustained-load thresholds
+        run: |
+          uv run --no-sync python - "$RUNNER_TEMP/performance-qualification.json.gz" <<'PY'
+          import gzip, json, sys
+          report = json.loads(gzip.decompress(open(sys.argv[1], "rb").read()))
+          main, recovery = report["rows"]
+          print(json.dumps({"main": {key: main[key] for key in ("scheduled", "duration_s", "statuses", "generator_drops", "admitted", "complete_valid", "latency_ms", "success_latency_ms", "process_high_water_rss_bytes", "peak_worker_outstanding_sampled", "peak_worker_queue_sampled", "owner_targets")}, "recovery": recovery}, indent=2))
+          assert main["owner_targets"]["all_pass"], "one or more sustained-load thresholds failed"
+          assert recovery["targets"]["all_pass"], "one or more outage-recovery thresholds failed"
+          PY
+      - name: Preserve raw qualification artifact and process diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: performance-qualification-60rps-c32
+          path: |
+            ${{ runner.temp }}/performance-qualification.json.gz
+            ${{ runner.temp }}/fastembed
+          if-no-files-found: warn
+
   browser:
     name: Dashboard responsive and keyboard checks
     runs-on: ubuntu-24.04
@@ -28,6 +79,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Start authenticated loopback gateway
+        env:
+          SENTINELGATE_ADMIN_TOKEN: browser-check-admin-token-not-for-production-0123456789
+          SENTINELGATE_DB: ${{ runner.temp }}/browser-gateway.sqlite
+          DEMO_MODE: "true"
+        run: |
+          uv sync --locked --no-dev --python 3.12
+          uv run --no-sync uvicorn sentinelgate.main:app --host 127.0.0.1 --port 8000 \
+            > "$RUNNER_TEMP/gateway.log" 2>&1 &
+          for ((attempt = 0; attempt < 60; attempt++)); do
+            if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/health >/dev/null
+          unauthenticated_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:8000/api/dashboard/snapshot)
+          test "$unauthenticated_status" = 401
+          curl --fail --silent -H "Authorization: Bearer $SENTINELGATE_ADMIN_TOKEN" \
+            http://127.0.0.1:8000/api/dashboard/snapshot >/dev/null
+          payload='{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Hosted browser qualification sandbox request"}],"temperature":0}'
+          curl --fail --silent -H "Authorization: Bearer $SENTINELGATE_ADMIN_TOKEN" \
+            -H 'Content-Type: application/json' -d "$payload" \
+            http://127.0.0.1:8000/v1/chat/completions > "$RUNNER_TEMP/sandbox-response.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["choices"][0]["message"]["content"]' \
+            "$RUNNER_TEMP/sandbox-response.json"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
@@ -41,10 +120,10 @@ jobs:
           npm run build
       - name: Validate workflow syntax
         run: ./scripts/run_actionlint.sh -color
-      - name: Start dashboard preview and installed runner Chrome
+      - name: Start proxied dashboard and installed runner Chrome
         working-directory: frontend
         run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          npm run dev -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/dashboard.log" 2>&1 &
           google-chrome --headless=new --no-sandbox --disable-gpu \
             --remote-debugging-port=9222 --user-data-dir="$RUNNER_TEMP/chrome-profile" \
             about:blank > "$RUNNER_TEMP/chrome.log" 2>&1 &
@@ -57,7 +136,9 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/ >/dev/null
           google-chrome --version
-      - name: Check 320/390/768/1440 px layouts and keyboard focus
+      - name: Check authenticated dashboard workflows and responsive keyboard flows
+        env:
+          SENTINELGATE_ADMIN_TOKEN: browser-check-admin-token-not-for-production-0123456789
         run: node scripts/verify_dashboard_browser.mjs | tee "$RUNNER_TEMP/browser-checks.jsonl"
       - name: Preserve remote browser evidence
         if: always()
@@ -68,6 +149,8 @@ jobs:
             ${{ runner.temp }}/browser-checks.jsonl
             ${{ runner.temp }}/dashboard.log
             ${{ runner.temp }}/chrome.log
+            ${{ runner.temp }}/gateway.log
+            ${{ runner.temp }}/sandbox-response.json
           if-no-files-found: warn
 
   validate:

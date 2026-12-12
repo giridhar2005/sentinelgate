@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 
 const endpoint = process.env.CHROME_CDP ?? "http://127.0.0.1:9222";
 const origin = process.env.DASHBOARD_URL ?? "http://127.0.0.1:4173/";
+const token = process.env.SENTINELGATE_ADMIN_TOKEN;
+assert.ok(token, "temporary gateway administrator credential must be supplied");
 const browser = await fetch(`${endpoint}/json/version`).then((response) => response.json());
 const socket = new WebSocket(browser.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {
@@ -33,28 +35,48 @@ const { sessionId } = await command("Target.attachToTarget", { targetId, flatten
 await command("Page.enable", {}, sessionId);
 await command("Runtime.enable", {}, sessionId);
 await command("Page.navigate", { url: origin }, sessionId);
-await new Promise((resolve) => setTimeout(resolve, 1200));
+
+async function evaluate(expression) {
+  const { result, exceptionDetails } = await command(
+    "Runtime.evaluate",
+    { expression, awaitPromise: true, returnByValue: true },
+    sessionId,
+  );
+  assert.equal(exceptionDetails, undefined, `page evaluation failed: ${JSON.stringify(exceptionDetails)}`);
+  return result.value;
+}
+
+async function waitFor(expression, message) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (await evaluate(expression)) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  assert.fail(message);
+}
+
+await waitFor("document.body.innerText.includes('Authentication required')", "auth screen did not load");
+assert.equal(await evaluate("document.querySelector('#admin-token')?.type"), "password");
+await evaluate(`(() => {
+  const input = document.querySelector('#admin-token');
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, ${JSON.stringify(token)});
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  input.form.requestSubmit();
+})()`);
+await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
+assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");
+assert.ok(await evaluate("document.body.innerText.includes('Requests · 24h')"), "authenticated dashboard metrics missing");
+console.log(JSON.stringify({ flow: "authenticated-sign-in", outcome: "passed", dashboard: "actual-loopback-api" }));
 
 for (const width of [320, 390, 768, 1440]) {
-  await command(
-    "Emulation.setDeviceMetricsOverride",
-    { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 },
-    sessionId,
-  );
-  const { result } = await command(
-    "Runtime.evaluate",
-    {
-      expression: `(() => {
-        const focusable = [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')]
-          .filter((element) => !element.disabled && element.getClientRects().length);
-        const unnamed = focusable.filter((element) => !(element.getAttribute('aria-label') || element.getAttribute('aria-labelledby') || element.labels?.length || element.innerText?.trim() || element.title || element.placeholder));
-        return { viewport: innerWidth, body: document.documentElement.scrollWidth, title: document.title, focusable: focusable.length, unnamed: unnamed.map((element) => element.outerHTML.slice(0, 160)) };
-      })()` ,
-      returnByValue: true,
-    },
-    sessionId,
-  );
-  const report = result.value;
+  await command("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 }, sessionId);
+  const report = await evaluate(`(() => {
+    const focusable = [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+      .filter((element) => !element.disabled && element.getClientRects().length);
+    const unnamed = focusable.filter((element) => !(element.getAttribute('aria-label') || element.getAttribute('aria-labelledby') || element.labels?.length || element.innerText?.trim() || element.title || element.placeholder));
+    return { viewport: innerWidth, body: document.documentElement.scrollWidth, title: document.title, focusable: focusable.length, unnamed: unnamed.map((element) => element.outerHTML.slice(0, 160)) };
+  })()`);
   assert.equal(report.viewport, width, `viewport emulation failed at ${width}px`);
   assert.ok(report.title.includes("SentinelGate"), `dashboard title missing at ${width}px`);
   assert.ok(report.body <= width, `horizontal overflow at ${width}px: ${report.body}px`);
@@ -64,18 +86,41 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 await command("Emulation.clearDeviceMetricsOverride", {}, sessionId);
-await command("Page.navigate", { url: origin }, sessionId);
-await new Promise((resolve) => setTimeout(resolve, 300));
-await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 }, sessionId);
-await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 }, sessionId);
-const { result: focusResult } = await command(
-  "Runtime.evaluate",
-  {
-    expression: `(() => { const e=document.activeElement; return {tag:e?.tagName, name:e?.getAttribute('aria-label') || e?.labels?.[0]?.innerText || e?.innerText || e?.title || e?.placeholder || ''}; })()`,
-    returnByValue: true,
-  },
-  sessionId,
-);
-assert.ok(focusResult.value.tag && focusResult.value.tag !== "BODY", "Tab did not move focus to a control");
-console.log(JSON.stringify({ keyboardTab: focusResult.value }));
+await evaluate("document.querySelector('a[href=\"#traffic\"]').click()");
+await waitFor("location.hash === '#traffic'", "Traffic navigation did not work");
+const filterResult = await evaluate(`(() => {
+  const input = document.querySelector('input[type="search"]');
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, 'gpt-4o-mini'); input.dispatchEvent(new Event('input', { bubbles: true }));
+  return document.querySelector('.filter-count')?.innerText;
+})()`);
+assert.match(filterResult ?? "", /\d+ \/ \d+/, "request filter did not update its result count");
+console.log(JSON.stringify({ flow: "navigation-and-filter", outcome: "passed", filterCount: filterResult }));
+
+await evaluate("document.querySelector('button').closest('header') && [...document.querySelectorAll('button')].find((button) => button.innerText.includes('Virtual keys')).click()");
+await waitFor("document.querySelector('[role=dialog]')", "virtual-key dialog did not open");
+assert.equal(await evaluate("document.activeElement?.closest('[role=dialog]') !== null"), true, "dialog did not receive focus");
+await command("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, sessionId);
+await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, sessionId);
+await waitFor("!document.querySelector('[role=dialog]')", "Escape did not close virtual-key dialog");
+assert.equal(await evaluate("document.activeElement?.innerText.includes('Virtual keys')"), true, "focus did not return to the dialog trigger");
+console.log(JSON.stringify({ flow: "virtual-key-dialog-escape-focus-return", outcome: "passed" }));
+
+await evaluate(`(() => {
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => String(input).includes('/api/dashboard/snapshot')
+    ? Promise.resolve(new Response('controlled browser outage', { status: 503 }))
+    : realFetch(input, init);
+  document.querySelector('[aria-label="Refresh dashboard"]').click();
+})()`);
+await waitFor("document.querySelector('.stale-banner')", "dashboard degraded state did not appear after controlled outage");
+assert.ok(await evaluate("document.querySelector('.stale-banner').innerText.includes('Showing the last successful snapshot')"));
+console.log(JSON.stringify({ flow: "degraded-refresh-state", outcome: "passed" }));
+
+await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Admin session')).click()");
+await waitFor("document.body.innerText.includes('Disconnect and clear token')", "admin session menu did not open");
+await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Disconnect and clear token')).click()");
+await waitFor("document.body.innerText.includes('Authentication required')", "sign-out did not return to authentication screen");
+assert.equal(await evaluate("document.querySelector('#admin-token') !== null"), true);
+console.log(JSON.stringify({ flow: "sign-out", outcome: "passed" }));
 socket.close();

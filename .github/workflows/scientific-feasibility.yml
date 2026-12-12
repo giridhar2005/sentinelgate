@@ -1,0 +1,49 @@
+name: Pinned-model and SQuAD development feasibility (no promotion)
+
+on:
+  push:
+    branches:
+      - v2/foundation-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scientific-feasibility-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cpu-feasibility:
+    name: Two pinned Qwen2.5 arms, bounded SQuAD training sample
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install separate hash-locked CPU research environment
+        run: |
+          uv sync --project research/feasibility --locked --python 3.12.16
+          df -h "$RUNNER_TEMP"
+          free -h
+      - name: Verify source licenses, hardware envelope, immutable model files, and generate bounded outputs
+        env:
+          HF_HOME: ${{ runner.temp }}/huggingface
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          TOKENIZERS_PARALLELISM: "false"
+        run: |
+          uv run --project research/feasibility --locked --python 3.12.16 python research/feasibility/run_qwen_squad_pilot.py \
+            --model-limit 2 --examples 8 --output "$RUNNER_TEMP/qwen-squad-pilot.json"
+      - name: Preserve attributed feasibility evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: qwen2.5-squad-training-feasibility
+          path: ${{ runner.temp }}/qwen-squad-pilot.json
+          if-no-files-found: warn

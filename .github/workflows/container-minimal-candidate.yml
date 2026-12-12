@@ -1,0 +1,205 @@
+name: Minimal runtime candidate (no publication)
+
+on:
+  push:
+    branches:
+      - v2/foundation-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: minimal-runtime-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dhi-candidate:
+    name: Build, smoke, and scan DHI Python Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    env:
+      ARCH: ${{ matrix.arch }}
+      IMAGE: sentinelgate:dhi-${{ matrix.arch }}
+      DHI_USERNAME: ${{ secrets.DHI_USERNAME }}
+      DHI_PASSWORD: ${{ secrets.DHI_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check whether owner-managed read credentials are available
+        id: credentials
+        run: |
+          if [[ -n "$DHI_USERNAME" && -n "$DHI_PASSWORD" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "DHI candidate not attempted: DHI_USERNAME/DHI_PASSWORD secrets are not configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Authenticate for read-only DHI pulls
+        if: steps.credentials.outputs.available == 'true'
+        run: printf '%s' "$DHI_PASSWORD" | docker login dhi.io --username "$DHI_USERNAME" --password-stdin
+      - name: Resolve immutable Python 3.12 Debian 13 builder and runtime digests
+        if: steps.credentials.outputs.available == 'true'
+        id: base
+        run: |
+          builder_tag=dhi.io/python:3.12-debian13-dev
+          runtime_tag=dhi.io/python:3.12-debian13
+          for name in builder runtime; do
+            if [[ "$name" == builder ]]; then image=$builder_tag; else image=$runtime_tag; fi
+            docker buildx imagetools inspect --raw "$image" > "$RUNNER_TEMP/dhi-$name-index.json"
+            digest="sha256:$(sha256sum "$RUNNER_TEMP/dhi-$name-index.json" | awk '{print $1}')"
+            resolved="${image}@${digest}"
+            docker buildx imagetools inspect "$resolved" >/dev/null
+            echo "$name=$resolved" >> "$GITHUB_OUTPUT"
+            sha256sum "$RUNNER_TEMP/dhi-$name-index.json" > "$RUNNER_TEMP/dhi-$name-index.sha256"
+            printf 'DHI %s base resolved to %s\n' "$name" "$resolved" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Build exact source on the native architecture
+        if: steps.credentials.outputs.available == 'true'
+        id: image
+        run: |
+          epoch=$(git log -1 --format=%ct)
+          docker buildx build --load --platform "linux/$ARCH" \
+            --build-arg "SOURCE_DATE_EPOCH=$epoch" \
+            --build-arg "DHI_BUILDER_IMAGE=${{ steps.base.outputs.builder }}" \
+            --build-arg "DHI_RUNTIME_IMAGE=${{ steps.base.outputs.runtime }}" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --metadata-file "$RUNNER_TEMP/sentinelgate-dhi-$ARCH.build.json" \
+            --tag "$IMAGE" -f Dockerfile.dhi .
+          test "$(docker inspect -f '{{.Architecture}}' "$IMAGE")" = "$ARCH"
+          docker image save -o "$RUNNER_TEMP/sentinelgate-dhi-$ARCH.tar" "$IMAGE"
+          sha256sum "$RUNNER_TEMP/sentinelgate-dhi-$ARCH.tar" \
+            "$RUNNER_TEMP/sentinelgate-dhi-$ARCH.build.json" \
+            "$RUNNER_TEMP/dhi-builder-index.json" \
+            "$RUNNER_TEMP/dhi-runtime-index.json" \
+            > "$RUNNER_TEMP/sentinelgate-dhi-$ARCH.sha256"
+      - name: Verify restricted app, ONNX, authorization, SQLite, and restart
+        if: steps.credentials.outputs.available == 'true' && steps.image.outcome == 'success'
+        run: bash scripts/smoke_container.sh "$IMAGE"
+      - name: Enforce unchanged full-severity Trivy policy
+        if: steps.credentials.outputs.available == 'true' && steps.image.outcome == 'success'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          input: ${{ runner.temp }}/sentinelgate-dhi-${{ matrix.arch }}.tar
+          format: json
+          output: ${{ runner.temp }}/sentinelgate-dhi-${{ matrix.arch }}.trivy.json
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      - name: Generate DHI candidate CycloneDX SBOM
+        if: always() && steps.image.outcome == 'success'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          input: ${{ runner.temp }}/sentinelgate-dhi-${{ matrix.arch }}.tar
+          format: cyclonedx
+          output: ${{ runner.temp }}/sentinelgate-dhi-${{ matrix.arch }}.cdx.json
+      - name: Preserve DHI candidate evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dhi-candidate-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/sentinelgate-dhi-${{ matrix.arch }}.*
+            ${{ runner.temp }}/dhi-builder-index.json
+            ${{ runner.temp }}/dhi-runtime-index.json
+            ${{ runner.temp }}/dhi-builder-index.sha256
+            ${{ runner.temp }}/dhi-runtime-index.sha256
+          if-no-files-found: warn
+
+  candidate:
+    name: Build, smoke, scan Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      ARCH: ${{ matrix.arch }}
+      IMAGE: sentinelgate:minimal-${{ matrix.arch }}
+      PYTHON_BASE_TAG: python:3.12-slim-trixie
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve and bind the official base-image index digest
+        id: base
+        run: |
+          docker buildx imagetools inspect --raw "$PYTHON_BASE_TAG" > "$RUNNER_TEMP/python-index.json"
+          digest="sha256:$(shasum -a 256 "$RUNNER_TEMP/python-index.json" | awk '{print $1}')"
+          base_image="${PYTHON_BASE_TAG}@${digest}"
+          docker buildx imagetools inspect "$base_image" >/dev/null
+          echo "image=$base_image" >> "$GITHUB_OUTPUT"
+          printf 'Resolved base: %s\n' "$base_image"
+          sha256sum "$RUNNER_TEMP/python-index.json" > "$RUNNER_TEMP/python-index.sha256"
+      - name: Build exact source with unused runtime package candidates pruned
+        id: image
+        run: |
+          epoch=$(git log -1 --format=%ct)
+          docker buildx build --load --platform "linux/$ARCH" \
+            --build-arg "SOURCE_DATE_EPOCH=$epoch" \
+            --build-arg "PYTHON_BASE_IMAGE=${{ steps.base.outputs.image }}" \
+            --build-arg PRUNE_UNUSED_OS_PACKAGES=1 \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --metadata-file "$RUNNER_TEMP/sentinelgate-$ARCH.build.json" \
+            --tag "$IMAGE" -f Dockerfile .
+          test "$(docker inspect -f '{{.Architecture}}' "$IMAGE")" = "$ARCH"
+          test "$(docker inspect -f '{{.Id}}' "$IMAGE")" = \
+            "$(jq -er '."containerimage.config.digest"' "$RUNNER_TEMP/sentinelgate-$ARCH.build.json")"
+          docker image save -o "$RUNNER_TEMP/sentinelgate-$ARCH.tar" "$IMAGE"
+          sha256sum "$RUNNER_TEMP/sentinelgate-$ARCH.tar" \
+            "$RUNNER_TEMP/sentinelgate-$ARCH.build.json" \
+            "$RUNNER_TEMP/python-index.json" > "$RUNNER_TEMP/sentinelgate-$ARCH.sha256"
+      - name: Verify restricted app, ONNX, authorization, SQLite, and restart
+        run: bash scripts/smoke_container.sh "$IMAGE"
+      - name: Enforce full-severity Trivy policy on the final image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          input: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar
+          format: json
+          output: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.trivy.json
+          exit-code: "1"
+          ignore-unfixed: false
+          vuln-type: os,library
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      - name: Generate CycloneDX SBOM for the scanned final image
+        if: always() && steps.image.outcome == 'success'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          input: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar
+          format: cyclonedx
+          output: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.cdx.json
+      - name: Preserve exact-source candidate evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: minimal-candidate-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.*
+            ${{ runner.temp }}/python-index.json
+            ${{ runner.temp }}/python-index.sha256
+          if-no-files-found: warn
