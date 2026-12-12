@@ -56,3 +56,26 @@ python -m benchmarks.gateway_competitive --litellm /tmp/litellm-phase6f/bin/lite
 Compare the pre-correction production source at `02d3983` with the full corrected production source, using the same qualification harness and telemetry opt-out in both. Use exact-only, short-miss and mixed cells at c4 and c16, with 160, 160 and 280 measured requests per cell, respectively. Use seeds 65537, 65543 and 65551 and reverse arm and cell order for the middle pair. Each arm starts fresh, primes the same reusable cache keys, and generates 40 independent warmup misses per cell. Capture pinned model behavior, query and encoder counts, attempted and settled provider work, complete responses, goodput and latency. Require decision and billing parity on these nominal paths. Escalate a consistent 20% or greater p95 regression for causal follow-up. Three trial pairs give descriptive sensitivity. Historical profile percentiles have different boundaries.
 
 Check the historical decision paths against the measurements. The earlier single-flight crossover isolates a duplicate-rate trade-off. The SQLite writer gate reflects transactional durability, and exact-hit pre-ingress delay shares the client, event-loop and operating-system boundary. Streaming waits for full validation. Canonicalization and large-body lifetime experiments already excluded speculative changes. These outcomes motivate the exact-scope comparison without modifying those paths.
+
+The [three paired comparisons](../../benchmarks/artifacts/phase6f/) verify identical request trace hashes, full responses, cache classifications, encoder counts, provider attempts and ledger totals. Median p95 and goodput are medians of three separate trial statistics.
+
+| Cell | p95 ms before → current | Goodput/s before → current | p95 paired range |
+|---|---:|---:|---:|
+| Exact c4 | 20.6 → 25.5 | 385 → 448 | +12.1% to +27.5% |
+| Exact c16 | 114.0 → 83.4 | 406 → 421 | −26.8% to −5.3% |
+| Short c4 | 39.7 → 34.3 | 218 → 208 | −14.2% to +23.7% |
+| Short c16 | 214.2 → 222.6 | 222 → 200 | +1.0% to +18.2% |
+| Mixed c4 | 128.1 → 126.7 | 150 → 158 | −5.3% to −1.0% |
+| Mixed c16 | 391.5 → 315.3 | 148 → 155 | −23.3% to −1.2% |
+
+The exact c4 and short c16 tail directions are unfavorable in all three pairs. Exact c4 crossed 20% in two pairs and retained higher median goodput. Its p95 cache-stage bucket did not rise, loop lag decreased, and peak sampled queue depth remained one. Short c16 reservation buckets improved while two settlement buckets worsened. The measurements do not uniquely attribute either regression to a component. Preserve both as open performance risks and retain the demonstrated overload and lifecycle gains. Rejected changes include removing expiry cleanup, adding profiling-driven worker capacity without a load contract, weakening stream validation and changing SQLite writer isolation. The same-source measurements did not justify changing canonicalization, the 6D body release or the prior single-flight policy.
+
+```sh
+mkdir -p /tmp/phase6f-before
+git archive 02d3983 | tar -x -C /tmp/phase6f-before
+# Run in the loopback sandbox from 6E.4 with ORT_DISABLE_TELEMETRY=1 in both arms.
+python -m benchmarks.gateway_qualification --mode paired --seed 65537 \
+  --baseline-source /tmp/phase6f-before --output /tmp/phase6f-before-65537.json.gz
+python -m benchmarks.gateway_qualification --mode paired --seed 65537 \
+  --output /tmp/phase6f-after-65537.json.gz
+```

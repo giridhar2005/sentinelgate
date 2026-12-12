@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- **Phase 6F.3 verified.** The [paired regression record](docs/research/PHASE6F_COMPETITIVE.md#6f3-paired-runtime-regression-check) verifies cache and accounting parity. Exact c4 and short c16 tails moved adversely in all three pairs. The corrected runtime improves recovery evidence and some mixed cells, and causal profiling did not justify another production change. Next is the registered exact-source holdout.
 - **Phase 6F.2 verified.** The [six matched local trials](docs/research/PHASE6F_COMPETITIVE.md#measured-comparison) completed all 17,280 nominal requests across the two authenticated gateways and direct fixture. SentinelGate showed higher concurrent goodput in this lane, with worse tails in several cells and a slower post-outage probe under its circuit cooldown. Next is the paired runtime regression check.
 - **Phase 6F.1 verified.** The [architecture survey](docs/research/PHASE6F_COMPETITIVE.md#6f1-competitor-architecture) pins all six requested projects and the vLLM deployment stack, confirms their license scope and identifies candidate authenticated proxy comparisons. Next is a bounded loopback benchmark.
 - **Phase 6E local reliability is complete.** The [acceptance matrix](docs/research/PHASE6E_RELIABILITY.md#6e5-reliability-acceptance) records 634 locked project passes and 89.57% line coverage on 3.12.16. All 6E checksummed evidence and Git integrity passed. Continue with 6F.1 competitor architecture evidence. Native release, image security and scientific acceptance remain open.
