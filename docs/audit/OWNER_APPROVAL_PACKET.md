@@ -1,21 +1,25 @@
 # SentinelGate V2 owner approval packet
 
-Prepared 2026-12-12 at `5975aa15b7ea7038deaefb0eb97e78d3e8f9a82a` plus this
-targeted closure. This packet requests decisions; no approval is assumed or
-recorded. No external action has been taken.
+Updated 2026-12-12 after read-only preflight, authorized branch push, and
+hosted workflow evidence. Scientific and performance approvals remain
+unrecorded; no approval is inferred from the GitHub authorization.
 
 ## 1. GitHub validation branch
 
-- Local branch: `v2/foundation-audit`; base `origin/main`:
-  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
-- The branch contains 184 commits ahead of remote main, including the preserved
-  development history and new local closure checkpoint(s). It has not been
-  pushed. Native AMD64/ARM64 and browser jobs are non-publishing checks only.
-- **Decision required:** authorize pushing this named branch, with its full
-  184-commit ancestry, to `origin/v2/foundation-audit` and triggering the
-  workflow on that branch. Confirm the GitHub organization permits
-  `ubuntu-24.04-arm` hosted runners. No main push, merge, image publication or
-  release is included.
+- `v2/foundation-audit` was pushed normally after the authorized security,
+  privacy and licensing preflight. It now contains 190 commits ahead of remote
+  `main` at `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest workflow-code head before this documentation update was
+  `4592a825e372aeced9b6b42e9f3fa601bc53cc21`; the documentation checkpoint is
+  recorded in the handoff and final report.
+- The non-publishing hosted workflow ran on native AMD64 and ARM64. Both exact-
+  source builds and restricted smokes passed on run `48991279381`. Both full-
+  severity image scans block on 11 HIGH CVE identities. Browser, frontend build
+  and actionlint passed on run `48991383574`; its ARM retry encountered a
+  transient GHCR DNS timeout. No image was published, main changed, or release
+  created.
+- No further push or runner-entitlement decision is outstanding for this
+  validation branch. No main push, merge, image publication or release is
+  authorized or included.
 
 ## 2. Hardened image registry and CVE gate
 
@@ -74,13 +78,18 @@ if the owner rejects them. No paid provider traffic is in scope.
 
 ## Owner decision checklist
 
-- [ ] Authorize push of `v2/foundation-audit` (all 184+ commits) and branch-only workflow trigger.
-- [ ] Confirm hosted ARM64 runner entitlement.
+- [x] Authorized branch push and branch-only workflow trigger completed; current remote branch verified at `4592a82`.
+- [x] Native ARM64 hosted runner availability verified by successful native qualification in run `48991279381`.
 - [ ] Supply CI-managed authenticated hardened-registry access or approve a named alternative.
 - [ ] Approve Phase 4C-R scope, data rights, independent custodian/reviewers, gates and compute ceiling.
 - [ ] Approve Phase 5B development rights, two reviewers/adjudicator, holdout custodian and frozen risk/coverage gates.
 - [ ] Ratify or replace proposed production throughput, latency, overload and recovery targets.
 
-Until the relevant owner decisions and evidence exist, container release, native
-qualification, independent ML validation, learned cache activation, production
-performance qualification and final V2 release remain **BLOCKED/NO-GO**.
+Still required from the owner: CI-managed DHI registry access or a named
+alternative image source; Phase 4C-R study scope, rights-cleared cohort,
+independent custodian/reviewers, frozen-gate ratification and compute ceiling;
+Phase 5B rights, two reviewers/adjudicator, sealed holdout and frozen risk /
+coverage / subgroup / latency gates; and ratification or replacement of the
+proposed production workload targets. Container release, security qualification,
+independent ML validation, learned-cache activation, performance qualification
+and V2 release remain **BLOCKED/NO-GO**.

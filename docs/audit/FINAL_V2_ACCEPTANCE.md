@@ -85,25 +85,24 @@ recovery and telemetry assertions. The documentation checkpoint follows.
 | Offline lock | PASS | `uv lock --check --offline`, 86 packages. |
 | Clean wheel packaging | PASS | Built from a temporary clean source copy; exactly one dashboard HTML, JS and CSS. Wheel installed offline with `--no-deps` into an isolated target using the existing locked interpreter environment; packaged dashboard resource imported successfully. A fully new empty venv could not resolve all dependencies offline because some dependency wheels were uncached; this is not reported as a full offline dependency installation. |
 | Remote workflow YAML / browser script syntax | PASS | PyYAML found browser and multi-architecture jobs; `node --check` passed. |
-| Actionlint | BLOCKED | `actionlint` is unavailable; no tool was installed. |
-| Remote browser/native AMD64/ARM64 runs | BLOCKED | Requires owner-authorized branch push; no remote workflow was triggered. |
+| Actionlint | PASS (hosted) | Run `48991383574`, pinned actionlint 1.7.12 checksum-verified by `scripts/run_actionlint.sh`. |
+| Remote browser / native AMD64 / ARM64 | PARTIAL | Browser and actionlint passed on run `48991383574`; AMD64/ARM64 native build and restricted smoke passed on run `48991279381`; blocking vulnerability scans fail on findings. The later ARM retry hit transient GHCR DNS failure. |
 | Full 3-version suite, research overlay, ONNX and security/container scans | CARRIED FORWARD / NOT REPEATED | No dependency, model, inference, cache policy, image or research artifact changed. Baseline remains 643 locked project passes, 7 optional skips and 2 model deselections per Python 3.11/3.12/3.13; research overlay baseline 652. Existing dual-architecture image scans retain 11 HIGH each. |
 
 ### Owner actions and final disposition
 
 The consolidated [owner approval packet](OWNER_APPROVAL_PACKET.md) requests
-branch-push/workflow authorization; native ARM runner confirmation;
 authenticated hardened registry access or approved alternative; Phase 4C-R
 data/provenance/custody/compute decisions; Phase 5B rights/reviewer/holdout
 decisions; and ratification or replacement of clearly labeled proposed
 production workload targets. No approval is assumed.
 
-**Final decision: NO-GO for V2 release and GitHub synchronization.** Local
+**Final decision: NO-GO for V2 release. GitHub branch synchronization succeeded.** Local
 engineering work is checkpointed, but raw-response field schemas, browser run,
 actionlint, 11 HIGH image findings, native architecture qualification,
 Phase 4C-R independent evidence, Phase 5B reviewed response outcomes and
 owner-ratified performance gates remain open. No learned routing/cache feature
-was activated, no image was published, no remote write was performed and no
+was activated, no image was published, no main update or merge was performed, and no
 historical evidence was altered.
 
 | Local checkpoint | Purpose |
@@ -134,9 +133,9 @@ reuse remain disabled.
 | Phase 5B response validity | BLOCKED | No authorized independently reviewed actual-response labels, sealed grouped holdout, or owner-ratified risk/coverage gates. |
 | Phase 6E reliability | PASS (local) | Prior reliability report and tests remain valid; no production database or external provider was used in fault tests. Deployment qualification is separately blocked. |
 | Phase 6F performance qualification | BLOCKED | Preserve the historical 1.22 s burst p99 and the 30.48 s post-outage probe. Production targets are not owner-ratified; no performance improvement is claimed in this pass. |
-| Phase 7 product | PARTIAL | Snapshot polling, bounded exports, narrow-screen navigation, modal focus handling, mock-provider budget/outage recovery walkthrough, API inventory and OpenAPI auth/body/SSE contracts are implemented and locally tested. Browser qualification remains blocked; raw-response field models remain incomplete. |
-| Container security and deployment | FAIL / BLOCKED | Both recorded Linux image scans still have 11 HIGH and zero CRITICAL findings; the unchanged blocking policy rejects them. Native AMD64/ARM64 workflow has not run on hosted native runners. |
-| Final engineering verification | PARTIAL | Python 3.11/3.12/3.13 locked baselines, frontend checks, full mypy, Python/npm audits, offline lock, clean wheel and checksum manifests pass from prior and current evidence. Actionlint and remote browser/native runs remain blocked. |
+| Phase 7 product | PARTIAL | Snapshot polling, bounded exports, narrow-screen navigation, modal focus handling, mock-provider budget/outage recovery walkthrough, API inventory and OpenAPI auth/body/SSE contracts are implemented and locally tested. Remote viewport/initial-focus checks pass; authenticated browser flow, complete keyboard journey and assistive-tech review remain incomplete; raw-response field models remain incomplete. |
+| Container security and deployment | FAIL / BLOCKED | Hosted exact-source AMD64/ARM64 scans each found 11 unique HIGH CVEs (47 package records), zero CRITICAL; unchanged blocking policy rejects both. Native builds and restricted smokes pass. |
+| Final engineering verification | PARTIAL | Python 3.11/3.12/3.13 locked baselines, frontend checks, full mypy, Python/npm audits, offline lock, clean wheel and checksum manifests pass from prior and current evidence. Hosted actionlint and limited Chrome checks pass; vulnerability gate remains failing and full accessibility qualification is incomplete. |
 | Phase 7 completion / release | NO-GO | The remaining product gaps and all inherited science, security, deployment and owner-approval gates prohibit completion and release acceptance. |
 
 ## Confirmed defects and changes
@@ -172,9 +171,9 @@ No new authentication bypass, cross-principal data leak, or financial-accounting
 | Dependency license verification | PASS (prior evidence) | Phase 6F checksum-bound receipts verify BSD-3-Clause `colorama`, MIT `win32-setctime`, and bundled MIT `py-rust-stemmers`. No Python or frontend lock changed in this refinement; this prior audit was not repeated. |
 | Checksum manifests | PASS | 26 manifests, 198 entries. All 198 pass when artifact-local manifest paths are resolved relative to their manifest. Both historical README bytes match their originating Git revisions; no manifest was changed. See `scripts/verify_artifact_checksums.py`. |
 | Actionlint | BLOCKED | `actionlint` is not installed in this environment. No system tool was installed. |
-| Trivy / container scans | FAIL (blocking policy) | Prior verified AMD64 and ARM64 scans each report 11 HIGH, zero CRITICAL. No new base image was pulled or scanned; no finding was suppressed. |
-| Native AMD64/ARM64 hosted qualification | BLOCKED | Workflow exists but was not pushed or triggered. User authorization to push a reviewed validation branch and confirmation of hosted ARM64 runner availability remain required. |
-| Mobile viewport / assistive technology | BLOCKED | CUA browser host returned unavailable. CSS and keyboard handling received code review/build checks only; no WCAG 2.2 AA conformance claim. |
+| Trivy / container scans | FAIL (blocking policy) | Hosted native scans on run `48991279381` each found 47 HIGH package records / 11 unique CVEs, zero CRITICAL; no HIGH fix version was available in the report. SBOM generated for both architectures; no finding suppressed. |
+| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Exact-source builds, restricted non-root/read-only/no-cap smoke, health/readiness, ONNX, auth, exact cache, SQLite integrity/restart, and accounting probes passed on run `48991279381`. Both architecture scans fail unchanged blocking policy due 11 HIGH CVEs. A later ARM retry on run `48991383574` failed before build on transient GHCR DNS timeout. |
+| Mobile viewport / keyboard browser check | PASS (limited) | Hosted Chrome artifact from run `48991383574`: no horizontal overflow at 320/390/768/1440 px; first Tab focused the named dashboard home link. Frontend preview had no API backend and logged disconnected snapshot requests. This is not a full keyboard journey, screen-reader or WCAG 2.2 AA audit. |
 | API contracts | PARTIAL | Complete endpoint inventory, access roles, request families, response/status descriptions, and stream protocols are recorded in `API_CONTRACT_INVENTORY.md`; OpenAPI now documents auth, Anthropic request body and SSE. Raw-response field-level schemas remain unavailable on several routes. |
 | Git integrity / diff | PASS | `git diff --check`; final `git fsck --full` is recorded at final checkpoint. Read-only scan examined 185 branch commits / 2,126 objects, found no private key or GitHub token and left existing dangling objects untouched. |
 
@@ -213,11 +212,24 @@ future push. The current local branch is not a release-ready image source.
 Owner actions required:
 
 1. Supply authenticated registry access or approve a compatible alternative runtime, then rebuild and pass the unchanged blocking scans for both architectures.
-2. Authorize a branch push for the existing non-publishing native validation workflow and confirm ARM64 runner availability.
+2. Branch push and hosted ARM64 entitlement are complete; see runs `48991279381` and `48991383574`.
 3. Supply historical model provenance or approve a separate model-pair study; authorize rights-cleared data, independent custody, compute and costs, and freeze the applicable gates.
 4. Ratify the response-validity data rights, reviewers, holdout design, and wrong-hit/coverage/subgroup criteria.
 5. Ratify burst, sustained-load and outage-recovery production targets.
-6. Authorize the branch-only native/browser workflow run and review the resulting browser evidence; screen-reader and contrast review remain outstanding.
+6. Review the completed limited browser artifact; complete authenticated-flow, screen-reader and contrast verification before asserting accessibility qualification.
+
+## Remaining-action checklist
+
+- [x] Push reviewed development history after security/privacy/licensing preflight; verify remote branch and unchanged `main`.
+- [x] Run hosted native AMD64/ARM64 build, restricted smoke, SBOM and unchanged blocking Trivy policy. Build/smoke pass; both image scans fail on 11 HIGH CVEs.
+- [x] Run hosted actionlint and responsive/initial keyboard checks; artifact reviewed.
+- [ ] Obtain authenticated DHI registry access or approve a technically compatible alternative with provenance/license review; remediate all HIGH findings and rebuild both architectures.
+- [ ] Complete a fresh exact-head ARM64 retry if necessary after the recorded GHCR DNS transient.
+- [ ] Approve Phase 4C-R provenance/new-pair scope, rights-cleared cohort, independent custody/reviewers, frozen gates and compute ceiling; then execute only under that approval.
+- [ ] Approve Phase 5B rights, reviewers/adjudicator, sealed grouped holdout and frozen risk/coverage/subgroup/latency gates; collect legitimate actual-response labels.
+- [ ] Ratify or replace proposed production workload targets and complete performance qualification.
+- [ ] Complete remaining full keyboard, screen reader, contrast and authenticated browser workflow checks; no WCAG conformance is claimed.
+- [ ] Reassess release only after all applicable gates above pass. Current decision: **NO-GO**.
 
 ## Checkpoints
 
@@ -226,3 +238,14 @@ Owner actions required:
 | `3c64823be39ba4806f69a0fb872e6af3b073b348` | Phase 7 implementation baseline at session start. |
 | `8a1691c` | Consolidated audited dashboard snapshot, bounded exports, compact navigation, expanded modal focus loop and refreshed packaged assets. |
 | See final handoff commit | This acceptance matrix, issue reconciliation, handoff and roadmap status. |
+
+
+## GitHub synchronization and hosted qualification — 2026-12-12
+
+- Preflight verified the clean reviewed branch at `53ed2e352ba9d1bb4c028906da83b202041a8555`, 188 commits ahead of remote `main`, and 198/198 checksum entries across 26 manifests. The two credential-shaped history matches were inspected as synthetic test/placeholders; no real secret, private key, sensitive artifact, private data or newly introduced license concern was found. Full history scan scope and limitations remain as documented above; two subsequent workflow-only commits were reviewed.
+- Authorized ordinary Git push created `origin/v2/foundation-audit`; no force push, merge, main update, image publication or release. The branch advanced normally to `302ba6691e2aa7185ea43a63fb70cdeeaa99e43c`, then `4592a825e372aeced9b6b42e9f3fa601bc53cc21`. Remote main remained `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; current branch is 190 commits ahead.
+- Initial run `48990231466` exposed a 39-character setup-node pin and missing `v` prefix in Trivy version. These were corrected. Run `48991279381` built exact source on native AMD64 and ARM64 and passed restricted runtime smoke on both. It generated CycloneDX SBOMs with 132 components per architecture and blocking JSON Trivy reports. AMD64 image config digest: `sha256:0dd5e703970c059a0594eb569eacff46de8a144c60543b3869b30bcfe1d43221`, archive SHA-256 `8f3a56459f7004b9b7187f9344fadcaa12793f448649facafe1da84939feda11`, uploaded artifact digest `sha256:46c7d4e85e886383e81b4f68ba81af94a12fd3a9c94df316d787e628c0dae54e`. ARM64 image config digest: `sha256:515bbcef3240a450a23c3320f8a3986e083f4006a55ae00260513c5d391bd429`, archive SHA-256 `4311371acaf53752949426d41e1a4f930c15e1c82477acafa757f4502bbeae75`, uploaded artifact digest `sha256:941c94a3ab77c1ead343b8091d95bbb1aebbc489177232b14fc7b3441610e5a5`.
+- Both reports contain 192 total package records (70 LOW, 59 MEDIUM, 47 HIGH, 16 UNKNOWN), zero CRITICAL, and the same 11 unique HIGH IDs: CVE-2025-69720; CVE-2026-119373, CVE-2026-119374, CVE-2026-119379; CVE-2026-16742; CVE-2026-54369; CVE-2026-76642; CVE-2026-78408, CVE-2026-78409, CVE-2026-78410; CVE-2026-9538. All 47 HIGH records have no fixed-version value in this scan result. The gate remains blocking. No package was removed or scan policy altered.
+- Run `48991383574` passed setup-node, locked npm build, actionlint 1.7.12, Chrome responsive checks at 320/390/768/1440 px and initial keyboard focus. Its browser artifact records no overflow and first Tab focus on “SentinelGate dashboard home”; the API backend was absent, so this does not establish authenticated product-flow or WCAG conformance. Its AMD64 scan still failed the unchanged Trivy gate; its ARM retry failed before build due hosted-runner DNS timeout resolving `ghcr.io`. Earlier run `48991279381` provides successful native ARM build/smoke/scan evidence.
+- Remote actionlint found and drove a small ShellCheck correction in the wheel checksum command and browser readiness loop. Local actionlint and `git diff --check` pass. Original push preflight tests/manifests remain applicable; workflows-only commits do not change application code, dependency locks, frozen artifacts or image build instructions.
+- DHI registry credentials remain unavailable. No alternative image or newer base was built on hosted infrastructure. The 11 CVEs remain release blockers. Phase 4C-R, Phase 5B and owner-ratified performance targets remain unapproved and unresolved. Release decision: **NO-GO**.
