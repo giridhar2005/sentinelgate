@@ -93,3 +93,11 @@ The proposed local gates are preregistered here and do not constitute an owner-r
 # With the model and loopback sandbox as in 6E.4, use this exact registration source.
 python -m benchmarks.gateway_qualification --mode holdout --seed 66103 --output /tmp/phase6f-holdout-66103.json.gz
 ```
+
+### Exact-source local decisions
+
+All registered local gates passed at `a946684`. The three independently generated windows completed 3,600/3,600 paced offers with no drops or errors. Goodput was 59.68–60.03/s, p95 121.92–126.31 ms and p99 155.37–172.66 ms. Observed process high-water RSS was 315.9–320.8 MiB. Each normal c4 and burst c32 window completed 320/320. Burst p99 rose to 932–1,219 ms. This passed the registered completion criterion and records a qualification limit for latency-sensitive burst traffic.
+
+Each of the three slow cells completed 48/48 with p95 156–274 ms. The three outage cells returned 48/48 expected 503s, using 15–17 total upstream attempts each. The three exhausted-budget cells returned 48/48 expected 429s and made zero upstream attempts. Every attempted fixture request had a terminal ledger disposition. The controlled eight-slot repeat rejected all 24 forced excess requests before dispatch, and the first recovered response took 15.74 ms. The separate one-worker cell completed 96/96, preserved 96 audits and settled exactly 96 attempts. All measured arms use synthetic fixtures and exact source-hashed model-serving inputs. [Raw holdout and overload windows](../../benchmarks/artifacts/phase6f/)
+
+**Local qualification PASS. Production qualification remains blocked.** The next decision uses restricted Linux smoke, full source and lock checks, and the existing default-deny image security gate.

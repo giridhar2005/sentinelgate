@@ -3,6 +3,7 @@
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
+- **Phase 6F.4 verified locally.** Exact source `a946684` passed the [registered holdout](docs/research/PHASE6F_COMPETITIVE.md#exact-source-local-decisions) with 3,600/3,600 paced completions and zero drops, plus the slow, outage, budget, burst and overload checks. Burst p99 reached 1.22 s. Next is the exact source and container matrix.
 - **Phase 6F.3 verified.** The [paired regression record](docs/research/PHASE6F_COMPETITIVE.md#6f3-paired-runtime-regression-check) verifies cache and accounting parity. Exact c4 and short c16 tails moved adversely in all three pairs. The corrected runtime improves recovery evidence and some mixed cells, and causal profiling did not justify another production change. Next is the registered exact-source holdout.
 - **Phase 6F.2 verified.** The [six matched local trials](docs/research/PHASE6F_COMPETITIVE.md#measured-comparison) completed all 17,280 nominal requests across the two authenticated gateways and direct fixture. SentinelGate showed higher concurrent goodput in this lane, with worse tails in several cells and a slower post-outage probe under its circuit cooldown. Next is the paired runtime regression check.
 - **Phase 6F.1 verified.** The [architecture survey](docs/research/PHASE6F_COMPETITIVE.md#6f1-competitor-architecture) pins all six requested projects and the vLLM deployment stack, confirms their license scope and identifies candidate authenticated proxy comparisons. Next is a bounded loopback benchmark.
