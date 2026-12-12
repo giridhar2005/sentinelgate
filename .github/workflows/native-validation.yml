@@ -48,7 +48,7 @@ jobs:
           google-chrome --headless=new --no-sandbox --disable-gpu \
             --remote-debugging-port=9222 --user-data-dir="$RUNNER_TEMP/chrome-profile" \
             about:blank > "$RUNNER_TEMP/chrome.log" 2>&1 &
-          for attempt in {1..40}; do
+          for ((attempt = 0; attempt < 40; attempt++)); do
             if curl --fail --silent http://127.0.0.1:4173/ >/dev/null && \
               curl --fail --silent http://127.0.0.1:9222/json/version >/dev/null; then
               break
