@@ -25,7 +25,6 @@ jobs:
     permissions:
       contents: read
     env:
-      HF_HUB_OFFLINE: "1"
       HF_HUB_DISABLE_TELEMETRY: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +44,7 @@ jobs:
       - name: Run fresh 30-minute open-loop mock holdout
         env:
           FASTEMBED_CACHE_PATH: ${{ runner.temp }}/fastembed
+          HF_HUB_OFFLINE: "1"
         run: |
           uv run --no-sync python benchmarks/gateway_soak.py \
             --profile qualification --qualification-seed 20261212 \
@@ -86,7 +86,6 @@ jobs:
         env:
           SENTINELGATE_ADMIN_TOKEN: browser-check-admin-token-not-for-production-0123456789
           SENTINELGATE_DB: ${{ runner.temp }}/browser-gateway.sqlite
-          DEMO_MODE: "true"
         run: |
           uv sync --locked --no-dev --python 3.12
           uv run --no-sync uvicorn sentinelgate.main:app --host 127.0.0.1 --port 8000 \

@@ -1,3 +1,5 @@
+ARG PYTHON_BASE_IMAGE=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
 FROM node:24.23.0-alpine3.23@sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35 AS frontend-builder
 
 WORKDIR /frontend
@@ -8,7 +10,6 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb AS uv
 
-ARG PYTHON_BASE_IMAGE=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 FROM ${PYTHON_BASE_IMAGE} AS python-base
 
 FROM python-base AS python-builder
@@ -33,11 +34,10 @@ ARG PRUNE_UNUSED_OS_PACKAGES=0
 # glibc/OpenSSL package sets in lockstep and fail if a pinned version is absent.
 RUN if [ "$PRUNE_UNUSED_OS_PACKAGES" = "1" ]; then \
         apt-get -o APT::Update::Error-Mode=any update && \
-        installed="$(for package in acl bsdutils libacl1 libblkid1 liblastlog2-2 libmount1 libncursesw6 libsystemd0 libtinfo6 libudev1 libuuid1 login mount ncurses-base ncurses-bin util-linux; do \
+        installed="$(for package in acl libacl1 liblastlog2-2 libsystemd0 libudev1; do \
             dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null | grep -qx installed && printf '%s\n' "$package"; \
         done)" && \
         if [ -n "$installed" ]; then printf '%s\n' "$installed" | xargs apt-get purge --yes --no-install-recommends; fi && \
-        apt-get autoremove --purge --yes && \
         rm -rf /var/lib/apt/lists/*; \
     else \
         apt-get -o APT::Update::Error-Mode=any update && \

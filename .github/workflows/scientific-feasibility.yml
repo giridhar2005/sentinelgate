@@ -1,9 +1,6 @@
 name: Pinned-model and SQuAD development feasibility (no promotion)
 
 on:
-  push:
-    branches:
-      - v2/foundation-audit
   workflow_dispatch:
 
 permissions:
