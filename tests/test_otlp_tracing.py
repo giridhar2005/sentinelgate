@@ -4,7 +4,6 @@ import asyncio
 import re
 
 import pytest
-from starlette.testclient import TestClient
 
 from sentinelgate.core.telemetry_otlp import OTLPExporter, OTLPSpan, TraceContext
 from sentinelgate.main import create_app
@@ -69,11 +68,11 @@ def test_otlp_span_json_schema():
     assert attr_map["cache.hit"]["boolValue"] is False
 
 
-def test_traceparent_header_propagation_on_chat_completions(tmp_path):
+def test_traceparent_header_propagation_on_chat_completions(tmp_path, gateway_client):
     """Test POST /v1/chat/completions preserves trace_id and returns traceparent."""
     db_file = str(tmp_path / "test_traceparent.db")
     app = create_app(db_path=db_file)
-    client = TestClient(
+    client = gateway_client(
         app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     )
 

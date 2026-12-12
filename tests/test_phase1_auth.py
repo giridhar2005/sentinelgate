@@ -4,6 +4,7 @@ import io
 import logging
 import os
 import sqlite3
+import tempfile
 from contextlib import closing
 
 import httpx
@@ -95,8 +96,13 @@ def get_all_testable_routes(app):
     return deduped
 
 
-_app_for_enumeration = create_app()
-ALL_ROUTES = get_all_testable_routes(_app_for_enumeration)
+with tempfile.TemporaryDirectory(prefix="sentinelgate-test-routes-") as scratch:
+    _app_for_enumeration = create_app(db_path=os.path.join(scratch, "routes.db"))
+    try:
+        ALL_ROUTES = get_all_testable_routes(_app_for_enumeration)
+    finally:
+        _app_for_enumeration.state.cache.close()
+del _app_for_enumeration
 
 
 @pytest.fixture
@@ -108,7 +114,10 @@ def clean_client(test_app):
     valid_key = new_vk["key"]
     reset_ip_failures("testclient")
     reset_ip_failures("127.0.0.1")
-    return client, app, valid_key
+    try:
+        yield client, app, valid_key
+    finally:
+        client.close()
 
 
 @pytest.mark.parametrize("path,method", ALL_ROUTES)
@@ -351,12 +360,14 @@ def test_normal_startup_requires_configured_admin_token(monkeypatch, tmp_path, c
     assert not db_path.exists()
 
 
-def test_demo_auth_only_on_a_direct_local_connection(monkeypatch, tmp_path):
+def test_demo_auth_only_on_a_direct_local_connection(monkeypatch, tmp_path, gateway_client):
     monkeypatch.setenv("DEMO_MODE", "true")
     app = create_app(db_path=str(tmp_path / "demo.db"))
     loopback = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 5000)}
-    client = TestClient(app, **loopback)
+    client = gateway_client(app, **loopback)
     assert client.get("/v1/models").status_code == 200
     assert client.get("/v1/models", headers={"Forwarded": "for=192.0.2.1"}).status_code == 401
-    remote = TestClient(app, base_url="http://192.0.2.2:8000", client=("192.0.2.1", 5000))
-    assert remote.get("/v1/models").status_code == 401
+    with closing(
+        TestClient(app, base_url="http://192.0.2.2:8000", client=("192.0.2.1", 5000))
+    ) as remote:
+        assert remote.get("/v1/models").status_code == 401

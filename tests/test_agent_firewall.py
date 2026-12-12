@@ -2,8 +2,6 @@
 
 import json
 
-from starlette.testclient import TestClient
-
 from sentinelgate.main import create_app
 from sentinelgate.services.agent_guard import AgentToolGuard
 
@@ -120,11 +118,11 @@ def test_agent_tool_guard_response_sanitization():
     assert sanitized["choices"][0]["finish_reason"] == "stop"
 
 
-def test_mcp_proxy_firewall_blocks_destructive_tool(tmp_path):
+def test_mcp_proxy_firewall_blocks_destructive_tool(tmp_path, gateway_client):
     """Test POST /v1/mcp/proxy intercepts dangerous MCP execution."""
     db_file = str(tmp_path / "test_mcp.db")
     app = create_app(db_path=db_file)
-    client = TestClient(
+    client = gateway_client(
         app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     )
 
@@ -148,11 +146,11 @@ def test_mcp_proxy_firewall_blocks_destructive_tool(tmp_path):
     assert "blocked tool execution" in data["result"]["content"][0]["text"].lower()
 
 
-def test_mcp_proxy_firewall_allows_safe_tool(tmp_path):
+def test_mcp_proxy_firewall_allows_safe_tool(tmp_path, gateway_client):
     """Test POST /v1/mcp/proxy approves safe MCP execution."""
     db_file = str(tmp_path / "test_mcp_safe.db")
     app = create_app(db_path=db_file)
-    client = TestClient(
+    client = gateway_client(
         app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     )
 
@@ -202,11 +200,11 @@ def test_validate_mcp_target_ssrf_mitigation():
     assert err is None
 
 
-def test_mcp_proxy_blocks_ssrf_target_header(tmp_path):
+def test_mcp_proxy_blocks_ssrf_target_header(tmp_path, gateway_client):
     """Test POST /v1/mcp/proxy rejects SSRF attempts in X-MCP-Target header with HTTP 400."""
     db_file = str(tmp_path / "test_mcp_ssrf.db")
     app = create_app(db_path=db_file)
-    client = TestClient(
+    client = gateway_client(
         app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     )
 
@@ -231,11 +229,11 @@ def test_mcp_proxy_blocks_ssrf_target_header(tmp_path):
     assert "rejected upstream target" in data["error"]["message"].lower()
 
 
-def test_mcp_proxy_sanitizes_upstream_communication_failure(tmp_path):
+def test_mcp_proxy_sanitizes_upstream_communication_failure(tmp_path, gateway_client):
     """Ensure upstream network/forwarding errors do not expose raw Python exceptions."""
     db_file = str(tmp_path / "test_mcp_fail.db")
     app = create_app(db_path=db_file)
-    client = TestClient(
+    client = gateway_client(
         app, headers={"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
     )
 

@@ -37,6 +37,32 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip_model)
 
 
+def _close_app(app):
+    async def close_resources():
+        try:
+            await app.state.router.close()
+        finally:
+            try:
+                await app.state.workers.close()
+            finally:
+                app.state.cache.close()
+
+    asyncio.run(close_resources())
+
+
+@pytest.fixture
+def gateway_client(request):
+    """Own test clients whose app lifespan is deliberately skipped."""
+
+    def make(app, **client_options):
+        request.addfinalizer(lambda: _close_app(app))
+        client = TestClient(app, **client_options)
+        request.addfinalizer(client.close)
+        return client
+
+    return make
+
+
 @pytest.fixture
 def test_app():
     from sentinelgate.main import create_app
@@ -116,13 +142,8 @@ def test_app():
 
     yield client, app_instance
 
-    async def close_resources():
-        await app_instance.state.router.close()
-        await app_instance.state.workers.close()
-        app_instance.state.cache.close()
-
     client.close()
-    asyncio.run(close_resources())
+    _close_app(app_instance)
     if os.path.exists(db_path):
         try:
             os.remove(db_path)

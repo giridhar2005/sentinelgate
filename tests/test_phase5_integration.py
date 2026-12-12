@@ -8,13 +8,12 @@ import httpx
 import pytest
 import respx
 import yaml
-from starlette.testclient import TestClient
 
 from sentinelgate.main import create_app
 
 
 @pytest.fixture
-def integration_app(tmp_path):
+def integration_app(tmp_path, gateway_client):
     db_file = str(tmp_path / "integration_test.db")
     cfg_file = str(tmp_path / "config.yaml")
     config_dict = {
@@ -67,7 +66,7 @@ def integration_app(tmp_path):
         yaml.dump(config_dict, f)
 
     app = create_app(config_path=cfg_file, db_path=db_file)
-    client = TestClient(app)
+    client = gateway_client(app)
     return client, app
 
 
