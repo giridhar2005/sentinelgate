@@ -418,3 +418,55 @@ async def test_cancelled_validation_wait_does_not_submit_or_leak_capacity():
             assert await asyncio.wait_for(pool.run_completion(lambda: "complete"), 5) == "complete"
         finally:
             await pool.close()
+
+
+@pytest.mark.asyncio
+async def test_admitted_authentication_audit_survives_worker_contention(tmp_path, monkeypatch):
+    from sentinelgate.core.database import init_db
+    from sentinelgate.core.runtime import RequestRuntime, current_runtime
+    from sentinelgate.core.security import _emit_audit
+
+    path = str(tmp_path / "audit-contention.db")
+    init_db(path)
+    pool = BoundedWorkers(workers=1, capacity=1)
+    occupied, attempting_audit = asyncio.Event(), asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+
+    def hold():
+        loop.call_soon_threadsafe(occupied.set)
+        assert release.wait(timeout=5)
+
+    def track(run):
+        async def tracked(fn, *args, **kwargs):
+            if fn.__name__ == "record_audit_event":
+                attempting_audit.set()
+            return await run(fn, *args, **kwargs)
+
+        return tracked
+
+    monkeypatch.setattr(pool, "run", track(pool.run))
+    monkeypatch.setattr(pool, "run_completion", track(pool.run_completion))
+    context = current_runtime.set(RequestRuntime(RuntimeConfig()))
+    blocker = asyncio.create_task(pool.run(hold))
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(db_path=path, workers=pool))
+    )
+    try:
+        await asyncio.wait_for(occupied.wait(), timeout=5)
+        audit = asyncio.create_task(
+            _emit_audit(request, "auth.success", "success", "fixture", "test")
+        )
+        try:
+            await asyncio.wait_for(attempting_audit.wait(), timeout=5)
+        finally:
+            release.set()
+        await asyncio.wait_for(audit, timeout=5)
+    finally:
+        release.set()
+        await blocker
+        await pool.close()
+        current_runtime.reset(context)
+    with get_db(path) as conn:
+        row = conn.execute("SELECT event_type, principal_id FROM audit_events").fetchone()
+        assert row is not None and tuple(row) == ("auth.success", "fixture")

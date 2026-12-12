@@ -15,7 +15,6 @@ from typing import Any
 
 from benchmarks.gateway_soak import Job, gateway, send, window
 from sentinelgate.core.database import get_db
-from sentinelgate.core.runtime_metrics import Event
 
 
 def ledger_state(app: Any) -> dict[str, Any]:
@@ -104,12 +103,14 @@ async def overload() -> dict[str, Any]:
             [Job("long", f"worker-test-{i}", i % 2) for i in range(96)],
             24,
         )
-        assert worker_capacity["runtime_events"].get(Event.WORKERS_SATURATED, 0) > 0
         assert worker_capacity["peak_worker_outstanding_sampled"] <= 1
-        assert set(worker_capacity["statuses"]) <= {200, 503}
-        passed = [sample for sample in worker_capacity["samples"] if sample["complete"]]
-        assert len(passed) == worker_capacity["statuses"].get(200, 0)
-        assert ledger_state(app)["counts"] == {"settled": sum(counts.values())}
+        assert all(sample["complete"] for sample in worker_capacity["samples"])
+        assert ledger_state(app)["counts"] == {"settled": worker_capacity["scheduled"]}
+        with get_db(app.state.db_path) as conn:
+            worker_capacity["auth_audits"] = conn.execute(
+                "SELECT COUNT(*) FROM audit_events WHERE event_type='auth.success'"
+            ).fetchone()[0]
+        assert worker_capacity["auth_audits"] == worker_capacity["scheduled"]
     return {
         "sweep": sweep,
         "held_slots_status": dict(Counter(sample.status for sample in occupied_results)),

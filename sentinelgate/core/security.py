@@ -20,6 +20,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from sentinelgate._version import __version__
+from sentinelgate.core.runtime import current_runtime
 from sentinelgate.services.audit import record_audit_event
 
 logger = logging.getLogger("sentinelgate.security")
@@ -181,6 +182,9 @@ async def _emit_audit(
         workers = getattr(request.app.state, "workers", None)
         if workers is None:
             await asyncio.to_thread(record_audit_event, **fields)
+        elif current_runtime.get() is not None:
+            # Inference admission bounds the requests that can wait for audit.
+            await workers.run_completion(record_audit_event, **fields)
         else:
             await workers.run(record_audit_event, **fields)
     except Exception:
