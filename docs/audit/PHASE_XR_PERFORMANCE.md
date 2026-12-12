@@ -1,0 +1,7 @@
+# Phase X-R performance verification
+
+The [X.5 closure matrix](PHASE_X5_PERFORMANCE_CLOSURE.md) is the source for unresolved transport ingress, SQLite writer admission, semantic-hit and short-miss tails, old Phase 3D boundaries, and worker scheduling. The 6D large-body lifetime correction is already verified. Existing gateway traces already report worker and database stages, provider attempts, throughput, tails, CPU, memory and errors. Avoid comparing unpaired percentiles or re-running unchanged sustained measurements. Phase 6E is out of scope.
+
+## New targeted comparison
+
+The prior single-flight comparison mixed revision and treatment. Here both arms use the current `SemanticCache` and keep its vector memo. Set the in-flight identity capacity to zero in the control process scope to isolate coordination. Each pair shares the exact same shuffled request waves. Every wave contains fresh identities with a predeclared number of identical pairs and there is a distinct warmup identity range. Use fixed synthetic 1 ms encoders, 4 and 16 worker threads, 16 waves per trial, seeds 34631 and 62983, and five alternating-order repetitions per seed. Report the two arms, paired median deltas, p50/p95/p99, measured wave-arrival skew, throughput, CPU, RSS, encoder calls and errors. No network or SQLite transaction is on this microbenchmark's timed path. Do not extrapolate from its arrival distribution to live traffic.
