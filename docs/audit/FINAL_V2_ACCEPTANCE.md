@@ -9,8 +9,8 @@ Release decision: **NO-GO**. This is a locally verified engineering checkpoint, 
 ## Latest final-blocker execution update — 2026-12-13
 
 Starting remote branch head was `5301e8dcaf4bef3a5cee1289548053e8edc02204`;
-latest verified checkpoint is `237d6046ab9ab050e52b5a88b4781b81ebe10416`
-(210 commits ahead of main before this documentation checkpoint), and
+latest pushed checkpoint is `31e8fca895510f0df26afdbabfc20a08a3621289`
+(211 commits ahead of main), and
 `origin/main` remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Commits
 `ec60ec4`, `cb11260` and `3011dd5` add typed response schemas, correct the
 benchmark accounting and provider-probe invariants, and fix a browser harness
@@ -18,15 +18,17 @@ selector. Exact-source native run `49012705217` passed AMD64/ARM64 builds,
 restricted runtime smoke and SBOM, but unchanged blocking Trivy scans fail on
 11 HIGH findings per architecture. Its browser job found an unused variable
 in the DHI credential diagnostic and stopped before Chrome startup. The
-variable was removed in `d592a0f`, and Actionlint passes locally. The `237d604`
-path-filter fix makes candidate-workflow changes trigger native validation;
-exact-source run `49016604140` is running, including the hosted browser check.
-Chrome launched but admin sign-in failed: the gateway setup request with
-authorization returned 200, while browser snapshot requests returned 401.
-This isolates the failure to the harness not updating the React-controlled
-token input; the product API authorization path passed its setup probe. The
-harness now types with CDP key events and checks submit enablement before Enter.
-Node syntax passes; a hosted rerun is pending this change.
+variable was removed in `d592a0f`, and Actionlint passes locally. Run
+`49016604140` built and smoked both native architectures, generated SBOMs, and
+failed unchanged blocking scans. Chrome launched; the gateway setup's
+authenticated request returned 200, but browser dashboard requests returned
+401. The first harness adjustment in `31e8fca` still failed that authenticated
+flow in run `49018768466`; the precise browser-side cause remains unresolved.
+A token-safe diagnostic and explicit Tab-to-submit keyboard flow are in the
+current local diff. This is not evidence of a product authorization defect:
+the hosted setup request and sandbox API request succeeded.
+Browser diagnostic artifact `16635376851` (2,953 bytes) has SHA-256
+`6445de90cadcb71937bf5fce0d3e579be9332d89fdfd9e3ed4c33a28026313fc`.
 Corrected holdout `49012705217` completed with 108,000 scheduled, 11,499
 generator drops, 96,501 admitted, and 96,497 valid 200 responses. Admitted
 goodput was 99.996%; p99 was 1,556.4 ms, peak RSS 418,308,096 B, worker queue
@@ -35,6 +37,16 @@ and p99 gates failed. Recovery made one probe for each provider, reached
 recovery 3.53 seconds after probe admission and 33.65 seconds after restoration,
 and passed accounting, but only 142/180 responses succeeded and steady p99 was
 1,945.3 ms. The holdout failed unchanged criteria. Holdout
+raw-data artifact 16635311906 is 185,858,171 bytes with artifact SHA-256
+`d3ecd91830ad7d9869c1049f0005e996f0eb68849566777ebee45cc57d1802fd`.
+The `237d604` holdout also failed its accounting invariant, but its exported row
+omitted component diagnostics because the result was copied before those fields
+were attached. The current local source corrects this evidence-ordering defect
+and adds a regression test; it does not reclassify the earlier result as a
+production accounting failure or a pass. Run `49018768466` at `31e8fca` passed
+native builds and restricted smoke, failed both unchanged Trivy scans, and
+failed the hosted sign-in flow. Its holdout remains in progress; no outcome is
+reported yet.
 `49009351153` completed with 108,000 scheduled, 5,233 generator
 drops, 102,767 admitted and 102,766 valid responses; admitted goodput passed,
 but p99 (1,295.5 ms) and zero-drop targets failed. Peak RSS was 421,842,944 B;
@@ -56,10 +68,10 @@ remain. The secret must be available at the repository scope or its GitHub
 environment must be explicitly bound to the job; do not transmit secret values
 through chat.
 
-Local verification after the current source changes: `uv run --locked pytest
--q` reports **657 passed, 9 skipped**; coverage was not measured in this run.
-The focused benchmark profile tests report **8 passed**. Mypy is clean on 62
-source files; Ruff and formatting checks pass; frontend ESLint, TypeScript and
+Locked project suite on Python 3.11.18, 3.12.16, and 3.13.18 reports **658
+passed, 9 skipped per interpreter**; coverage was not measured. Focused
+benchmark profile tests report **10 passed**. Mypy passes on 64 applicable
+files; Ruff and formatting checks pass; frontend ESLint, TypeScript and
 production build pass; npm production audit reports zero vulnerabilities.
 Pinned Actionlint 1.7.12, offline lock verification, all 198 artifact
 checksums across 26 manifests, browser-script syntax and `git diff --check`
@@ -352,12 +364,29 @@ No new authentication bypass, cross-principal data leak, or financial-accounting
 | Checksum manifests | PASS | 26 manifests, 198 entries. All 198 pass when artifact-local manifest paths are resolved relative to their manifest. Both historical README bytes match their originating Git revisions; no manifest was changed. See `scripts/verify_artifact_checksums.py`. |
 | Actionlint | PASS | `./scripts/run_actionlint.sh -color` verifies bundled actionlint 1.7.12 and reports pass after the latest workflow-path changes. |
 | Trivy / container scans | FAIL (blocking policy) | Hosted native scans on run `48991279381` each found 47 HIGH package records / 11 unique CVEs, zero CRITICAL; no HIGH fix version was available in the report. SBOM generated for both architectures; no finding suppressed. |
-| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Run `49012705217` exact-source native builds, restricted smoke and SBOM pass; unchanged blocking scans fail on 11 HIGH CVEs per architecture. Run `49016604140` rechecks current `237d604`; builds/smokes pass and scans remain blocking failures. Candidate runs `49013895597` and `49014783592` made no image: workflow password secret unavailable and Wolfi Python 3.12 builder returned not found. |
-| Mobile viewport / keyboard browser check | PARTIAL | Hosted run `49009351153` passed sign-in and viewport sizing but failed Traffic navigation on a hidden desktop link. Local Brave verified sign-in, Traffic, filters, virtual-key dialog/Escape focus return, sign-out and degraded refresh. Run `49012705217` stopped at Actionlint; `49016604140` passed Actionlint and launched Chrome but failed sign-in because the harness DOM setter did not update React state, causing browser API calls to return 401. The harness now uses CDP keyboard entry and checks submit enablement; hosted rerun is pending. No screen-reader, contrast or WCAG 2.2 AA conformance is claimed. |
+| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Runs `49016604140` at `237d604` and `49018768466` at `31e8fca` built/smoked both architectures; Trivy remains blocked on 11 HIGH CVEs each. Run `49016604140` Docker image IDs: AMD64 `sha256:6e150788e37a3d0fbd6596bb38d667da8f41060c70393cb985c0ce4886e9a1d5`, ARM64 `sha256:975e472eac16ac66b64a13cfe2c2ebfbb8b5f3f4aaffd9c6254835fef5fc6509`; both use `python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`. Candidate runs `49013895597` and `49014783592` made no DHI image: workflow password secret unavailable; Wolfi Python 3.12 builder returned not found. |
+| Mobile viewport / keyboard browser check | PARTIAL | Hosted run `49009351153` passed sign-in and viewport sizing but failed Traffic navigation on a hidden desktop link. Local Brave verified sign-in, Traffic, filters, virtual-key dialog/Escape focus return, sign-out and degraded refresh. Runs `49016604140` and `49018768466` launched Chrome but dashboard requests remained unauthenticated after the harness sign-in attempt; gateway setup authentication and sandbox checks passed. A token-safe request diagnostic and Tab-to-submit keyboard flow are in the local diff; hosted authenticated browser verification remains outstanding. No screen-reader, contrast or WCAG 2.2 AA conformance is claimed. |
 | API contracts | PASS (local) | `API_CONTRACT_INVENTORY.md` records endpoint roles, request families, response/status behavior and stream/file media. Field-level OpenAPI responses cover the previously untyped JSON families; provider extension fields remain extensible. Regression tests and existing route tests pass locally; exact-source hosted verification is pending. |
 | Git integrity / diff | PASS | `git diff --check`; final `git fsck --full` is recorded at final checkpoint. Read-only scan examined 185 branch commits / 2,126 objects, found no private key or GitHub token and left existing dangling objects untouched. |
 
+Hosted evidence checksums for run `49016604140`: AMD64 artifact `16634743642`
+SHA-256 `a943a063c2a62c1d3be62ebe3cfaa25d344993290f9c448412b03886b64bf02d`;
+ARM64 artifact `16634469830` SHA-256
+`b0adea190e7915194d5cf6b8b91a508d7e06d0c709ab308b572ce66e7ee6e394`; browser
+artifact `16635376851` SHA-256
+`6445de90cadcb71937bf5fce0d3e579be9332d89fdfd9e3ed4c33a28026313fc`.
+
+Run `49018768466` browser diagnostic artifact `16637010443` is 2,945 bytes,
+SHA-256 `b8e74a1847ba9505a8edc88ce69f544ad40f93ca9cbec6e61f152bfd64bd1acc`.
+Its captured gateway log confirms setup auth and sandbox calls returned 200,
+then the browser snapshot calls returned 401. It contains no token values.
+
 The seven skips are optional dependency/platform cases documented by the prior locked suite; the two deselections are the separately marked ONNX/model integration cases. No test was skipped to mask a failing assertion. The research-overlay result is carried forward, not represented as a fresh run.
+
+The local short benchmark smoke could not initialize its required pinned offline
+BGE encoder snapshot and stopped before issuing workload requests. No model was
+downloaded and no performance result is inferred from that attempt; the exact-
+source hosted holdout provisions the locked snapshot independently.
 
 ## Container, scientific, and performance blockers
 

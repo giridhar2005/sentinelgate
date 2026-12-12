@@ -1,5 +1,17 @@
 # SentinelGate v2 roadmap
 
+## Live checkpoint note — 2026-12-13
+
+The pushed development head is `31e8fca895510f0df26afdbabfc20a08a3621289`
+(211 commits ahead of `main`). Hosted run `49018768466` passed native
+AMD64/ARM64 build and restricted runtime smoke, failed the unchanged image
+vulnerability gates, and failed the authenticated Chrome dashboard flow; its
+30-minute performance qualification remains in progress. A local benchmark
+reporting defect was found: accounting failure counters were omitted from the
+serialized row. Its correction and regression coverage are in the current
+uncommitted diff. Release remains NO-GO; product work does not waive container,
+independent science, or ratified performance acceptance.
+
 ## Latest final-blocker evidence — 2026-12-13
 
 The API contract work added field-level OpenAPI response schemas for

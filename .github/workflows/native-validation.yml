@@ -69,7 +69,7 @@ jobs:
           import gzip, json, sys
           report = json.loads(gzip.decompress(open(sys.argv[1], "rb").read()))
           main, recovery = report["rows"]
-          print(json.dumps({"main": {key: main[key] for key in ("scheduled", "duration_s", "statuses", "generator_drops", "admitted", "complete_valid", "latency_ms", "success_latency_ms", "process_high_water_rss_bytes", "peak_worker_outstanding_sampled", "peak_worker_queue_sampled", "owner_targets")}, "recovery": recovery}, indent=2))
+          print(json.dumps({"main": {key: main[key] for key in ("scheduled", "duration_s", "statuses", "generator_drops", "admitted", "complete_valid", "latency_ms", "success_latency_ms", "process_high_water_rss_bytes", "peak_worker_outstanding_sampled", "peak_worker_queue_sampled", "accounting_invariants", "owner_targets")}, "recovery": recovery}, indent=2))
           assert main["owner_targets"]["all_pass"], "one or more sustained-load thresholds failed"
           assert recovery["targets"]["all_pass"], "one or more outage-recovery thresholds failed"
           PY

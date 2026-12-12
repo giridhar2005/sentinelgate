@@ -70,6 +70,11 @@ jobs:
           # Safe booleans only: first is username, second is password.
           printf 'registry_credential_presence_pair=%s,%s\n' "$username_present" "$password_present"
           echo "DHI credential presence check: username=$username_present password=$password_present" >> "$GITHUB_STEP_SUMMARY"
+      - name: Require DHI credentials for candidate qualification
+        if: steps.credentials.outputs.available != 'true'
+        run: |
+          echo "DHI candidate blocked: configure both DHI_USERNAME and DHI_PASSWORD as repository secrets, or bind the GitHub environment that owns them to this job." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Authenticate for read-only DHI pulls
         if: steps.credentials.outputs.available == 'true'
         run: printf '%s' "$DHI_PASSWORD" | docker login dhi.io --username "$DHI_USERNAME" --password-stdin
@@ -187,6 +192,11 @@ jobs:
             printf 'Wolfi %s base: %s\n' "$kind" "$image" >> "$GITHUB_STEP_SUMMARY"
           done
           echo "available=$available" >> "$GITHUB_OUTPUT"
+      - name: Require compatible pinned Python 3.12 registry images
+        if: steps.access.outputs.available != 'true'
+        run: |
+          echo "Chainguard candidate blocked: the configured compatible Python 3.12 builder/runtime tags are unavailable to this job." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Build exact source on the native architecture
         if: steps.access.outputs.available == 'true'
         id: image

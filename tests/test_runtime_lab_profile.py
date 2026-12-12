@@ -5,7 +5,12 @@ import sqlite3
 
 import pytest
 
-from benchmarks.gateway_soak import ledger_snapshot, one_probe_per_provider
+from benchmarks.gateway_soak import (
+    accounting_evidence,
+    accounting_invariants_pass,
+    ledger_snapshot,
+    one_probe_per_provider,
+)
 from benchmarks.phase6b_trace import (
     TRACE_ID,
     CorrelatedASGI,
@@ -208,3 +213,40 @@ def test_qualification_probe_invariant_is_scoped_per_provider() -> None:
     assert one_probe_per_provider([("openai", 1.0), ("groq", 1.1)])
     assert not one_probe_per_provider([("openai", 1.0), ("openai", 1.2)])
     assert not one_probe_per_provider([])
+
+
+def test_accounting_evidence_keeps_failing_reconciliation_counts() -> None:
+    evidence = accounting_evidence(
+        {"attempts": 7, "unresolved": 0, "duplicate_attempt_ids": 0},
+        {"attempts": 18, "unresolved": 2, "duplicate_attempt_ids": 1},
+        upstream_call_delta=10,
+        unauthorized_probe={"status": 401, "upstream_call_delta": 0, "ledger_attempt_delta": 0},
+    )
+
+    assert evidence == {
+        "attempt_delta": 11,
+        "upstream_call_delta": 10,
+        "unresolved_attempts": 2,
+        "duplicate_attempt_ids": 1,
+        "provider_attempt_delta_matches_mock_calls": False,
+        "all_attempts_finalized": False,
+        "unique_attempt_ids": False,
+        "unauthorized_probe": {
+            "status": 401,
+            "upstream_call_delta": 0,
+            "ledger_attempt_delta": 0,
+        },
+    }
+    assert not accounting_invariants_pass(evidence)
+
+
+def test_accounting_diagnostics_do_not_change_boolean_acceptance_gate() -> None:
+    evidence = accounting_evidence(
+        {"attempts": 7, "unresolved": 0, "duplicate_attempt_ids": 0},
+        {"attempts": 17, "unresolved": 0, "duplicate_attempt_ids": 0},
+        upstream_call_delta=10,
+        unauthorized_probe={"status": 401, "upstream_call_delta": 0, "ledger_attempt_delta": 0},
+    )
+
+    assert accounting_invariants_pass(evidence)
+    assert evidence["attempt_delta"] == 10

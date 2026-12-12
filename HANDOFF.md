@@ -1,5 +1,42 @@
 # SentinelGate v2 handoff
 
+## Resume update — 2026-12-13
+
+- Pushed source remains `31e8fca895510f0df26afdbabfc20a08a3621289`; 211
+  commits ahead of unchanged `origin/main` (`aafd095ff5838bb174e492c8f3ec54a33c78eb59`).
+- Exact-source hosted run `49018768466` built and restricted-smoked AMD64 and
+  ARM64 successfully; both unchanged Trivy gates failed. The hosted dashboard
+  setup's authenticated API and sandbox calls succeeded, while the Chrome
+  browser's later dashboard requests returned 401. This remains an unresolved
+  harness/product-flow discrepancy; do not characterize it as fixed.
+  The 30-minute performance cell is still running at the time of this update.
+- The earlier `237d604` holdout serialized `accounting_invariants_pass=false`
+  without the underlying counters: it copied its output row before attaching
+  the invariant details. The local diff fixes the evidence ordering and records
+  attempt delta, mock call delta, unresolved reservations, duplicate IDs, and
+  the unauthorized probe outcome. Regression tests cover both passing and
+  deliberately failing reconciliation without changing the boolean gate.
+  Focused suite: **10 passed**; targeted mypy, Ruff,
+  format, Actionlint, browser-script syntax, and `git diff --check` pass.
+- The container candidate workflow now exits nonzero when DHI credentials or
+  compatible pinned Wolfi Python 3.12 tags are unavailable, instead of leaving
+  a green run with skipped build/scan steps. No credentials are printed.
+- All 198 artifact checksum entries across 26 manifests pass. `git fsck
+  --full` succeeds and reports the same 12 pre-existing dangling blobs; none
+  were removed. Worktree includes benchmark, regression, browser harness,
+  candidate workflow, and acceptance-report edits. These changes are not yet
+  committed or synchronized.
+- A local short benchmark smoke was attempted but stopped before workload
+  traffic because this Mac does not have the pinned offline BGE snapshot
+  (`An offline pinned BGE snapshot is required`). No download was initiated;
+  this is an environment prerequisite, not a measured performance result.
+- Next: wait for the 49018768466 holdout result, inspect its full output;
+  finish diagnostics, run affected checks, update issue/handoff/roadmap and
+  acceptance records, create a local checkpoint, then push normally to the
+  authorized development branch to trigger the new exact-source checks. Keep
+  main untouched; no image publication, paid calls, or learned-feature
+  activation.
+
 ## Final blocker execution — latest recovery (2026-12-13)
 
 - Source checkpoints through `237d6046ab9ab050e52b5a88b4781b81ebe10416` are
@@ -7,11 +44,11 @@
   `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. No merge, release, image
   publication or learned-feature activation occurred. Local handoff/report
   updates are in progress. Branch is 210 commits ahead of unchanged main.
-- Latest local verification: **657 passed, 9 skipped**; coverage was not
-  measured in this invocation. Focused benchmark profile tests pass 8/8; mypy
-  passes on 62 source files; frontend ESLint/build pass; npm audit reports zero
-  vulnerabilities; Actionlint 1.7.12, offline lock, 198 checksums and
-  `git diff --check` pass.
+- Latest local verification: **658 passed, 9 skipped** on each supported local
+  interpreter (Python 3.11.18, 3.12.16, and 3.13.18); coverage was not
+  measured. Focused benchmark profile tests pass 10/10; mypy passes on 64
+  applicable files; Ruff, formatting, frontend ESLint/build, Actionlint 1.7.12,
+  offline lock, 198 checksums and `git diff --check` pass.
 - Exact-source native run `49012705217` on `3011dd5` passed AMD64/ARM64 builds,
   restricted ONNX/auth/SQLite/restart smoke and SBOM generation. Unchanged
   blocking Trivy scans fail with 11 HIGH CVEs per architecture. Its browser job

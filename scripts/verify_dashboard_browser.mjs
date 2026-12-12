@@ -68,8 +68,37 @@ await command("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA",
 await command("Input.dispatchKeyEvent", { type: "keyUp", key: "Control", code: "ControlLeft", modifiers: 0, windowsVirtualKeyCode: 17 }, sessionId);
 await command("Input.insertText", { text: token }, sessionId);
 await waitFor("document.querySelector('button[type=submit]')?.disabled === false", "token entry did not enable sign-in");
+await evaluate(`(() => {
+  const realFetch = window.fetch.bind(window);
+  window.__signInRequestEvidence = [];
+  window.fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    const authorization = headers.get('Authorization');
+    const response = await realFetch(input, init);
+    if (String(input).includes('/api/dashboard/snapshot')) {
+      window.__signInRequestEvidence.push({
+        hasAuthorization: authorization !== null,
+        authorizationMatches: authorization === ${JSON.stringify(`Bearer ${token}`)},
+        status: response.status,
+      });
+    }
+    return response;
+  };
+  document.querySelector('#admin-token').focus();
+  return document.activeElement === document.querySelector('#admin-token');
+})()`);
+assert.equal(await evaluate("document.activeElement === document.querySelector('#admin-token')"), true, "keyboard focus left the token field unexpectedly");
+await pressKey("Tab", "Tab", 9);
+assert.equal(await evaluate("document.activeElement === document.querySelector('button[type=submit]')"), true, "Tab did not move focus to sign-in");
 await pressKey("Enter", "Enter", 13);
-await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
+try {
+  await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "dashboard heading did not appear");
+} catch (error) {
+  const diagnostic = await evaluate(
+    "({heading: document.querySelector('h1')?.innerText, message: document.querySelector('[role=alert]')?.innerText, requests: window.__signInRequestEvidence ?? []})",
+  );
+  assert.fail(`admin sign-in did not load dashboard: ${JSON.stringify(diagnostic)}; ${error.message}`);
+}
 assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");
 assert.ok(await evaluate("document.body.innerText.includes('Requests · 24h')"), "authenticated dashboard metrics missing");
 console.log(JSON.stringify({ flow: "authenticated-sign-in", outcome: "passed", dashboard: "actual-loopback-api" }));

@@ -342,6 +342,38 @@ def ledger_snapshot(database_path: str | Path) -> dict[str, int]:
     return {"attempts": attempts, "unresolved": unresolved, "duplicate_attempt_ids": duplicate_ids}
 
 
+def accounting_evidence(
+    before: dict[str, int],
+    after: dict[str, int],
+    upstream_call_delta: int,
+    unauthorized_probe: dict[str, Any],
+) -> dict[str, Any]:
+    """Return raw reconciliation counts alongside each qualification invariant."""
+    attempt_delta = after["attempts"] - before["attempts"]
+    return {
+        "attempt_delta": attempt_delta,
+        "upstream_call_delta": upstream_call_delta,
+        "unresolved_attempts": after["unresolved"],
+        "duplicate_attempt_ids": after["duplicate_attempt_ids"],
+        "provider_attempt_delta_matches_mock_calls": attempt_delta == upstream_call_delta,
+        "all_attempts_finalized": after["unresolved"] == 0,
+        "unique_attempt_ids": after["duplicate_attempt_ids"] == 0,
+        "unauthorized_probe": unauthorized_probe,
+    }
+
+
+def accounting_invariants_pass(evidence: dict[str, Any]) -> bool:
+    """Evaluate only boolean invariants; diagnostic counters are not gates."""
+    return all(
+        evidence[key] is True
+        for key in (
+            "provider_attempt_delta_matches_mock_calls",
+            "all_attempts_finalized",
+            "unique_attempt_ids",
+        )
+    )
+
+
 @asynccontextmanager
 async def gateway(
     *, inflight: int = 64, worker_threads: int = 4, worker_capacity: int = 128
@@ -465,18 +497,14 @@ async def run(profile: str, *, qualification_seed: int = 20261212) -> list[dict[
                 concurrency,
                 rate,
             )
-            result = dict(row, name=name, seed=seed_value, concurrency=concurrency, rate=rate)
             if name == "owner-ratified-holdout":
                 final_ledger = ledger_snapshot(app.state.db_path)
                 upstream_delta = sum(counts.values()) - sum(prior_upstream.values())
-                row["accounting_invariants"] = {
-                    "provider_attempt_delta_matches_mock_calls": final_ledger["attempts"]
-                    - prior_ledger["attempts"]
-                    == upstream_delta,
-                    "all_attempts_finalized": final_ledger["unresolved"] == 0,
-                    "unique_attempt_ids": final_ledger["duplicate_attempt_ids"] == 0,
-                    "unauthorized_probe": unauthorized_probe,
-                }
+                assert unauthorized_probe is not None
+                row["accounting_invariants"] = accounting_evidence(
+                    prior_ledger, final_ledger, upstream_delta, unauthorized_probe
+                )
+                result = dict(row, name=name, seed=seed_value, concurrency=concurrency, rate=rate)
                 distribution = row["success_latency_ms"] or {}
                 accepted = row["admitted"]
                 result["owner_targets"] = {
@@ -489,13 +517,13 @@ async def run(profile: str, *, qualification_seed: int = 20261212) -> list[dict[
                     "memory_high_water_at_most_1gib": row["process_high_water_rss_bytes"]
                     <= 1024**3,
                     "gateway_rejections_zero": row["gateway_rejections"] == 0,
-                    "accounting_invariants_pass": all(
-                        value is True
-                        for key, value in row["accounting_invariants"].items()
-                        if key != "unauthorized_probe"
+                    "accounting_invariants_pass": accounting_invariants_pass(
+                        row["accounting_invariants"]
                     ),
                 }
                 result["owner_targets"]["all_pass"] = all(result["owner_targets"].values())
+            else:
+                result = dict(row, name=name, seed=seed_value, concurrency=concurrency, rate=rate)
             results.append(result)
             print(
                 name,
