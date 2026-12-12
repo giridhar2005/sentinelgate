@@ -1,0 +1,66 @@
+[
+  {
+    "repo": "BerriAI/litellm",
+    "tag": "v1.113.3",
+    "commit": "a6bac0cd02848d38d8f936271e6a6aa2810706ff",
+    "spdx": "MIT core",
+    "source": "https://raw.githubusercontent.com/BerriAI/litellm/a6bac0cd02848d38d8f936271e6a6aa2810706ff/LICENSE",
+    "sha256": "4a5f5d029fb0fa6410cc3d416093d1f41571f0911f04b518088a54ea335bab30",
+    "excerpt": "Portions of this software are licensed as follows: * All content that resides",
+    "license_scope": "The litellm/enterprise directory is separately licensed."
+  },
+  {
+    "repo": "Portkey-AI/gateway",
+    "tag": "v1.15.2",
+    "commit": "ca7712947ec8c0887803990b746740d36011c697",
+    "spdx": "MIT",
+    "source": "https://raw.githubusercontent.com/Portkey-AI/gateway/ca7712947ec8c0887803990b746740d36011c697/LICENSE",
+    "sha256": "ff3fd22e94c9aa1dccf797f543fbe201c1ddb0d1bf6c84480b2bd41a2877412d",
+    "excerpt": "MIT License Copyright (c) 2024 Portkey, Inc Permission is hereby granted, free of"
+  },
+  {
+    "repo": "tensorzero/tensorzero",
+    "tag": "2026.6.0",
+    "commit": "62eb8f63e8ec62018d70420dbf1a8c5d1c026315",
+    "spdx": "Apache-2.0",
+    "source": "https://raw.githubusercontent.com/tensorzero/tensorzero/62eb8f63e8ec62018d70420dbf1a8c5d1c026315/LICENSE",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "excerpt": "Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION,"
+  },
+  {
+    "repo": "zilliztech/GPTCache",
+    "tag": "0.1.44",
+    "commit": "bae7ffeef774e762d9d4e60fce70be00011188a6",
+    "spdx": "MIT",
+    "source": "https://raw.githubusercontent.com/zilliztech/GPTCache/bae7ffeef774e762d9d4e60fce70be00011188a6/LICENSE",
+    "sha256": "d447a5042ca8c9206b4fbfc0b26f13147172c021873fd25cf8a07317f715495d",
+    "excerpt": "The MIT License (MIT) Copyright (c) Zilliz Permission is hereby granted, free of"
+  },
+  {
+    "repo": "vllm-project/production-stack",
+    "tag": "HEAD snapshot",
+    "commit": "405a2fa79992754d31f754c31b1eabb7183a540e",
+    "spdx": "Apache-2.0",
+    "source": "https://raw.githubusercontent.com/vllm-project/production-stack/405a2fa79992754d31f754c31b1eabb7183a540e/LICENSE",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "excerpt": "Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION,"
+  },
+  {
+    "repo": "vllm-project/router",
+    "tag": "v0.1.18",
+    "commit": "c3a2c64cbd5eeeef31c79f681757d6f2262b1d8e",
+    "spdx": "Apache-2.0",
+    "source": "https://raw.githubusercontent.com/vllm-project/router/c3a2c64cbd5eeeef31c79f681757d6f2262b1d8e/LICENSE",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "excerpt": "Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION,"
+  },
+  {
+    "repo": "sgl-project/sglang",
+    "tag": "v1.0.0",
+    "commit": "168f85b3a1d85935da845cef2dd7fdd777329db1",
+    "spdx": "Apache-2.0",
+    "source": "https://raw.githubusercontent.com/sgl-project/sglang/168f85b3a1d85935da845cef2dd7fdd777329db1/LICENSE",
+    "sha256": "1495e1e757ef4d0925a2350563cf5754bb23c51701a8ec4fb3c5cdcbedae6747",
+    "excerpt": "Apache License Version 2.0, January 2004 http://www.apache.org/licenses/ TERMS AND CONDITIONS FOR USE, REPRODUCTION,"
+  }
+]
