@@ -28,6 +28,7 @@ from unittest.mock import patch
 import httpx
 import yaml
 
+from benchmarks.process_metrics import current_rss_bytes
 from benchmarks.runtime_lab import (
     CHAT,
     EXACT,
@@ -181,12 +182,6 @@ async def send(
         cache_class,
         (entered - started) * 1000,
         retry_after,
-    )
-
-
-def current_rss_bytes() -> int:
-    return (
-        int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(os.getpid())], text=True)) * 1024
     )
 
 

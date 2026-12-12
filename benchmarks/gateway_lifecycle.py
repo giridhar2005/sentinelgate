@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from benchmarks.gateway_reliability import ledger_state
-from benchmarks.gateway_soak import Job, current_rss_bytes, gateway, seed, window, workload
+from benchmarks.gateway_soak import Job, gateway, seed, window, workload
+from benchmarks.process_metrics import task_memory_and_threads
 from sentinelgate.services.cache import _MAX_EMBEDDING_CACHE_ENTRIES, _MAX_MEMORY_ENTRIES
 
 
@@ -26,14 +27,12 @@ def process_snapshot() -> dict[str, Any]:
     if platform.system() == "Darwin":
         objects = subprocess.check_output(["lsof", "-n", "-P", "-a", "-p", proc, "-Ff"], text=True)
         fds = sum(line[1:].isdigit() for line in objects.splitlines() if line.startswith("f"))
-        native_rows = subprocess.check_output(["ps", "-M", "-p", proc], text=True).splitlines()
-        native_threads = len(native_rows) - 1
     else:
         fds = len(list(Path(f"/proc/{proc}/fd").iterdir()))
-        native_threads = len(list(Path(f"/proc/{proc}/task").iterdir()))
+    rss, native_threads = task_memory_and_threads(int(proc))
     traced = tracemalloc.get_traced_memory()
     return {
-        "rss_bytes": current_rss_bytes(),
+        "rss_bytes": rss,
         "open_descriptors": fds,
         "native_threads": native_threads,
         "python_threads": len(threading.enumerate()),
