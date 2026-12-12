@@ -9,8 +9,8 @@ Release decision: **NO-GO**. This is a locally verified engineering checkpoint, 
 ## Latest final-blocker execution update — 2026-12-13
 
 Starting remote branch head was `5301e8dcaf4bef3a5cee1289548053e8edc02204`;
-latest pushed checkpoint is `93a73ca62f95f42920830cbf8624169b2ede1e57`
-(212 commits ahead of main), and
+latest pushed checkpoint is `bdf3336e9570efc55e5f206aff6c28071c81df46`
+(213 commits ahead of main), and
 `origin/main` remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Commits
 `ec60ec4`, `cb11260` and `3011dd5` add typed response schemas, correct the
 benchmark accounting and provider-probe invariants, and fix a browser harness
@@ -47,8 +47,10 @@ production accounting failure or a pass. Run `49018768466` at `31e8fca` passed
 native builds and restricted smoke, failed both unchanged Trivy scans, and
 failed the hosted sign-in flow. Its holdout remains in progress; no outcome is
 reported yet. The reporting/browser/workflow correction commit `93a73ca` is
-pushed; native run `49022928369` is pending and candidate run `49022928370` is
-queued against its exact source.
+pushed; native run `49022928369` is pending against `93a73ca`. Candidate run
+`49022928370` completed against that source without building images: neither
+DHI credential was available to the workflow, and Chainguard's pinned Python
+3.12 builder tag returned `not found`.
 `49009351153` completed with 108,000 scheduled, 5,233 generator
 drops, 102,767 admitted and 102,766 valid responses; admitted goodput passed,
 but p99 (1,295.5 ms) and zero-drop targets failed. Peak RSS was 421,842,944 B;
@@ -366,7 +368,7 @@ No new authentication bypass, cross-principal data leak, or financial-accounting
 | Checksum manifests | PASS | 26 manifests, 198 entries. All 198 pass when artifact-local manifest paths are resolved relative to their manifest. Both historical README bytes match their originating Git revisions; no manifest was changed. See `scripts/verify_artifact_checksums.py`. |
 | Actionlint | PASS | `./scripts/run_actionlint.sh -color` verifies bundled actionlint 1.7.12 and reports pass after the latest workflow-path changes. |
 | Trivy / container scans | FAIL (blocking policy) | Hosted native scans on run `48991279381` each found 47 HIGH package records / 11 unique CVEs, zero CRITICAL; no HIGH fix version was available in the report. SBOM generated for both architectures; no finding suppressed. |
-| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Runs `49016604140` at `237d604` and `49018768466` at `31e8fca` built/smoked both architectures; Trivy remains blocked on 11 HIGH CVEs each. Run `49016604140` Docker image IDs: AMD64 `sha256:6e150788e37a3d0fbd6596bb38d667da8f41060c70393cb985c0ce4886e9a1d5`, ARM64 `sha256:975e472eac16ac66b64a13cfe2c2ebfbb8b5f3f4aaffd9c6254835fef5fc6509`; both use `python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`. Candidate runs `49013895597` and `49014783592` made no DHI image: workflow password secret unavailable; Wolfi Python 3.12 builder returned not found. |
+| Native AMD64/ARM64 hosted qualification | PARTIAL / BLOCKED | Runs `49016604140` at `237d604` and `49018768466` at `31e8fca` built/smoked both architectures; Trivy remains blocked on 11 HIGH CVEs each. Run `49016604140` Docker image IDs: AMD64 `sha256:6e150788e37a3d0fbd6596bb38d667da8f41060c70393cb985c0ce4886e9a1d5`, ARM64 `sha256:975e472eac16ac66b64a13cfe2c2ebfbb8b5f3f4aaffd9c6254835fef5fc6509`; both use `python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`. Candidate run `49022928370` against `93a73ca` confirms DHI secret availability false/false and Chainguard Python `3.12-dev` not found; no candidate image or scan exists. |
 | Mobile viewport / keyboard browser check | PARTIAL | Hosted run `49009351153` passed sign-in and viewport sizing but failed Traffic navigation on a hidden desktop link. Local Brave verified sign-in, Traffic, filters, virtual-key dialog/Escape focus return, sign-out and degraded refresh. Runs `49016604140` and `49018768466` launched Chrome but dashboard requests remained unauthenticated after the harness sign-in attempt; gateway setup authentication and sandbox checks passed. A token-safe request diagnostic and Tab-to-submit keyboard flow are in the local diff; hosted authenticated browser verification remains outstanding. No screen-reader, contrast or WCAG 2.2 AA conformance is claimed. |
 | API contracts | PASS (local) | `API_CONTRACT_INVENTORY.md` records endpoint roles, request families, response/status behavior and stream/file media. Field-level OpenAPI responses cover the previously untyped JSON families; provider extension fields remain extensible. Regression tests and existing route tests pass locally; exact-source hosted verification is pending. |
 | Git integrity / diff | PASS | `git diff --check`; final `git fsck --full` is recorded at final checkpoint. Read-only scan examined 185 branch commits / 2,126 objects, found no private key or GitHub token and left existing dangling objects untouched. |

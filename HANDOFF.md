@@ -2,7 +2,7 @@
 
 ## Resume update — 2026-12-13
 
-- Pushed source is `93a73ca62f95f42920830cbf8624169b2ede1e57`; 212
+- Pushed source is `bdf3336e9570efc55e5f206aff6c28071c81df46`; 213
   commits ahead of unchanged `origin/main` (`aafd095ff5838bb174e492c8f3ec54a33c78eb59`).
 - Exact-source hosted run `49018768466` built and restricted-smoked AMD64 and
   ARM64 successfully; both unchanged Trivy gates failed. The hosted dashboard
@@ -33,9 +33,12 @@
   this is an environment prerequisite, not a measured performance result.
 - Run `49018768466` is still in progress; its source predates the reporting
   correction. Push triggered `49022928369` (native validation) and
-  `49022928370` (minimal-runtime candidates), both pending/queued at this
-  update. Inspect browser evidence, invariant counters, registry auth, scans
-  and runtime smokes as they complete. Keep main untouched; no image
+  `49022928370` (minimal-runtime candidates). The latter completed without
+  building: both DHI secret-presence checks were false; Chainguard Python
+  `3.12-dev` returned `not found`. The new fail-fast behavior made these
+  blockers explicit. No candidate image, digest, SBOM or scan exists.
+  `49022928369` remains pending. Inspect browser evidence, invariant counters,
+  and native scans/smokes as available. Keep main untouched; no image
   publication, paid calls, or learned-feature activation.
 
 ## Final blocker execution — latest recovery (2026-12-13)

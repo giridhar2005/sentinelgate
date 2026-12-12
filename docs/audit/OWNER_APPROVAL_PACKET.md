@@ -23,12 +23,12 @@ decisions received on 2026-12-12.
   loopback setup's authorized API probe had succeeded. The browser harness now
   enters the temporary token through keyboard events and checks submit
   enablement; rerun pending. Candidate runs
-  `49013895597` and `49014783592`, the latter after
-  the workflow lint correction, dispatched after the owner reported configuring
-  DHI credentials, found username present/password unavailable to both jobs.
-  DHI authentication and all image/smoke/SBOM/scan steps were skipped. Public
-  Wolfi Python 3.12 builder tag returned `not found`; no candidate digest or
-  scan exists. No main update, merge, publication or release occurred.
+  `49013895597` and `49014783592`, and current run `49022928370` after the
+  workflow fail-fast correction, did not produce a DHI image. In `49022928370`
+  both secret-presence checks were false; DHI login/build/smoke/SBOM/scan did
+  not run. The Chainguard Python 3.12 builder tag returned `not found`; no
+  candidate digest or scan exists. No main update, merge, publication or
+  release occurred.
 - **Performance:** targets are ratified: 60 scheduled requests/s for 30
   minutes, concurrency 32, >=99.9% admitted goodput, successful-response p99
   <=500 ms, zero rejected scheduled load requests in the normal-load cell,
@@ -90,11 +90,11 @@ decisions received on 2026-12-12.
   labels. Two reviewers, an adjudicator, blinded custody, confirmatory
   partitions, and ratified wrong-hit/coverage/subgroup/latency gates remain
   necessary before confirmatory access or activation.
-- **Container:** DHI secret presence is now tested safely by the workflow. It
-  reads the configured username but not the password; the job cannot
-  authenticate. Make `DHI_PASSWORD` available as a repository Actions secret,
-  or provide the exact GitHub environment name if the secret is environment
-  scoped so the job can bind that environment. Do not put credentials in chat.
+- **Container:** DHI secret presence is tested safely; the current candidate
+  job received neither `DHI_USERNAME` nor `DHI_PASSWORD`. Make both available
+  as repository Actions secrets, or provide the exact GitHub environment name
+  if they are environment-scoped so the job can bind it. Do not put credentials
+  in chat.
   Any candidate must pass both native builds, restricted ONNX/SQLite/TLS/auth/
   accounting/restart smoke, SBOM generation and the unchanged blocking Trivy
   policy. The public Wolfi Python 3.12 builder tag currently returns `not
@@ -227,7 +227,7 @@ mock measurements can establish production readiness.
 
 - [x] Authorized normal push, public zero-cost hosted qualification, bounded Qwen2.5/SQuAD development pilot, and mock-workload performance targets.
 - [x] Native AMD64/ARM64 runner availability verified by exact-source build/smoke jobs; full vulnerability gate still fails.
-- [ ] Make the configured DHI password available to the workflow at repository scope, or provide the exact GitHub environment to bind. Then inspect digest-pinned DHI bases, build both architectures and run restricted smoke, SBOM and unchanged blocking Trivy scans. Public Wolfi Python 3.12 tag currently returns not found.
+- [ ] Make both DHI secrets available to the workflow at repository scope, or provide the exact GitHub environment to bind. Then inspect digest-pinned DHI bases, build both architectures and run restricted smoke, SBOM and unchanged blocking Trivy scans. The public Wolfi Python 3.12 builder tag remains not found.
 - [ ] For Phase 4C-R confirmation, provide historical manifests or separately freeze successor protocol; approve rights-cleared source-disjoint six-subject cohort, independent custodian/reviewers and compute/cost ceiling.
 - [ ] For Phase 5B confirmation, nominate two independent reviewers and adjudicator, authorize any additional data/retention, establish sealed grouped holdout and ratify risk/coverage/subgroup/latency gates.
 - [ ] Declare target production deployment hardware/traffic envelope; the approved mock qualification does not establish it.
