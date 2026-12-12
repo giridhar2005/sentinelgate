@@ -1,16 +1,25 @@
 # SentinelGate V2 owner approval packet
 
-Updated 2026-12-12 after branch push, hosted workflow evidence and owner
+Updated 2026-12-13 after branch push, hosted workflow evidence and owner
 decisions received on 2026-12-12.
 
 ## Current owner decisions and remaining actions
 
 - **GitHub:** normal fast-forward pushes to `v2/foundation-audit` and zero-cost
   standard hosted qualification are authorized. Remote `main` remains
-  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; the latest pushed checkpoint
-  is `aa874d8a74acb673d1bee03c8133806d33b2db87`. Local browser/workflow
-  follow-ups are `f4d7e15` and `8b5eb21` and await exact-head qualification.
-  No main update, merge, publication or release is authorized.
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest verified source checkpoint is
+  `cb11260cc253be49bb925a2c37aae28adebb8026` (205 commits ahead). Exact-head
+  native/browser/performance run `49009351153` is pending without runner jobs.
+  Older run `49006257514` remains in progress since Dec 12 with its 30-minute
+  soak step active. Workflow concurrency is serial with cancellation disabled,
+  so it blocks the exact-head run. The local `gh` CLI has no authenticated
+  session, GitHub MCP offers no cancel operation, and browser access is
+  unavailable. Owner action: cancel stale run `49006257514` in GitHub Actions;
+  the already-triggered exact-head run can then proceed.
+  Candidate matrix `49009351260` completed without building an image: public
+  Wolfi/Chainguard Python 3.12 base resolution was unavailable and DHI steps
+  skipped without credentials. No candidate digest, smoke, SBOM or scan exists.
+  No main update, merge, publication or release occurred.
 - **Performance:** targets are ratified: 60 scheduled requests/s for 30
   minutes, concurrency 32, >=99.9% admitted goodput, successful-response p99
   <=500 ms, zero rejected scheduled load requests in the normal-load cell,
@@ -26,9 +35,16 @@ decisions received on 2026-12-12.
   RSS peak. The 30-second single-probe cooldown remains unchanged; the 10 s
   clock starts on authenticated, budget-reserved half-open probe admission,
   with recovery no later than 40 s after restoration during continuous
-  eligible traffic. Exact-source run `49004790040` is executing the first
-  fresh 30-minute holdout at this checkpoint; no threshold result is yet
-  available. GitHub-hosted hardware qualifies only the declared mock workload,
+  eligible traffic. First holdout `49004790040` completed on a 4-vCPU runner:
+  1,341 generator drops, successful p99 940.1 ms, 93.3% CPU, 424,218,624-byte
+  RSS high-water; admitted goodput passed and gateway 429/503 rejections were
+  zero. Recovery was 3.18 s after probe admission and 33.26 s from restoration;
+  its steady p99 was 540.5 ms. The gate also incorrectly counted the valid
+  terminal `uncertain` ledger disposition as unfinalized; a benchmark-only fix
+  now counts only still-`reserved` attempts. The exact-source 8d5f5ef run
+  `49006257514` used the old benchmark helper; the corrected benchmark is
+  included in pending exact-head run `49009351153`. Thresholds are unchanged.
+  GitHub-hosted hardware qualifies only the declared mock workload,
   not any production deployment until its hardware is separately declared.
 - **Phase 4C-R:** a distinct, zero-cost, max-12-example-per-arm Qwen2.5
   development feasibility study is approved and has run on standard hosted
@@ -55,7 +71,7 @@ decisions received on 2026-12-12.
   accounting/restart smoke, SBOM generation and the unchanged blocking Trivy
   policy.
 
-## Targeted closure addendum — 2026-12-12
+## Earlier targeted closure evidence — 2026-12-12
 
 The latest exact-source evidence is run `48993228335` at
 `68150b9426d2e4fc4d26450bbe41e801ba446f81`, superseding older run references
@@ -106,18 +122,19 @@ dashboard contract work, and the consolidated exact decision list.
 
 ## 1. GitHub validation branch
 
+Historical snapshot; the current branch and run status are recorded at the top
+of this packet.
+
 - `v2/foundation-audit` was pushed normally after the authorized security,
-  privacy and licensing preflight. At workflow evidence commit `68e3cef3fc7035dccbed5f6f2aefa8e722d3fc1c` it was
-  191 commits ahead of remote `main` at
-  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. A final documentation-only
-  checkpoint follows that tested commit; the exact local and remote head is
-  reported at session close.
-- The non-publishing hosted workflow ran on native AMD64 and ARM64. The latest
-  exact workflow-evidence commit `68e3cef3fc7035dccbed5f6f2aefa8e722d3fc1c`
-  passed both builds and restricted smokes on run `48992595881`. Both full-
-  severity image scans block on 11 HIGH CVE identities. The same run passed the
-  browser viewport/focus check, frontend build and actionlint. No image was
-  published, main changed, or release created.
+  privacy and licensing preflight. The latest local/remote checkpoint is
+  `8d5f5efef78ae0bd94552a25c2056c0cb7d6e651`; remote `main` remains
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
+- Earlier exact-source runs `48992595881` and `49004790040` passed both native
+  builds and restricted smokes, but full-severity image scans block on 11 HIGH
+  CVE identities. Run `49004790040` also found a browser test-harness sign-in
+  issue and has not finished its 30-minute performance cell yet. The latest
+  exact-head run is pending. No image was published, main changed, or release
+  created.
 - No further push or runner-entitlement decision is outstanding for this
   validation branch. No main push, merge, image publication or release is
   authorized or included.

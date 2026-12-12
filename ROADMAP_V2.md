@@ -1,5 +1,33 @@
 # SentinelGate v2 roadmap
 
+## Latest final-blocker evidence — 2026-12-13
+
+The API contract work added field-level OpenAPI response schemas for
+embeddings, OpenAI completion/chunk JSON, Anthropic Messages, eval exports, MCP
+JSON-RPC and per-line NDJSON. Regression coverage passes locally; providers'
+compatible extension fields remain allowed. The 60 RPS owner-ratified mock
+holdout failed the 500 ms p99 and zero-generator-drop gates on the 4-vCPU
+hosted runner; goodput among admitted requests and the memory ceiling passed.
+Circuit recovery met its 10/40-second elapsed gates, while recovery steady p99
+failed. The load harness incorrectly treated the valid terminal `uncertain`
+accounting state as unresolved; this has a regression test and now counts only
+still-reserved attempts. Owner targets were not changed. Exact-source run
+`49009351153` is pending without runner jobs because older run `49006257514`
+has remained in its soak step since Dec 12. The workflow has serial concurrency
+with `cancel-in-progress: false`. Local `gh` is unauthenticated, GitHub MCP has
+no cancel operation, and the browser host is unavailable; the owner must cancel
+that stale run in Actions to release the already-triggered exact-head run.
+Candidate matrix `49009351260` completed without an image or scan because
+public Python 3.12 base resolution was unavailable and DHI credentials were
+absent.
+Container scans remain blocked by 11 HIGH CVEs per architecture; Phase 4C-R
+and 5B independent confirmation remain blocked. Latest pushed source is
+`cb11260cc253be49bb925a2c37aae28adebb8026`; corrected exact-source
+native/browser/performance run `49009351153` remains pending behind the stale
+run described above. Candidate matrix `49009351260` completed without an image
+or scan; `49009083832` had the same unavailable public Python 3.12 base and
+absent DHI credentials.
+
 ## Owner-ratified targeted qualification update — 2026-12-12
 
 The owner authorized branch-only, zero-cost public GitHub-hosted qualification,
@@ -139,7 +167,7 @@ owner-ratified. Phase 7 remains partial. No learned feature is enabled.
 - **6D · Computational efficiency and resource boundedness — complete.** Profiled large-prompt cleanup, actual `RequestCacheKey.build`, canonical JSON/SHA-256 alternatives, body buffering, and paired mocked gateway workloads. Retained exact canonicalization and one-digest reuse; rejected no-op regex and streaming-serializer candidates because CPU cost/complexity outweighed narrow allocation savings. Accepted only early release of the consumed ASGI `bytearray` after creating the identical immutable replay bytes; a 9 MiB request releases about 9 MiB per in-flight downstream request without changing replay or financial behavior. The paired c16/c32 gateway results were mixed and noisy. Added the Starlette-recommended, dev-only locked `httpx2` to resolve the TestClient deprecation. See [Phase 6D report](docs/research/PHASE6D_COMPUTATIONAL_EFFICIENCY.md) and checksummed [profiles](benchmarks/artifacts/phase6dr/).
 
 - **6E · Sustained load and recovery reliability — local verification complete.** Recorded paced loss, admission recovery, SQLite fault injection and bounded resource ownership. Fixed charged responses lost at worker saturation, saturated inference audit writes, native ONNX telemetry defaults and retained application objects after shutdown. See the [reliability acceptance](docs/research/PHASE6E_RELIABILITY.md).
-- **6F · Competitive performance and release qualification — local qualification complete, production blocked.** Finished the pinned competitor review, matched local proxy trials, paired regression review, exact-source holdout and strict test matrix. Both Linux images pass restricted smoke but still fail blocking Trivy scans. Require supported patches, native release evidence and owner-ratified production workload gates. Separate Phase 7 product work is authorized and in progress; it does not affect this release decision. [Final acceptance and readiness](docs/audit/PHASE6EF_FINAL_ACCEPTANCE.md)
+- **6F · Competitive performance and release qualification — initial mock holdout failed owner-ratified thresholds; production blocked.** The 60 RPS/30-minute/c32 run missed p99 and generator-drop limits despite passing admitted goodput and bounded memory; elapsed circuit recovery passed while steady p99 did not. A terminal-accounting-state interpretation defect in the benchmark gate was corrected and requires exact-source recheck. Both Linux images pass restricted smoke but still fail blocking Trivy scans. [Final acceptance and readiness](docs/audit/PHASE6EF_FINAL_ACCEPTANCE.md)
 
 Performance work must use repeated identical workload arms, report p50/p95/p99 and errors, retain queue and resource measures, and avoid trading security or accounting invariants for latency. Phase 4C-R independent routing validation and Phase 5B response-level cache labels remain blockers; Phase 6 does not authorize learned model training or activation.
 
