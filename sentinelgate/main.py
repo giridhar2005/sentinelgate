@@ -102,8 +102,114 @@ def check_demo_mode_constraints(config: AppConfig) -> None:
 async def get_openapi_endpoint(request: Request):
     from fastapi.openapi.utils import get_openapi
 
+    from sentinelgate.core.security import ROUTE_ROLES
+
     app = request.app
-    return JSONResponse(get_openapi(title=app.title, version=app.version, routes=app.routes))
+    schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+    schema.setdefault("components", {})["securitySchemes"] = {
+        "BearerAuth": {"type": "http", "scheme": "bearer"},
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "x-api-key",
+        },
+    }
+    for (method, path), role in ROUTE_ROLES.items():
+        operation = schema.get("paths", {}).get(path, {}).get(method.lower())
+        if operation is None:
+            continue
+        operation["x-sentinelgate-authentication"] = role
+        if role == "public":
+            operation["security"] = []
+        else:
+            operation["security"] = [{"BearerAuth": []}, {"ApiKeyAuth": []}]
+            operation.setdefault("responses", {}).setdefault(
+                "401", {"description": "Missing or invalid authentication credentials."}
+            )
+            if role == "admin":
+                operation["responses"].setdefault(
+                    "403", {"description": "Authenticated principal lacks administrator access."}
+                )
+    messages = schema.get("paths", {}).get("/v1/messages", {}).get("post")
+    if messages is not None:
+        messages["requestBody"] = {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["messages"],
+                        "properties": {
+                            "model": {"type": "string", "default": "auto"},
+                            "messages": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "required": ["role", "content"],
+                                    "properties": {
+                                        "role": {"type": "string", "enum": ["user", "assistant"]},
+                                        "content": {"type": ["string", "array"]},
+                                    },
+                                    "additionalProperties": False,
+                                },
+                            },
+                            "max_tokens": {"type": "integer"},
+                            "stream": {"type": "boolean", "default": False},
+                            "temperature": {"type": "number"},
+                            "system": {"type": ["string", "array"]},
+                            "top_p": {"type": "number"},
+                            "top_k": {"type": "integer"},
+                            "metadata": {"type": "object"},
+                            "stop_sequences": {"type": "array", "items": {"type": "string"}},
+                            "tools": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["name", "input_schema"],
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "description": {"type": "string"},
+                                        "input_schema": {"type": "object"},
+                                    },
+                                },
+                            },
+                            "tool_choice": {
+                                "type": "object",
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "enum": ["auto", "none", "any", "tool"],
+                                    },
+                                    "name": {"type": "string"},
+                                    "disable_parallel_tool_use": {"type": "boolean"},
+                                },
+                            },
+                        },
+                        "additionalProperties": False,
+                    }
+                }
+            },
+            "description": "Anthropic Messages request; protocol translation and value validation are applied by the adapter.",
+        }
+    for path in ("/v1/chat/completions", "/v1/messages"):
+        operation = schema.get("paths", {}).get(path, {}).get("post")
+        if operation is not None:
+            operation.setdefault("responses", {}).setdefault(
+                "200",
+                {
+                    "description": "Successful response; JSON when stream is false, Server-Sent Events when true."
+                },
+            )["content"] = {
+                "application/json": {"schema": {"type": "object"}},
+                "text/event-stream": {"schema": {"type": "string"}},
+            }
+            operation["x-streaming-contract"] = (
+                "OpenAI data chunks followed by data: [DONE]"
+                if path.endswith("chat/completions")
+                else "Anthropic named message events ending in message_stop"
+            )
+    return JSONResponse(schema)
 
 
 async def get_docs_endpoint(request: Request):

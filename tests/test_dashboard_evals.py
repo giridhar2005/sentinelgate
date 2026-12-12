@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from contextlib import closing
 
+import httpx
 import pytest
 
 
@@ -44,6 +46,49 @@ def test_dashboard_snapshot_is_admin_only_and_emits_one_auth_audit(test_app):
             "SELECT COUNT(*) FROM audit_events WHERE event_type = 'auth.success'"
         ).fetchone()[0]
     assert after - before == 1
+
+
+@pytest.mark.anyio
+async def test_concurrent_dashboard_polling_reduces_auth_audit_writes_without_billing(test_app):
+    _, app = test_app
+    old_fanout = (
+        "/api/analytics/summary",
+        "/api/analytics/models",
+        "/api/analytics/latency",
+        "/api/metrics",
+        "/v1/providers/health",
+        "/api/audit/events",
+    )
+    admin_headers = {"Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF"}
+    with closing(sqlite3.connect(app.state.db_path)) as conn:
+        auth_before = conn.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE event_type = 'auth.success'"
+        ).fetchone()[0]
+        attempts_before = conn.execute("SELECT COUNT(*) FROM provider_attempts").fetchone()[0]
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+
+        async def fetch(path: str):
+            return await client.get(path, headers=admin_headers)
+
+        legacy_responses = await asyncio.gather(
+            *(fetch(path) for _ in range(5) for path in old_fanout)
+        )
+        snapshot_responses = await asyncio.gather(
+            *(fetch("/api/dashboard/snapshot") for _ in range(5))
+        )
+
+    assert all(response.status_code == 200 for response in legacy_responses)
+    assert all(response.status_code == 200 for response in snapshot_responses)
+    with closing(sqlite3.connect(app.state.db_path)) as conn:
+        auth_after = conn.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE event_type = 'auth.success'"
+        ).fetchone()[0]
+        attempts_after = conn.execute("SELECT COUNT(*) FROM provider_attempts").fetchone()[0]
+    assert auth_after - auth_before == len(legacy_responses) + len(snapshot_responses)
+    assert len(legacy_responses) == 6 * len(snapshot_responses)
+    assert attempts_after == attempts_before
 
 
 @pytest.mark.parametrize("limit", [-1, 0, 501])

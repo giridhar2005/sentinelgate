@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
+
+import httpx
+
 
 def test_sandbox_mode_chat_completion(test_app, monkeypatch):
     client, app = test_app
@@ -92,6 +97,92 @@ def test_chaos_toggle_and_automatic_failover(test_app, monkeypatch):
     )
     assert normal_resp.status_code == 200
     assert normal_resp.headers.get("X-Provider-Used") == "openai"
+
+
+def test_guided_mock_provider_budget_outage_and_recovery_demo(test_app):
+    """Exercise the owner demo entirely against an in-process mock transport."""
+    client, app = test_app
+    completion = {
+        "id": "chatcmpl-demo",
+        "choices": [
+            {"message": {"role": "assistant", "content": "Mock response"}, "finish_reason": "stop"}
+        ],
+        "usage": {"prompt_tokens": 20, "completion_tokens": 10},
+    }
+    upstream_calls = []
+
+    def respond(request):
+        upstream_calls.append(request.url.host)
+        return httpx.Response(200, json=completion)
+
+    app.state.router.client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    tenant = client.post("/v1/keys", json={"name": "guided-demo", "daily_budget_usd": 0.01}).json()
+    headers = {"Authorization": f"Bearer {tenant['key']}"}
+    request_body = {
+        "model": "gpt-4o-mini",
+        "max_tokens": 20,
+        "messages": [{"role": "user", "content": "Explain the demo cache."}],
+    }
+
+    first = client.post("/v1/chat/completions", headers=headers, json=request_body)
+    repeated = client.post("/v1/chat/completions", headers=headers, json=request_body)
+    assert first.status_code == repeated.status_code == 200
+    assert repeated.headers.get("X-Cache") == "HIT"
+    assert len(upstream_calls) == 1
+
+    # Inject a 429 at the primary, fall back to the mock provider, and observe cooldown.
+    app.state.router.circuit_breaker.cooldown_seconds = 5.0
+    opened = client.post(
+        "/api/chaos",
+        json={"enabled": True, "target_provider": "openai", "status_code": 429},
+    )
+    assert opened.status_code == 200 and opened.json()["enabled"] is True
+    outage = client.post(
+        "/v1/chat/completions",
+        headers={**headers, "X-No-Cache": "true"},
+        json={**request_body, "messages": [{"role": "user", "content": "Outage step."}]},
+    )
+    assert outage.status_code == 200
+    assert outage.headers.get("X-Provider-Used") == "groq"
+    status = client.get("/v1/providers/health").json()["providers"]["openai"]
+    assert status["status"] == "cooldown"
+    assert status["cooldown_remaining_sec"] > 0
+
+    # The demo's operator recovery control clears injected failure and circuit state.
+    recovered_toggle = client.post("/api/chaos", json={"enabled": False})
+    assert recovered_toggle.status_code == 200
+    recovered = client.post(
+        "/v1/chat/completions",
+        headers={**headers, "X-No-Cache": "true"},
+        json={**request_body, "messages": [{"role": "user", "content": "Recovery step."}]},
+    )
+    assert recovered.status_code == 200
+    assert recovered.headers.get("X-Provider-Used") == "openai"
+
+    # A zero-budget principal is denied before dispatch, and accounting is unchanged.
+    unfunded = client.post("/v1/keys", json={"name": "unfunded-demo", "daily_budget_usd": 0}).json()
+    calls_before_denial = len(upstream_calls)
+    denied = client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {unfunded['key']}", "X-No-Cache": "true"},
+        json={**request_body, "messages": [{"role": "user", "content": "Over budget."}]},
+    )
+    assert denied.status_code == 429
+    assert len(upstream_calls) == calls_before_denial
+    assert client.get("/api/dashboard/snapshot").status_code == 200
+
+    with closing(sqlite3.connect(app.state.db_path)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT state, charged_ns FROM provider_attempts ORDER BY created_at"
+        ).fetchall()
+        denial_audit = conn.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE event_type = 'budget.exceeded'"
+        ).fetchone()[0]
+    assert len(rows) == 3  # Cache hit and injected primary fault made no provider attempt.
+    assert [row["state"] for row in rows] == ["settled"] * 3
+    assert sum(row["charged_ns"] > 0 for row in rows) == 3
+    assert denial_audit == 1
 
 
 def test_shadow_replay_cost_estimator(test_app, monkeypatch):
