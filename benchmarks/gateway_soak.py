@@ -61,6 +61,12 @@ CONCURRENCIES = (1, 4, 10, 16, 32)
 RATES = (60, 120, 220, 400)
 
 
+def one_probe_per_provider(probe_admissions: list[tuple[str, float]]) -> bool:
+    """Require one half-open admission per recovering provider circuit."""
+    counts = Counter(provider for provider, _ in probe_admissions)
+    return bool(counts) and all(count == 1 for count in counts.values())
+
+
 @dataclass(frozen=True)
 class Job:
     kind: str
@@ -577,7 +583,7 @@ async def run(profile: str, *, qualification_seed: int = 20261212) -> list[dict[
                 },
             }
             recovery["targets"] = {
-                "single_half_open_probe": len(probe_admissions) == 1,
+                "one_half_open_probe_per_provider": one_probe_per_provider(probe_admissions),
                 "continuous_eligible_traffic_reached_probe": cooldown["scheduled"] == 1800
                 and cooldown["generator_drops"] == 0
                 and cooldown["complete_valid"] > 0,

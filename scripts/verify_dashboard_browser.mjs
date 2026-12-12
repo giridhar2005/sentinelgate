@@ -67,8 +67,9 @@ await evaluate(`(() => {
   setter.call(input, ${JSON.stringify(token)});
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
-  input.form.requestSubmit();
+  input.focus();
 })()`);
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
 assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");
 assert.ok(await evaluate("document.body.innerText.includes('Requests · 24h')"), "authenticated dashboard metrics missing");
@@ -91,7 +92,18 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 await command("Emulation.clearDeviceMetricsOverride", {}, sessionId);
-await evaluate("document.querySelector('a[href=\"#traffic\"]').focus()");
+const navigationFocus = await evaluate(`(() => {
+  const links = [...document.querySelectorAll('a[href="#traffic"]')];
+  const visibleLink = links.find((link) => link.getClientRects().length > 0 && getComputedStyle(link).visibility !== "hidden");
+  visibleLink?.focus();
+  return {
+    viewport: innerWidth,
+    visibleTargets: links.filter((link) => link.getClientRects().length > 0).length,
+    focused: document.activeElement === visibleLink,
+  };
+})()`);
+assert.equal(navigationFocus.focused, true, `no visible Traffic navigation link received focus at ${navigationFocus.viewport}px`);
+assert.ok(navigationFocus.visibleTargets > 0, "no visible Traffic navigation link exists");
 await pressKey("Enter", "Enter", 13);
 await waitFor("location.hash === '#traffic'", "Traffic navigation did not work");
 const filterResult = await evaluate(`(() => {
@@ -141,8 +153,9 @@ await evaluate(`(() => {
   window.fetch = (input, init) => String(input).includes('/api/dashboard/snapshot')
     ? Promise.resolve(new Response('controlled browser outage', { status: 503 }))
     : realFetch(input, init);
-  document.querySelector('[aria-label="Refresh dashboard"]').click();
+  document.querySelector('[aria-label="Refresh dashboard"]').focus();
 })()`);
+await pressKey("Enter", "Enter", 13);
 await waitFor("document.querySelector('.stale-banner')", "dashboard degraded state did not appear after controlled outage");
 assert.ok(await evaluate("document.querySelector('.stale-banner').innerText.includes('Showing the last successful snapshot')"));
 console.log(JSON.stringify({ flow: "degraded-refresh-state", outcome: "passed" }));
@@ -150,7 +163,8 @@ console.log(JSON.stringify({ flow: "degraded-refresh-state", outcome: "passed" }
 await evaluate("document.querySelector('[aria-label=\"Admin session\"]').focus()");
 await pressKey("Enter", "Enter", 13);
 await waitFor("document.body.innerText.includes('Disconnect and clear token')", "admin session menu did not open");
-await evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('Disconnect and clear token')).focus()");
+await pressKey("Tab", "Tab", 9);
+assert.equal(await evaluate("document.activeElement?.innerText.includes('Disconnect and clear token')"), true, "keyboard focus did not move to sign-out action");
 await pressKey("Enter", "Enter", 13);
 await waitFor("document.body.innerText.includes('Authentication required')", "sign-out did not return to authentication screen");
 assert.equal(await evaluate("document.querySelector('#admin-token') !== null"), true);

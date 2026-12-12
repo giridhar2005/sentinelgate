@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from benchmarks.gateway_soak import ledger_snapshot
+from benchmarks.gateway_soak import ledger_snapshot, one_probe_per_provider
 from benchmarks.phase6b_trace import (
     TRACE_ID,
     CorrelatedASGI,
@@ -202,3 +202,9 @@ def test_qualification_ledger_snapshot_counts_only_unresolved_reservations(tmp_p
         "unresolved": 1,
         "duplicate_attempt_ids": 0,
     }
+
+
+def test_qualification_probe_invariant_is_scoped_per_provider() -> None:
+    assert one_probe_per_provider([("openai", 1.0), ("groq", 1.1)])
+    assert not one_probe_per_provider([("openai", 1.0), ("openai", 1.2)])
+    assert not one_probe_per_provider([])
