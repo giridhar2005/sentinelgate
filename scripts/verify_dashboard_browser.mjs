@@ -61,9 +61,14 @@ async function waitFor(expression, message) {
 
 await waitFor("document.body.innerText.includes('Authentication required')", "auth screen did not load");
 assert.equal(await evaluate("document.querySelector('#admin-token')?.type"), "password");
-await evaluate("document.querySelector('#admin-token').focus()");
-await command("Input.insertText", { text: token }, sessionId);
-await pressKey("Enter", "Enter", 13);
+await evaluate(`(() => {
+  const input = document.querySelector('#admin-token');
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(input, ${JSON.stringify(token)});
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  input.form.requestSubmit();
+})()`);
 await waitFor("document.querySelector('h1')?.innerText === 'Gateway overview'", "admin sign-in did not load dashboard");
 assert.equal(await evaluate("Object.keys(localStorage).some((key) => /token|auth|credential/i.test(key))"), false, "admin credential was written to local storage");
 assert.ok(await evaluate("document.body.innerText.includes('Requests · 24h')"), "authenticated dashboard metrics missing");
