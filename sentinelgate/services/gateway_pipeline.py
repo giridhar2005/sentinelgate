@@ -91,6 +91,11 @@ class GatewayPipeline:
             return await self.workers.run(fn, *args, **kwargs)
         return fn(*args, **kwargs)
 
+    async def _complete(self, fn, /, *args, **kwargs):
+        if self.workers is not None:
+            return await self.workers.run_completion(fn, *args, **kwargs)
+        return fn(*args, **kwargs)
+
     @staticmethod
     def extract_user_prompt(messages: List[Dict[str, Any]]) -> str:
         from sentinelgate.services.pipeline_helpers import extract_user_prompt
@@ -510,7 +515,7 @@ class GatewayPipeline:
         # ---------------------------------------------------------------------
         # STAGE 7: AGENT TOOL FIREWALL (Pre-Execution Inspection)
         # ---------------------------------------------------------------------
-        is_safe, threat, _, sanitized = await self._blocking(
+        is_safe, threat, _, sanitized = await self._complete(
             AgentToolGuard.inspect_response, response_json
         )
         if is_safe and observer is not None:
@@ -560,7 +565,7 @@ class GatewayPipeline:
             token_delta = (in_tok + out_tok) - precharged
             if token_delta != 0:
                 try:
-                    await self._blocking(
+                    await self._complete(
                         self.virtual_keys.record_token_adjustment_for_hash,
                         auth_ctx.key_hash,
                         token_delta,

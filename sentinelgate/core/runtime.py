@@ -94,7 +94,7 @@ class BoundedWorkers:
 
     def __init__(self, workers: int, capacity: int) -> None:
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="sentinelgate")
-        self._capacity = capacity
+        self._slots = asyncio.Semaphore(capacity)
         self._lock = Lock()
         self._active = 0
         self._closed = False
@@ -105,22 +105,35 @@ class BoundedWorkers:
             return self._active
 
     async def run(self, fn: Callable[..., _T], *args, **kwargs) -> _T:
+        if self._slots.locked():
+            event(Event.WORKERS_SATURATED)
+            raise RuntimeOverloaded("Inference worker capacity is occupied.")
+        return await self.run_completion(fn, *args, **kwargs)
+
+    async def run_completion(self, fn: Callable[..., _T], *args, **kwargs) -> _T:
+        """Wait for mandatory work on an already admitted inference request."""
         submitted = time.monotonic()
+        loop = asyncio.get_running_loop()
 
         def execute() -> _T:
             observe(Stage.WORKER_QUEUE, time.monotonic() - submitted)
             return fn(*args, **kwargs)
 
-        with self._lock:
-            if self._closed or self._active >= self._capacity:
-                event(Event.WORKERS_SATURATED)
-                raise RuntimeOverloaded("Inference worker capacity is occupied.")
-            future = self._pool.submit(copy_context().run, execute)
-            self._active += 1
+        await self._slots.acquire()
+        try:
+            with self._lock:
+                if self._closed:
+                    raise RuntimeOverloaded("Inference worker pool is closed.")
+                future = self._pool.submit(copy_context().run, execute)
+                self._active += 1
+        except BaseException:
+            self._slots.release()
+            raise
 
         def release(_):
             with self._lock:
                 self._active -= 1
+            loop.call_soon_threadsafe(self._slots.release)
 
         future.add_done_callback(release)
         return await asyncio.wrap_future(future)

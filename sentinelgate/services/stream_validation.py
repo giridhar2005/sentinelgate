@@ -226,7 +226,9 @@ async def collect_stream(
             return [state.complete(idx, secret_mapping) for idx, state in sorted(choices.items())]
 
         completed = (
-            await workers.run(complete_choices) if workers is not None else complete_choices()
+            await workers.run_completion(complete_choices)
+            if workers is not None
+            else complete_choices()
         )
         return completed, cast(Usage, counters)
     except (

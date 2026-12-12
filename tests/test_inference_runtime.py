@@ -287,3 +287,134 @@ async def test_connection_failure_releases_budget_before_the_next_request(test_a
         rows = conn.execute("SELECT state, charged_ns FROM provider_attempts ORDER BY created_at")
         assert [tuple(row) for row in rows] == [("released", 0), ("settled", 9000)]
     assert app.state.budget.get_today_spend() == (0.000009, 1)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stream", [False, True])
+async def test_paid_completion_waits_for_validation_worker(test_app, monkeypatch, stream):
+    _, app = test_app
+    await app.state.workers.close()
+    pool = BoundedWorkers(workers=1, capacity=1)
+    app.state.workers = app.state.pipeline.workers = pool
+    app.state.router.providers["openai"].api_keys = ["fixture"]
+    occupied, validating = asyncio.Event(), asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+    holder = None
+
+    def occupy():
+        loop.call_soon_threadsafe(occupied.set)
+        assert release.wait(timeout=5)
+
+    def track_validation(run):
+        async def tracked(fn, *args, **kwargs):
+            if fn.__name__ in ("inspect_response", "complete_choices"):
+                validating.set()
+            return await run(fn, *args, **kwargs)
+
+        return tracked
+
+    monkeypatch.setattr(pool, "run", track_validation(pool.run))
+    if hasattr(pool, "run_completion"):
+        monkeypatch.setattr(pool, "run_completion", track_validation(pool.run_completion))
+
+    async def upstream(_):
+        nonlocal holder
+        assert holder is None
+        holder = asyncio.create_task(pool.run(occupy))
+        await occupied.wait()
+        if stream:
+            return httpx.Response(
+                200,
+                text=(
+                    'data: {"choices":[{"index":0,"delta":{"content":"verified"}}]}\n\n'
+                    'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],'
+                    '"usage":{"prompt_tokens":20,"completion_tokens":10,"total_tokens":30}}\n\n'
+                    "data: [DONE]\n\n"
+                ),
+                headers={"content-type": "text/event-stream"},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "verified"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
+            },
+        )
+
+    try:
+        async with (
+            httpx.AsyncClient(transport=httpx.MockTransport(upstream)) as provider,
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url="http://gateway.test",
+                headers={
+                    "Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
+                    "X-No-Cache": "1",
+                },
+            ) as gateway,
+        ):
+            app.state.router.client = provider
+            call = asyncio.create_task(
+                gateway.post(
+                    "/v1/chat/completions",
+                    json={
+                        "model": "gpt-4o-mini",
+                        "messages": [{"role": "user", "content": "Ordinary request."}],
+                        "stream": stream,
+                    },
+                )
+            )
+            try:
+                await asyncio.wait_for(validating.wait(), timeout=5)
+                assert pool.active == 1
+            finally:
+                release.set()
+            result = await asyncio.wait_for(call, timeout=5)
+    finally:
+        release.set()
+        if holder is not None:
+            await holder
+        await pool.close()
+    assert result.status_code == 200
+    assert "verified" in result.text
+    if stream:
+        assert "data: [DONE]" in result.text
+    with get_db(app.state.db_path) as conn:
+        rows = conn.execute("SELECT state, charged_ns FROM provider_attempts")
+        assert [tuple(row) for row in rows] == [("settled", 9000)]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_validation_wait_does_not_submit_or_leak_capacity():
+    pool = BoundedWorkers(workers=1, capacity=1)
+    entered = asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+
+    def hold():
+        loop.call_soon_threadsafe(entered.set)
+        assert release.wait(timeout=5)
+
+    def forbidden():
+        pytest.fail("Cancelled waiter submitted work")
+
+    running = asyncio.create_task(pool.run(hold))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        waiting = asyncio.create_task(pool.run_completion(forbidden))
+        await asyncio.sleep(0)
+        assert not waiting.done()
+        with pytest.raises(RuntimeOverloaded):
+            await pool.run(forbidden)
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+        assert pool.active == 1
+    finally:
+        release.set()
+        await running
+        try:
+            assert await asyncio.wait_for(pool.run_completion(lambda: "complete"), 5) == "complete"
+        finally:
+            await pool.close()
