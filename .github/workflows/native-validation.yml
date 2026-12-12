@@ -6,6 +6,7 @@ on:
       - v2/foundation-audit
     paths:
       - .github/workflows/native-validation.yml
+      - .github/workflows/container-minimal-candidate.yml
       - Dockerfile*
       - .node-version
       - .python-version

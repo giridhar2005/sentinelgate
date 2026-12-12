@@ -4,29 +4,41 @@
 
 The API contract work added field-level OpenAPI response schemas for
 embeddings, OpenAI completion/chunk JSON, Anthropic Messages, eval exports, MCP
-JSON-RPC and per-line NDJSON. Regression coverage passes locally; providers'
-compatible extension fields remain allowed. The 60 RPS owner-ratified mock
-holdout failed the 500 ms p99 and zero-generator-drop gates on the 4-vCPU
-hosted runner; goodput among admitted requests and the memory ceiling passed.
-Circuit recovery met its 10/40-second elapsed gates, while recovery steady p99
-failed. The load harness incorrectly treated the valid terminal `uncertain`
-accounting state as unresolved; this has a regression test and now counts only
-still-reserved attempts. Owner targets were not changed. Exact-source run
-`49009351153` is pending without runner jobs because older run `49006257514`
-has remained in its soak step since Dec 12. The workflow has serial concurrency
-with `cancel-in-progress: false`. Local `gh` is unauthenticated, GitHub MCP has
-no cancel operation, and the browser host is unavailable; the owner must cancel
-that stale run in Actions to release the already-triggered exact-head run.
-Candidate matrix `49009351260` completed without an image or scan because
-public Python 3.12 base resolution was unavailable and DHI credentials were
-absent.
-Container scans remain blocked by 11 HIGH CVEs per architecture; Phase 4C-R
-and 5B independent confirmation remain blocked. Latest pushed source is
-`cb11260cc253be49bb925a2c37aae28adebb8026`; corrected exact-source
-native/browser/performance run `49009351153` remains pending behind the stale
-run described above. Candidate matrix `49009351260` completed without an image
-or scan; `49009083832` had the same unavailable public Python 3.12 base and
-absent DHI credentials.
+JSON-RPC and per-line NDJSON. Local regression and full-suite checks pass.
+Native run `49009351153` built and smoke-tested AMD64/ARM64 images and generated
+SBOMs; unchanged blocking Trivy scans fail with 11 HIGH findings per
+architecture. Its browser run passed authentication and viewport sizing but
+failed Traffic navigation because the test selected a hidden desktop link. The
+selector and keyboard activation were corrected in `3011dd5`. Exact-source run
+`49012705217` passed both native builds, restricted smoke and SBOM, while its
+unchanged Trivy gates failed on 11 HIGH findings per architecture. Its browser
+job stopped at Actionlint due to an unused shell variable in the DHI credential
+diagnostic; that variable was removed in `d592a0f` and pinned local Actionlint
+passes. The holdout on `49009351153`
+completed: of 108,000 scheduled offers, 5,233 were generator drops, 102,767
+were admitted, and 102,766 completed valid 200 responses. Goodput among
+admitted requests passed, and the gateway rejected no requests, but p99 was
+1,295.5 ms, so both the zero-drop and 500 ms p99 gates failed. Peak RSS was
+421,842,944 bytes (~402 MiB), with a sampled worker queue peak of 29 at a
+32-worker limit. Outage recovery passed the 10 s after-probe and 40 s from
+restoration timers (3.44 s and 33.55 s) and all accounting invariants; it
+failed the 500 ms recovered-traffic p99 (1,218.2 ms) and the 180-success
+recovery count (172). Two probes were recorded, one each for independent
+OpenAI/Groq circuits. The correction to assert one per provider is in
+`3011dd5`; corrected holdout `49012705217` is active and no target changed.
+
+Candidate runs `49013895597` and `49014783592` were dispatched after the owner
+reported configuring DHI credentials. Both runs safely detected username
+present/password absent;
+DHI authentication, candidate builds, smoke, SBOM and blocking scans were
+skipped. The anonymous Wolfi Python 3.12 builder tag returned `not found`. No
+candidate image digest or clean scan is available. The remaining DHI step is
+to make the password secret available to the repository workflow (or bind its
+GitHub environment explicitly). Container scans remain blocked by 11 HIGH
+CVEs per architecture; Phase 4C-R and Phase 5B independent confirmation remain
+blocked. Latest pushed source is `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb`
+(209 commits ahead before this documentation checkpoint); `origin/main`
+remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`.
 
 ## Owner-ratified targeted qualification update — 2026-12-12
 

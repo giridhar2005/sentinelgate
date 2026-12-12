@@ -2,63 +2,58 @@
 
 ## Final blocker execution — latest recovery (2026-12-13)
 
-- Source code head before this evidence-only documentation checkpoint is
-  `cb11260cc253be49bb925a2c37aae28adebb8026`; no source, dependency, workflow,
-  or frozen research artifact changed in this documentation update. At that
-  source checkpoint, `origin/main` was
-  `aafd095ff5838bb174e492c8f3ec54a33c78eb59` and the branch was 205 commits
-  ahead. No main update, merge, release or learned-feature activation occurred.
-- API OpenAPI contract coverage now includes embeddings, OpenAI completion and
-  chunk JSON, Anthropic Messages, evaluation exports, MCP JSON-RPC, and the
-  per-line JSONL export schema; CSV and SSE retain their real text media types.
-  Focused endpoints: 41 passed, 2 skipped; OpenAPI contract file: 10 passed
-  (rerun on Dec 13: 10 passed).
-  Full locked suite: 656 passed, 7 optional skips, 2 ONNX/model deselections
-  at 90.14% coverage. Mypy on the five changed production modules, Ruff,
-  formatting, offline lock, all 198 checksums, Python compile and `git diff
-  --check` pass. One Ruff formatting check initially reported a line break;
-  the file was formatted and the affected tests passed afterward.
-- Hosted exact head `8d5f5ef` run `49006257514`: native AMD64/ARM64 build,
-  restricted ONNX/auth/SQLite smoke and SBOM pass; unchanged Trivy policy
-  blocks each image for the known 11 HIGH CVEs. Chrome authenticated sign-in,
-  all four viewport widths, navigation and filtering pass; keyboard activation
-  did not open the virtual-key dialog. A focus/enabled assertion and Enter/Space
-  keyboard check are prepared for exact head `cb11260` run `49009351153`;
-  modal, degraded-refresh and sign-out are not yet claimed complete. That
-  native/browser/performance run `49009351153` is pending without runner jobs.
-  GitHub reports older run `49006257514` still in progress since Dec 12; its
-  30-minute soak step remains active and appears to hold the workflow's
-  concurrency group. The `gh` CLI is unauthenticated, GitHub MCP has no cancel
-  operation, and the local browser host is unavailable, so I could not cancel
-  that stale run. Candidate matrix `49009351260` completed but built no image: public
-  Wolfi/Chainguard Python 3.12 base resolution was unavailable and DHI steps
-  skipped without credentials. No candidate digest, smoke, SBOM, or scan was
-  produced.
-- The fresh performance holdout on the earlier source `aa874d8` (run
-  `49004790040`) completed: 108,000 scheduled over 1,800.32 s, 1,341 generator
-  drops, 106,656 completed 200 responses, zero gateway rejections, admitted
-  goodput target passed, successful p99 940.11 ms, 93.3% CPU, 424,218,624-byte
-  RSS high-water. Recovery was 3.18 s after probe admission / 33.26 s after
-  restoration (inside elapsed-time gates); recovery steady p99 was 540.52 ms.
-  Ledger review showed the harness counted terminal `uncertain` accounting
-  dispositions as unsettled; this is now corrected to count only `reserved`
-  attempts. No production accounting code or threshold changed. Run
-  `49006257514` on `8d5f5ef` still uses the old benchmark check; corrected
-  benchmark source will be exercised by exact head `cb11260` run `49009351153`.
-- Candidate run `49009083832` on `ec60ec4` and exact-head run `49009351260`
-  both produced no candidate image. Public Python 3.12 base resolution was
-  unavailable; DHI authentication was skipped because owner-managed
-  credentials were absent. Build, smoke, SBOM and Trivy candidate steps were
-  skipped. No alternative image or scan success is claimed.
-- Qwen2.5/SQuAD feasibility run `49005399769` remains a tiny corrected,
-  source-grouped development pilot only (8 train examples per arm; no human
-  labels or confirmatory data). Historical 4C-R and 5B remain blocked. The
-  accessible Python 3.12 alternative runtime remains unresolved; DHI access is
-  absent, public Chainguard 3.12 was not found and Debian pruning was unsafe.
-- Release remains **NO-GO**: known HIGH image vulnerabilities, measured
-  performance target failures, unfinished hosted keyboard workflow, and
-  independent scientific blockers remain. Next: complete the local documentation
-  checkpoint, then inspect run `49009351153` if its hosted runners start.
+- Source checkpoints `3011dd588a86088d27e736a6b6fcb512d1ab202a`,
+  `496989667005e47d4583a41ba6fb3cd071dbdeea`, and
+  `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb` are pushed to
+  `v2/foundation-audit`; `origin/main` remains
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. No merge, release, image
+  publication or learned-feature activation occurred. Local handoff/report
+  updates are in progress.
+- Latest local verification: **657 passed, 9 skipped**; coverage was not
+  measured in this invocation. Focused benchmark profile tests pass 8/8; mypy
+  passes on 62 source files; frontend ESLint/build pass; npm audit reports zero
+  vulnerabilities; Actionlint 1.7.12, offline lock, 198 checksums and
+  `git diff --check` pass.
+- Exact-source native run `49012705217` on `3011dd5` passed AMD64/ARM64 builds,
+  restricted ONNX/auth/SQLite/restart smoke and SBOM generation. Unchanged
+  blocking Trivy scans fail with 11 HIGH CVEs per architecture. Its browser job
+  stopped at Actionlint because the DHI credential diagnostic used an unused
+  shell variable; `d592a0f` fixes it and local Actionlint passes. Chrome did not
+  start, so a fresh exact-source browser run is needed.
+- Prior 8d5f5ef holdout `49006257514` completed and failed its zero-generator-
+  drop gate: 108,000 scheduled, 297 drops, 107,702 successful responses,
+  successful p99 349.62 ms, RSS peak 420,614,144 bytes. Recovery was 3.14 s
+  after probe admission and 33.18 s after restoration. One probe per provider
+  circuit is valid; the false global one-probe assertion is fixed and regression
+  tested in `3011dd5`. Corrected holdout `49012705217` is active and includes
+  the provider-specific probe correction; inspect its final artifact when it
+  completes.
+- Candidate workflow `49013895597` and subsequent corrected run `49014783592`
+  still saw username present and password absent on both architectures. DHI
+  login, digest resolution, builds, restricted smoke, SBOM and scans were
+  skipped; no candidate image or digest exists. No credential value was
+  logged. Public `cgr.dev/chainguard/python:3.12-dev` returns `not found`, so
+  that candidate also did not build. The remaining external action is to make
+  the DHI password available as a repository secret to this workflow (or
+  identify the GitHub environment containing it so the workflow can bind it);
+  do not send credentials in chat. The dead credential-check variable found
+  remotely was removed in `d592a0f`; local pinned Actionlint passes.
+- Existing Brave local-browser validation used the disposable loopback gateway:
+  keyboard sign-in, Traffic navigation, empty and matching request filters,
+  virtual-key dialog open/Escape focus return, keyboard sign-out and controlled
+  API-outage stale-snapshot state all behaved as expected. One generated
+  no-credential sandbox response populated the request filter; no paid provider
+  call was made. Hosted Chrome run `49009351153` had passed responsive widths
+  but failed navigation on an old hidden-link selector; fixed harness run
+  `49012705217` stopped at actionlint before browser startup. No screen-reader,
+  contrast or WCAG 2.2 AA conformance is claimed.
+- Qwen2.5/SQuAD run `49005399769` remains an 8-example-per-arm, source-grouped
+  development pilot only. It contains no independent labels or confirmatory
+  outcomes. Historical 4C-R and general 5B acceptance remain blocked; learned
+  features stay disabled.
+- Release remains **NO-GO** for 11 HIGH image findings, incomplete ratified
+  performance qualification, pending full browser flow and independent
+  scientific evidence.
 
 ## Previous checkpoint context — 2026-12-12
 

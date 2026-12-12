@@ -7,19 +7,21 @@ decisions received on 2026-12-12.
 
 - **GitHub:** normal fast-forward pushes to `v2/foundation-audit` and zero-cost
   standard hosted qualification are authorized. Remote `main` remains
-  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest verified source checkpoint is
-  `cb11260cc253be49bb925a2c37aae28adebb8026` (205 commits ahead). Exact-head
-  native/browser/performance run `49009351153` is pending without runner jobs.
-  Older run `49006257514` remains in progress since Dec 12 with its 30-minute
-  soak step active. Workflow concurrency is serial with cancellation disabled,
-  so it blocks the exact-head run. The local `gh` CLI has no authenticated
-  session, GitHub MCP offers no cancel operation, and browser access is
-  unavailable. Owner action: cancel stale run `49006257514` in GitHub Actions;
-  the already-triggered exact-head run can then proceed.
-  Candidate matrix `49009351260` completed without building an image: public
-  Wolfi/Chainguard Python 3.12 base resolution was unavailable and DHI steps
-  skipped without credentials. No candidate digest, smoke, SBOM or scan exists.
-  No main update, merge, publication or release occurred.
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest pushed source is
+  `d592a0f21f19bd6a9eb9a975ef85f0a16bf96bdb` (209 commits ahead before the
+  current documentation update). Exact-source run `49012705217` passed native
+  builds, restricted smokes and SBOM creation; scans retain 11 HIGH findings
+  per architecture. Its 30-minute load cell is active. Prior runs
+  `49006257514` and `49009351153` completed, so there is no stale-run
+  cancellation action. The browser job in `49012705217` failed workflow
+  validation before Chrome start due to an unused
+  variable in the DHI diagnostics; this is fixed in `d592a0f` and passes local
+  Actionlint. Candidate runs `49013895597` and `49014783592`, the latter after
+  the workflow lint correction, dispatched after the owner reported configuring
+  DHI credentials, found username present/password unavailable to both jobs.
+  DHI authentication and all image/smoke/SBOM/scan steps were skipped. Public
+  Wolfi Python 3.12 builder tag returned `not found`; no candidate digest or
+  scan exists. No main update, merge, publication or release occurred.
 - **Performance:** targets are ratified: 60 scheduled requests/s for 30
   minutes, concurrency 32, >=99.9% admitted goodput, successful-response p99
   <=500 ms, zero rejected scheduled load requests in the normal-load cell,
@@ -42,8 +44,17 @@ decisions received on 2026-12-12.
   its steady p99 was 540.5 ms. The gate also incorrectly counted the valid
   terminal `uncertain` ledger disposition as unfinalized; a benchmark-only fix
   now counts only still-`reserved` attempts. The exact-source 8d5f5ef run
-  `49006257514` used the old benchmark helper; the corrected benchmark is
-  included in pending exact-head run `49009351153`. Thresholds are unchanged.
+  `49006257514` used the old benchmark helper. The corrected accounting
+  holdout `49009351153` scheduled 108,000 offers, with 5,233 generator drops,
+  102,767 admitted requests and 102,766 valid 200 responses. Admitted goodput
+  passed, but zero-drop and 500 ms p99 gates failed (p99 1,295.5 ms). RSS peak
+  was 421,842,944 bytes; sampled worker queue peaked at 29/32; gateway
+  rejections were zero; accounting invariants passed. Recovery recorded two
+  probes, one each for OpenAI and Groq, reached recovery 3.44 seconds after
+  probe admission and 33.55 seconds after provider restoration, and passed
+  accounting; however recovered count was 172/180 and steady p99 1,218.2 ms,
+  so the recovery cell failed. The proper one-probe-per-provider gate is in
+  queued exact-source run `49012705217`. Thresholds are unchanged.
   GitHub-hosted hardware qualifies only the declared mock workload,
   not any production deployment until its hardware is separately declared.
 - **Phase 4C-R:** a distinct, zero-cost, max-12-example-per-arm Qwen2.5
@@ -64,12 +75,15 @@ decisions received on 2026-12-12.
   labels. Two reviewers, an adjudicator, blinded custody, confirmatory
   partitions, and ratified wrong-hit/coverage/subgroup/latency gates remain
   necessary before confirmatory access or activation.
-- **Container:** the public official Python slim candidate can be built
-  without secrets. The DHI job will run only if owner-managed read credentials
-  already exist as CI secrets; no credential is assumed or requested in chat.
+- **Container:** DHI secret presence is now tested safely by the workflow. It
+  reads the configured username but not the password; the job cannot
+  authenticate. Make `DHI_PASSWORD` available as a repository Actions secret,
+  or provide the exact GitHub environment name if the secret is environment
+  scoped so the job can bind that environment. Do not put credentials in chat.
   Any candidate must pass both native builds, restricted ONNX/SQLite/TLS/auth/
   accounting/restart smoke, SBOM generation and the unchanged blocking Trivy
-  policy.
+  policy. The public Wolfi Python 3.12 builder tag currently returns `not
+  found`.
 
 ## Earlier targeted closure evidence — 2026-12-12
 
@@ -198,7 +212,7 @@ mock measurements can establish production readiness.
 
 - [x] Authorized normal push, public zero-cost hosted qualification, bounded Qwen2.5/SQuAD development pilot, and mock-workload performance targets.
 - [x] Native AMD64/ARM64 runner availability verified by exact-source build/smoke jobs; full vulnerability gate still fails.
-- [ ] Provide DHI registry entitlement or an owner-managed read credential; public Chainguard Python 3.12 tags returned not found; select another compatible accessible source only with provenance review.
+- [ ] Make the configured DHI password available to the workflow at repository scope, or provide the exact GitHub environment to bind. Then inspect digest-pinned DHI bases, build both architectures and run restricted smoke, SBOM and unchanged blocking Trivy scans. Public Wolfi Python 3.12 tag currently returns not found.
 - [ ] For Phase 4C-R confirmation, provide historical manifests or separately freeze successor protocol; approve rights-cleared source-disjoint six-subject cohort, independent custodian/reviewers and compute/cost ceiling.
 - [ ] For Phase 5B confirmation, nominate two independent reviewers and adjudicator, authorize any additional data/retention, establish sealed grouped holdout and ratify risk/coverage/subgroup/latency gates.
 - [ ] Declare target production deployment hardware/traffic envelope; the approved mock qualification does not establish it.
