@@ -7,16 +7,17 @@ unrecorded; no approval is inferred from the GitHub authorization.
 ## 1. GitHub validation branch
 
 - `v2/foundation-audit` was pushed normally after the authorized security,
-  privacy and licensing preflight. It now contains 190 commits ahead of remote
-  `main` at `aafd095ff5838bb174e492c8f3ec54a33c78eb59`; latest workflow-code head before this documentation update was
-  `4592a825e372aeced9b6b42e9f3fa601bc53cc21`; the documentation checkpoint is
-  recorded in the handoff and final report.
-- The non-publishing hosted workflow ran on native AMD64 and ARM64. Both exact-
-  source builds and restricted smokes passed on run `48991279381`. Both full-
-  severity image scans block on 11 HIGH CVE identities. Browser, frontend build
-  and actionlint passed on run `48991383574`; its ARM retry encountered a
-  transient GHCR DNS timeout. No image was published, main changed, or release
-  created.
+  privacy and licensing preflight. At workflow evidence commit `68e3cef3fc7035dccbed5f6f2aefa8e722d3fc1c` it was
+  191 commits ahead of remote `main` at
+  `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. A final documentation-only
+  checkpoint follows that tested commit; the exact local and remote head is
+  reported at session close.
+- The non-publishing hosted workflow ran on native AMD64 and ARM64. The latest
+  exact workflow-evidence commit `68e3cef3fc7035dccbed5f6f2aefa8e722d3fc1c`
+  passed both builds and restricted smokes on run `48992595881`. Both full-
+  severity image scans block on 11 HIGH CVE identities. The same run passed the
+  browser viewport/focus check, frontend build and actionlint. No image was
+  published, main changed, or release created.
 - No further push or runner-entitlement decision is outstanding for this
   validation branch. No main push, merge, image publication or release is
   authorized or included.
@@ -79,7 +80,7 @@ if the owner rejects them. No paid provider traffic is in scope.
 ## Owner decision checklist
 
 - [x] Authorized branch push and branch-only workflow trigger completed; current remote branch verified at `4592a82`.
-- [x] Native ARM64 hosted runner availability verified by successful native qualification in run `48991279381`.
+- [x] Native ARM64 hosted runner availability verified by successful native qualification in run `48992595881`.
 - [ ] Supply CI-managed authenticated hardened-registry access or approve a named alternative.
 - [ ] Approve Phase 4C-R scope, data rights, independent custodian/reviewers, gates and compute ceiling.
 - [ ] Approve Phase 5B development rights, two reviewers/adjudicator, holdout custodian and frozen risk/coverage gates.
