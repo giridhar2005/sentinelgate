@@ -59,3 +59,19 @@ HF_HUB_OFFLINE=1 uv run --locked --offline --extra dev pytest -q -W error::Resou
   tests/test_prepare_embedding_model.py tests/test_phase6c_accounting_profile.py \
   tests/test_runtime_observability.py tests/test_failover.py
 ```
+
+## 6E.3 overload and worker recovery
+
+At an intentionally configured eight-slot inference cap and 100 ms fixture delay, 40-request cells completed 40/40 at c1, c4 and c8. Only eight completed when c16 and c32 overran the cap. Each of the remaining 32 received 503 and `Retry-After: 1` before provider dispatch. At c8 goodput was 62.7–63.9/s. A gated burst confirmed that eight occupied slots rejected all 24 requests from a second principal. The requests resumed after capacity released. The first recovered response took 16.36 ms, and the complete 48-response recovery window took 245 ms with p95 44.97 ms. The complete admission experiment reconciled 328 terminal attempts and 885,600 nanodollars. Global admission does not promise per-principal fairness. Other scopes and near-limit body behavior remain covered by the aggregate-body and quota tests.
+
+The artificial one-slot worker pool exposed two defects. At `02d3983`, 87 of 96 accepted paid requests received a 503 after settlement because required response validation was submitted as newly rejectable work. Streaming and non-streaming negative controls both reproduced the 503. `e4e92fd` uses the same semaphore-backed pool for bounded completion, with already-admitted requests waiting through the original request deadline. The guard still validates before release. Token-usage adjustment shares the completion path. Cancellation before submission frees the waiter, while native work retains capacity until its future finishes. In the first repeat all 96 clients received complete responses, but optional authentication-audit submissions were still lost on that worker. A deterministic test found the absent row. `199ca3e` admits audit work for requests already bounded by inference admission.
+
+In the final same-config probe all 96 clients received validated responses, exactly 96 attempts settled, and all 96 authentication events persisted. Sampled executor occupancy remained at one. Goodput changed from 17.0 to 134.5/s in the deliberately saturated cell. The old p95 (499 ms) conditions on nine surviving successes. The new p95 is 296 ms across 96. These are descriptive fault-case measurements. Compare all response outcomes rather than treating the success-only p95 as a general speedup. Timeout, provider failure, cancellation and rejected-before-dispatch semantics still apply. Auditing outside inference continues to use its existing policy. [Before, intermediate and final raw runs](../../benchmarks/artifacts/phase6e/)
+
+```sh
+uv run --locked --offline --extra dev python -m benchmarks.gateway_reliability --output /tmp/overload.json.gz
+HF_HUB_OFFLINE=1 uv run --locked --offline --extra dev pytest -q -W error::ResourceWarning \
+  tests/test_inference_runtime.py tests/test_runtime_observability.py tests/test_audit_trail.py \
+  tests/test_atomic_accounting.py tests/test_provider_contracts.py \
+  tests/test_request_cache_contract.py tests/test_request_boundaries.py
+```
