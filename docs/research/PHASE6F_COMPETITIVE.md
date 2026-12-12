@@ -23,3 +23,30 @@ Compare SentinelGate and official LiteLLM 1.113.3 in separate one-worker process
 The standalone LiteLLM proxy uses no PostgreSQL or Redis and has no configured per-tenant spend ledger in this run. SentinelGate retains its built-in request redaction, authorization, durable accounting and response validation. SentinelGate initializes its shared ONNX cache model, which the bypass workload never calls. LiteLLM's SSE can forward tokens during upstream generation, while SentinelGate validates the complete upstream stream before releasing it. These differences matter for CPU, memory, startup and TTFT. Portkey OSS source/package were verified and kept out of timings because a comparable standalone ingress-authentication configuration was not established. TensorZero, GPTCache and the serving routers remain architectural comparisons.
 
 The tested PyPI macOS arm64 LiteLLM wheel SHA-256 was `fc2556c3b0cdd523ca39cc841e5a9b96f3c35adef599ebbafde313790d3b2cbc`. The 145-dependency hash-locked comparison environment reported zero known findings from `pip-audit` on the execution date. No competitor package enters the SentinelGate lock. The Portkey npm package matched its published SHA-512 SRI. [LiteLLM package](https://pypi.org/project/litellm/1.113.3/) · [Pinned Portkey entry point](https://github.com/Portkey-AI/gateway/blob/ca7712947ec8c0887803990b746740d36011c697/src/index.ts)
+
+### Measured comparison
+
+The [six paired trials](../../benchmarks/artifacts/phase6f/competitive.json.gz) ran at `9b83846` on the same 8 GiB Apple M2 host. All 17,280 nominal requests completed, including verification of stream termination. These are per-cell medians of six trial statistics. The bracketed intervals below resample **paired trials** 10,000 times with seed 62002 and take the 2.5th and 97.5th percentiles of the median p95 difference. Six trials support descriptive uncertainty. They give limited tail precision.
+
+| Mode / clients | Goodput/s SentinelGate / LiteLLM / direct | p95 ms SentinelGate / LiteLLM | Paired p95 difference ms, SentinelGate minus LiteLLM |
+|---|---:|---:|---:|
+| JSON / 1 | 95 / 82 / 113 | 11.2 / 13.5 | −2.5 [−3.9, −1.5] |
+| JSON / 4 | 258 / 137 / 639 | 25.8 / 34.2 | −10.1 [−22.8, −5.0] |
+| JSON / 16 | 293 / 151 / 688 | 140.8 / 123.6 | +17.1 [−39.7, +62.7] |
+| JSON / 32 | 302 / 143 / 457 | 217.9 / 334.8 | −90.4 [−210.2, −38.5] |
+| SSE / 1 | 65 / 65 / 72 | 16.0 / 16.2 | −0.6 [−1.2, +2.6] |
+| SSE / 4 | 221 / 121 / 429 | 23.6 / 38.3 | −15.4 [−26.2, −10.9] |
+| SSE / 16 | 261 / 126 / 889 | 141.4 / 152.4 | −2.8 [−22.2, +19.0] |
+| SSE / 32 | 222 / 123 / 500 | 349.3 / 325.7 | +11.9 [−49.2, +81.6] |
+
+Direct-upstream paired median p50 overhead at c16 was 10.9/86.6 ms for JSON and 19.3/108.5 ms for SSE. This is a descriptive between-window difference. At c16, SentinelGate's JSON p99 was 229.7 ms against 136.9 ms and its SSE TTFT p95 was 140.1 ms against 115.0 ms. At c32 its SSE p99 was 481.2 ms against 339.3 ms. The higher measured goodput did not consistently produce lower tails. Median startup was 840/4,256 ms, live RSS 311/431 MiB and child-lifetime CPU 63.8/80.9% of one core. The two 75 ms slow-provider cells completed all 64 responses. Both outage probes returned eight 503s. The first successful post-outage probe was 30.48 s for SentinelGate and 0.013 s for LiteLLM. SentinelGate's registered circuit cooldown drove the recovery lag and limits traffic during a real outage. The LiteLLM standalone fixture recovered without that pause. Production overload guarantees and persistent metering differ and remain outside the cross-product claims.
+
+```sh
+uv venv --offline --python 3.12.16 /tmp/litellm-phase6f
+gzip -dc benchmarks/artifacts/phase6f/litellm-requirements.txt.gz > /tmp/phase6f-litellm.txt
+uv pip sync --require-hashes --only-binary :all: --python /tmp/litellm-phase6f/bin/python /tmp/phase6f-litellm.txt
+mkdir -p /tmp/phase6f-competitive
+# Export the verified FASTEMBED_CACHE_PATH and use the loopback sandbox from 6E.4.
+python -m benchmarks.gateway_competitive --litellm /tmp/litellm-phase6f/bin/litellm \
+  --scratch /tmp/phase6f-competitive --output /tmp/phase6f-competitive.json.gz
+```
