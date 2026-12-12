@@ -1,0 +1,896 @@
+{
+  "architectures": {
+    "amd64": {
+      "evidence_sha256": {
+        "release-amd64.cdx.json": "63715bac715510517554cf17c275a5f54de2f7f5e22366be33635b7eb343e00f",
+        "release-amd64.json": "7be9b44f3ee797171e31b92ee4f74faadfd693653f56417a5d1bcef59a2548cf",
+        "release-amd64.provenance.json": "15eb73ee207a9ca8a915824e869443a563998197d99c368170168c73b23dd59e",
+        "sentinelgate-xr-final-amd64.tar": "8dd58ea7a6b2c983c4b19330efdf6dec8c1fa773ce699c0ef51415d923701f48",
+        "smoke-final-amd64-kernel.log": "3551712697f5ca2d68234a7a6e8d81e340841ada62d2b6a79dbc999daa20fffa"
+      },
+      "findings": [
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.3.2-2+b1",
+          "PkgName": "libacl1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-54369",
+          "Severity": "HIGH",
+          "Title": "acl: Symlink traversal privilege escalation via libacl functions",
+          "VulnerabilityID": "CVE-2026-54369"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "libncursesw6",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119373",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5",
+          "VulnerabilityID": "CVE-2026-119373"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119374",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index",
+          "VulnerabilityID": "CVE-2026-119374"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119379",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets",
+          "VulnerabilityID": "CVE-2026-119379"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "257.13-1~deb13u1",
+          "PkgName": "libsystemd0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "VulnerabilityID": "CVE-2026-16742"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "libtinfo6",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "257.13-1~deb13u1",
+          "PkgName": "libudev1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "VulnerabilityID": "CVE-2026-16742"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "ncurses-base",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "ncurses-bin",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "5.40.1-6+deb13u1",
+          "PkgName": "perl-base",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-9538",
+          "Severity": "HIGH",
+          "Title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size",
+          "VulnerabilityID": "CVE-2026-9538"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        }
+      ],
+      "image_config": "sha256:f1f0df9c2423c54d4a1c6313ce8b241937d8723169aed11738c214f750baee51",
+      "image_index": "sha256:b18f1dd723fc539011f25e103a6a77e78a1ccc87ab987c6e19933826168ce241",
+      "image_manifest": "sha256:bf565421b0c67cd47a4f160a955da3ceeec7b6259432cd5f5b547ee34f320ece",
+      "sbom_components": 132,
+      "unique_by_severity": {
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    },
+    "arm64": {
+      "evidence_sha256": {
+        "release-arm64.cdx.json": "adda0cb10618a440609e618776aab3cb923eac73f7f67d965cc4c235a5e7724f",
+        "release-arm64.json": "3894869d8fe7bb6c357b2964aca73f23147d3704e9692c28c8e03eb683174d91",
+        "release-arm64.provenance.json": "b6e0afb81f919074ed6956f905c64570f8828676c9032ee252a54d9980f6e330",
+        "sentinelgate-xr-final-arm64.tar": "da04ecf163c41cb754112b0fcb483384ce3a2dfbb0e87e6ed8f624f66d44dc33",
+        "smoke-final-arm64-kernel.log": "39b91723e1e500362b7fab03b38a86a36c3e8e98dcdadbfe08948cb0797922f0"
+      },
+      "findings": [
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "PkgName": "bsdutils",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.3.2-2+b1",
+          "PkgName": "libacl1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-54369",
+          "Severity": "HIGH",
+          "Title": "acl: Symlink traversal privilege escalation via libacl functions",
+          "VulnerabilityID": "CVE-2026-54369"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libblkid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "liblastlog2-2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libmount1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "libncursesw6",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libsmartcols1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119373",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5",
+          "VulnerabilityID": "CVE-2026-119373"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119374",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index",
+          "VulnerabilityID": "CVE-2026-119374"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119379",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets",
+          "VulnerabilityID": "CVE-2026-119379"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "257.13-1~deb13u1",
+          "PkgName": "libsystemd0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "VulnerabilityID": "CVE-2026-16742"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "libtinfo6",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "257.13-1~deb13u1",
+          "PkgName": "libudev1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "VulnerabilityID": "CVE-2026-16742"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "libuuid1",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "PkgName": "login",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "mount",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "ncurses-base",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "6.5+20250216-2",
+          "PkgName": "ncurses-bin",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "VulnerabilityID": "CVE-2025-69720"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "5.40.1-6+deb13u1",
+          "PkgName": "perl-base",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-9538",
+          "Severity": "HIGH",
+          "Title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size",
+          "VulnerabilityID": "CVE-2026-9538"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "VulnerabilityID": "CVE-2026-76642"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "VulnerabilityID": "CVE-2026-78408"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "VulnerabilityID": "CVE-2026-78409"
+        },
+        {
+          "FixedVersion": null,
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "PkgName": "util-linux",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "VulnerabilityID": "CVE-2026-78410"
+        }
+      ],
+      "image_config": "sha256:0c698cb689205a699086ebb55a8f68e0fe337c31060b37b044933b8ec6166c63",
+      "image_index": "sha256:bba2d40f221e29dbcfe3a290ece8a3ec79576c6fc834954449e67d80440cbeee",
+      "image_manifest": "sha256:6cdc9b9d7db7dc54e5d0b1bb6cf3df6babfda14cbd1504b954b84076ccd8c77d",
+      "sbom_components": 132,
+      "unique_by_severity": {
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    }
+  },
+  "build_arg": {
+    "SOURCE_DATE_EPOCH": 1797049203
+  },
+  "source_commit": "96341598314b18574c7fc8d43736f5782285bc33"
+}

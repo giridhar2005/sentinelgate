@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:?usage: smoke_container.sh IMAGE}
+image=${1:?usage: smoke_container.sh IMAGE [PLATFORM]}
 engine=${SENTINELGATE_CONTAINER_ENGINE:-docker}
+platform_args=()
+if [[ -n "${2:-}" ]]; then
+    platform_args=(--platform "$2")
+fi
 token=$(openssl rand -hex 32)
 volume=$("$engine" volume create "sentinelgate-smoke-${token:0:16}")
 container=
@@ -18,7 +22,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-container=$("$engine" run -d --network none --read-only --cap-drop ALL \
+container=$("$engine" run -d "${platform_args[@]}" --network none --read-only --cap-drop ALL \
     --security-opt no-new-privileges=true --pids-limit 256 --memory 2g --cpus 2 \
     --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
     --mount "type=volume,source=$volume,target=/app/data" \
@@ -61,8 +65,12 @@ with urlopen(f"{base_url}/health/ready", timeout=3) as response:
     assert json.load(response)["status"] == "ready"
 
 assert os.geteuid() == 10001 and os.getegid() == 10001
-assert os.statvfs("/app").f_flag & os.ST_RDONLY
-assert not os.statvfs("/app/data").f_flag & os.ST_RDONLY
+mounts = {
+    fields[4]: set(fields[5].split(","))
+    for fields in map(str.split, Path("/proc/1/mountinfo").read_text().splitlines())
+}
+assert "ro" in mounts["/"] and "rw" in mounts["/app/data"]
+assert {"rw", "nosuid", "nodev", "noexec"} <= mounts["/tmp"]
 status = dict(line.split(":", 1) for line in Path("/proc/1/status").read_text().splitlines())
 assert int(status["CapEff"], 16) == 0 and int(status["CapBnd"], 16) == 0
 assert int(status["NoNewPrivs"]) == 1 and int(status["Seccomp"]) == 2
