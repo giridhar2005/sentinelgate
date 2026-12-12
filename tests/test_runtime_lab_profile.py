@@ -12,6 +12,9 @@ from benchmarks.phase6b_trace import (
     TraceCollector,
 )
 from benchmarks.runtime_lab import (
+    CONTENTION_BUDGET_USD,
+    DEFAULT_BENCHMARK_BUDGET_USD,
+    budget_limit_for_workload,
     cache_bypass_requested,
     semantic_unique_prompt,
     stage_delta,
@@ -112,3 +115,9 @@ def test_semantic_unique_workload_uses_unique_fully_scoped_request_keys() -> Non
     assert semantic_unique_prompt(9) != semantic_unique_prompt(9 + 68)
     with pytest.raises(ValueError):
         semantic_unique_prompt(-1)
+
+
+def test_budget_contention_limit_isolated_from_other_benchmark_cells() -> None:
+    assert budget_limit_for_workload("accounting_budget_contention") == CONTENTION_BUDGET_USD
+    assert budget_limit_for_workload("accounting_unique") == DEFAULT_BENCHMARK_BUDGET_USD
+    assert budget_limit_for_workload("exact_hit") == DEFAULT_BENCHMARK_BUDGET_USD

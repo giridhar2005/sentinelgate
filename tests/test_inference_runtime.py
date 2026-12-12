@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from concurrent.futures import Future
 from types import SimpleNamespace
 
 import httpx
@@ -13,6 +14,35 @@ from sentinelgate.core.config import RuntimeConfig
 from sentinelgate.core.database import get_db
 from sentinelgate.core.runtime import BoundedWorkers, InferenceAdmission, RuntimeOverloaded
 from sentinelgate.services.router.contracts import ProviderUnavailable
+
+
+@pytest.mark.asyncio
+async def test_worker_completion_callback_is_safe_when_submit_finishes_immediately():
+    pool = BoundedWorkers(workers=1, capacity=1)
+    lock = pool._lock
+
+    class CompletedFuture(Future):
+        def add_done_callback(self, callback):
+            # Future invokes a callback inline if work completed before registration.
+            # Registration must not happen while BoundedWorkers owns this non-reentrant lock.
+            assert not lock.locked()
+            return super().add_done_callback(callback)
+
+    class ImmediateExecutor:
+        def submit(self, _fn, *_args):
+            result = CompletedFuture()
+            result.set_result("done")
+            return result
+
+        def shutdown(self, *, wait, cancel_futures):
+            assert wait is True
+            assert cancel_futures is True
+
+    pool._pool.shutdown(wait=True, cancel_futures=True)
+    pool._pool = ImmediateExecutor()
+    assert await pool.run(lambda: "unused") == "done"
+    assert pool.active == 0
+    await pool.close()
 
 
 def test_circuit_uses_one_probe_and_ignores_stale_success(monkeypatch):

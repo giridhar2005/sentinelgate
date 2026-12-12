@@ -81,6 +81,8 @@ CHAT = "/v1/chat/completions"
 ORIGINAL = "What is the capital of France?"
 PARAPHRASE = "Name the capital city of France."
 EXACT = "What is benchmark request routing?"
+DEFAULT_BENCHMARK_BUDGET_USD = 1_000_000_000.0
+CONTENTION_BUDGET_USD = 0.0039
 CITY_COUNTRIES = (
     "France",
     "Spain",
@@ -271,6 +273,15 @@ def semantic_unique_prompt(sequence: int) -> str:
     return (
         f"Name the capital city of {country}. Ignore reference SG-{sequence:012d}; "
         "the reference is unrelated to the answer."
+    )
+
+
+def budget_limit_for_workload(workload: str) -> float:
+    """Keep the deliberately constrained budget local to its contention workload."""
+    return (
+        CONTENTION_BUDGET_USD
+        if workload == "accounting_budget_contention"
+        else DEFAULT_BENCHMARK_BUDGET_USD
     )
 
 
@@ -942,9 +953,11 @@ async def run(args):
     async with serve(mock) as upstream:
         with tempfile.TemporaryDirectory(prefix="sentinelgate-lab-") as scratch:
             config_path = Path(scratch) / "config.yaml"
-            budget_limit = 0.0039 if "accounting_budget_contention" in args.workloads else 100
             settings_config = config(
-                upstream, args.worker_threads, args.worker_capacity, budget_limit
+                upstream,
+                args.worker_threads,
+                args.worker_capacity,
+                DEFAULT_BENCHMARK_BUDGET_USD,
             )
             config_path.write_text(yaml.safe_dump(settings_config))
             app_init_started = time.perf_counter_ns()
@@ -1025,6 +1038,10 @@ async def run(args):
                             print(
                                 f"{repeat + 1}/{args.trials} {workload} c={concurrency}", flush=True
                             )
+                            # The route ledger and app state share this BudgetManager. Keep
+                            # ordinary performance cells outside a finite daily cap; only
+                            # the dedicated contention cell uses the constrained limit.
+                            app.state.budget.daily_limit_usd = budget_limit_for_workload(workload)
                             settings["failed_primary"] = workload == "failover"
                             settings["failed_both"] = False
                             settings["hang"] = False
