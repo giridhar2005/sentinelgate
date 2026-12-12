@@ -29,15 +29,30 @@ navigation, and dialog keyboard handling were refined at `8a1691c`. Mobile and
 assistive-technology verification, the complete endpoint contract audit, and a
 guided budget/outage/recovery demo remain incomplete. See the [Phase 7 product
 record](docs/audit/PHASE7_PRODUCT_ACCEPTANCE.md) and [final V2 acceptance
-matrix](docs/audit/FINAL_V2_ACCEPTANCE.md). The branch is not release-ready.
+matrix](docs/audit/FINAL_V2_ACCEPTANCE.md). Targeted closure now adds route-role
+and bearer/API-key authentication documentation to OpenAPI, the Anthropic raw
+body schema, JSON/SSE media types, and regression tests. A route inventory is
+in `docs/audit/API_CONTRACT_INVENTORY.md`; field-level response models remain
+incomplete for raw JSON handlers. A controlled mock-provider demonstration
+now verifies exact reuse, budget rejection, failover, cooldown, recovery and
+exact settlement. Concurrent polling tests verify six-to-one auth audit
+write-count reduction without removing audit events. Local browser access is
+unavailable; responsive/keyboard checks are prepared in the native validation
+workflow but require owner-authorized push and a remote run. See the latest
+[handoff](HANDOFF.md), [owner decisions](docs/audit/OWNER_APPROVAL_PACKET.md),
+and [final acceptance matrix](docs/audit/FINAL_V2_ACCEPTANCE.md). Release gates
+remain blocked.
 
 ## Final V2 engineering decision — 2026-12-12
 
-The locked project suite passes on Python 3.11.18, 3.12.16 and 3.13.18, and
-the local frontend, static-analysis, dependency-audit and clean-wheel checks
-pass. The final local source checkpoint is `8a1691c`; the acceptance report
-captures the verified matrix and remaining deviations. **Release decision:
-NO-GO.** The container policy still rejects 11 HIGH findings on both
+The locked project baseline passes on Python 3.11.18, 3.12.16 and 3.13.18. The
+targeted final closure from `5975aa15` added API/OpenAPI regressions, a mock
+budget/outage/recovery flow, concurrent polling verification, path-correct
+checksum validation, and a prepared remote browser check. Full mypy, Ruff,
+frontend lint/build, offline lock, clean-copy wheel resources and 198 artifact
+checksums pass. The latest checkpoint and evidence are recorded in
+`HANDOFF.md` and `docs/audit/FINAL_V2_ACCEPTANCE.md`. **Release decision: NO-GO.**
+The container policy still rejects 11 HIGH findings on both
 architectures, native hosted qualification has not run, independent 4C-R and
 5B evidence is unavailable, and production workload thresholds are not
 owner-ratified. Phase 7 remains partial. No learned feature is enabled.

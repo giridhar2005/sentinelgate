@@ -36,6 +36,20 @@ def test_openapi_documents_anthropic_body_and_both_streaming_contracts(test_app)
     body_schema = body["content"]["application/json"]["schema"]
     assert "messages" in body_schema["required"]
     assert "messages" in body_schema["properties"]
+    assert {
+        "model",
+        "messages",
+        "max_tokens",
+        "temperature",
+        "stream",
+        "tools",
+        "system",
+        "top_p",
+        "top_k",
+        "metadata",
+        "stop_sequences",
+        "tool_choice",
+    } == set(body_schema["properties"])
 
     for path, event_contract in (
         ("/v1/chat/completions", "data: [DONE]"),

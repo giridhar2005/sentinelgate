@@ -1,5 +1,16 @@
 # SentinelGate v2 handoff
 
+## Targeted final closure — 2026-12-12
+
+- Starting point was verified clean at `5975aa15b7ea7038deaefb0eb97e78d3e8f9a82a`, branch `v2/foundation-audit`, 184 commits ahead of `origin/main` (`aafd095ff5838bb174e492c8f3ec54a33c78eb59`). This closure preserves the old manifests and source history.
+- Corrected checksum resolution: manifests store `README.md` relative to their artifact directory. Both historical Phase 6C-R/6D-R README bytes match their originating Git revisions. All 26 manifests and 198 entries pass using directory-relative verification. No hash was overwritten.
+- Public API gaps fixed in OpenAPI: custom auth alternatives and route-role metadata, the raw Anthropic body schema, and SSE media types/terminal-event descriptions. Inventory: [API contract](docs/audit/API_CONTRACT_INVENTORY.md). Several raw-response handlers still do not declare field-level Pydantic response models; that limitation is explicit.
+- Added a controlled guided mock-provider regression covering tenant authentication, exact cache reuse, budget denial before dispatch, 429 primary failure, fallback, observed circuit cooldown, operator recovery, dashboard telemetry and exactly one settled row per dispatched provider attempt. Concurrent dashboard reads confirmed one durable auth-success row per snapshot vs six per sampled legacy fan-out and no provider-attempt side effects.
+- Browser bridge is currently unavailable (`Browsers: browser access host is unavailable`). Added a dependency-free Chrome DevTools Protocol check and a branch-only GitHub Actions browser job for 320/390/768/1440 px overflow and focus-name checks. It is prepared, not remotely executed; only a push to the authorized validation branch can run it.
+- The requested owner decisions are gathered in [the approval packet](docs/audit/OWNER_APPROVAL_PACKET.md). This work does not close the 11 HIGH image findings, native workflow result, Phase 4C-R/5B evidence requirements, or owner performance gates.
+- Targeted checks: the six-module API/demo/dashboard/accounting/auth/privacy selection passed 192 tests; final standalone demo rerun passed after telemetry assertions. Full mypy passed for 61 source files; Ruff/format covered 132 files; frontend lint and production build passed; clean-copy wheel contents were exactly one dashboard HTML/JS/CSS and the installed wheel exposed its packaged resource; offline lock passed. Workflow YAML parses and the browser script passes `node --check`; actionlint is unavailable. All 198 checksum entries pass. History scan covered 185 commits/2,126 objects/1,941 blobs; no private-key/GitHub-token match, large model artifact or >=10 MiB blob. Exact final commits and carried blockers are in [final acceptance](docs/audit/FINAL_V2_ACCEPTANCE.md).
+- **Release remains NO-GO. Next action:** obtain the listed owner decisions, then push only if authorized; inspect native AMD64/ARM64 scans, restricted smoke and browser artifacts from the exact branch SHA. Do not activate experimental learned routing or cache reuse.
+
 ## Final V2 engineering checkpoint — 2026-12-12
 
 - Branch `v2/foundation-audit`; source checkpoint `8a1691c`, based on clean
