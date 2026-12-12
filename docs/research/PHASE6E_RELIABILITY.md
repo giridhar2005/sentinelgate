@@ -75,3 +75,27 @@ HF_HUB_OFFLINE=1 uv run --locked --offline --extra dev pytest -q -W error::Resou
   tests/test_atomic_accounting.py tests/test_provider_contracts.py \
   tests/test_request_cache_contract.py tests/test_request_boundaries.py
 ```
+
+## 6E.4 resource ownership and memory
+
+The native Python lifecycle probe observed a non-loopback TLS connection plus native cache descriptors with ONNX Runtime telemetry enabled by default. The Docker image already set the SDK opt-out. The native loader now sets that default before FastEmbed imports the SDK. The fixture sends synthetic inputs, and the local upstream accounting counts cover all inference traffic. The socket inventory does not identify the content of the native SDK transfer. ONNX Runtime's official documentation identifies its default native uploader and process-wide opt-out. A targeted test failed before the opt-out was set, and all five embedding tests then passed including both real-model cases. Subsequent measurement ran with OS egress restricted to loopback. [ONNX Runtime 1.29.0 privacy controls](https://github.com/microsoft/onnxruntime/blob/v1.29.0/docs/Privacy.md)
+
+With the uploader excluded, all four stopped gateways remained reachable in the first Python allocation probe. Garbage-collector references led through FastAPI's callable-classification caches and the documentation handlers' closure over the application. Module-level handlers now obtain the application from `request.app`. The regression exercised the secured OpenAPI, Swagger and ReDoc routes and checked prior-instance collection. The 167-test authorization/runtime selection passed. Each of the four apps in the repeat run was collectible.
+
+| Measure | Before documentation fix | After |
+|---|---:|---:|
+| Prior applications still retained after shutdown | 4 of 4 | 0 of 4 |
+| Python traced bytes after fourth cycle | 3,128,272 | 441,964 |
+| OS descriptors after every shutdown | 7 | 7 |
+| Async tasks remaining after every shutdown | 0 | 0 |
+| Cache entries after 1,050 unique requests | 1,024 | 1,024 |
+| Memo entries at unique-load peak | 64 | 64 |
+
+The post-fix RSS was 296.6–311.4 MiB after shutdown. Peak traced Python heap reached approximately 12.2 MiB during mixed requests. Those values do not measure the same memory. Process RSS includes the shared one-thread ONNX model, native arenas, interpreter, fixture and operating-system pages. The default executor's thread pool reached a steady size at 13 Python threads and 21 native threads. Each application released its own inference worker threads, transport, cache connection and memo, telemetry task and pending work. The before/after raw artifact identifies the remaining benchmark-owned traces and allocator sites. Cancellation and process interruption are verified separately in 6E.2–6E.3.
+
+```sh
+# macOS, with the previously verified FASTEMBED_CACHE_PATH exported
+HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+sandbox-exec -p '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))' \
+.venv/bin/python -m benchmarks.gateway_lifecycle --output /tmp/lifecycle.json.gz
+```
