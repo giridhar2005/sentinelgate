@@ -36,11 +36,14 @@ class ReplayRequest(BaseModel):
 
 @router.get("/dashboard", response_class=HTMLResponse)
 async def serve_dashboard():
+    """Serve the static dashboard shell; data remains behind API authorization."""
     pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidates = [
+        os.path.abspath(os.path.join(pkg_dir, "..", "frontend", "dist", "index.html")),
+        os.path.join(pkg_dir, "static", "dashboard", "index.html"),
+        "/app/frontend/dist/index.html",
         os.path.join(pkg_dir, "templates", "dashboard.html"),
         "frontend/dist/index.html",
-        "/app/frontend/dist/index.html",
         "dashboard.html",
         "app/templates/dashboard.html",
         "sentinelgate/templates/dashboard.html",
@@ -82,6 +85,15 @@ async def get_metrics(request: Request):
         "primary_won": getattr(gateway_router, "hedged_primary_won_count", 0),
         "secondary_won": getattr(gateway_router, "hedged_secondary_won_count", 0),
     }
+    summary["demo_mode"] = bool(request.app.state.demo_mode)
+    summary["cache_enabled"] = bool(request.app.state.config.cache.enabled)
+    summary["semantic_cache_enabled"] = bool(
+        request.app.state.config.cache.enabled
+        and request.app.state.config.cache.semantic_models
+        and request.app.state.cache.is_semantic_enabled()
+    )
+    summary["embedding_model_status"] = request.app.state.cache.model_status
+    summary["similarity_threshold"] = request.app.state.config.cache.similarity_threshold
     return JSONResponse(content=summary)
 
 

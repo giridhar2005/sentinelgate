@@ -123,4 +123,4 @@ async def test_provider_discovery_and_banner():
     banner = format_startup_banner(info, host="127.0.0.1", port=8000)
     assert "SentinelGate" in banner
     assert "http://localhost:8000/v1" in banner
-    assert "HUD Dashboard" in banner
+    assert "Dashboard:" in banner

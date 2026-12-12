@@ -9,7 +9,7 @@ def test_dashboard_and_metrics_endpoints(test_app):
     dash_resp = client.get("/dashboard")
     assert dash_resp.status_code == 200
     assert "SentinelGate" in dash_resp.text
-    assert "HUD" in dash_resp.text
+    assert 'id="root"' in dash_resp.text
 
     metrics_resp = client.get("/api/metrics")
     assert metrics_resp.status_code == 200
@@ -17,6 +17,8 @@ def test_dashboard_and_metrics_endpoints(test_app):
     assert "total_requests" in m_data
     assert "cache_hit_rate" in m_data
     assert "p50_latency_ms" in m_data
+    assert isinstance(m_data["semantic_cache_enabled"], bool)
+    assert isinstance(m_data["embedding_model_status"], str)
 
 
 def test_golden_dataset_export(test_app):

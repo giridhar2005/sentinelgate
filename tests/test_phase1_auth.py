@@ -75,7 +75,7 @@ def get_all_testable_routes(app):
     testable = []
     for r in routes:
         path = r.path
-        if path.startswith("/health") or path in ("/livez", "/readyz"):
+        if path.startswith("/health") or path in ("/livez", "/readyz", "/dashboard"):
             continue
         methods = [m for m in r.methods if m not in ("HEAD", "OPTIONS")]
         if not methods:
@@ -193,6 +193,20 @@ def test_health_route_is_public(clean_client):
     client, _, _ = clean_client
     resp = client.get("/health")
     assert resp.status_code == 200
+
+
+def test_dashboard_shell_is_public_but_metrics_remain_protected(clean_client):
+    client, _, _ = clean_client
+    shell = client.get("/dashboard")
+    assert shell.status_code == 200
+    assert 'id="root"' in shell.text
+    assert "SentinelGate" in shell.text
+    script_asset = shell.text.split('src="./assets/', 1)[1].split('"', 1)[0]
+    assert client.get(f"/assets/{script_asset}").status_code == 200
+    assert client.get("/api/metrics").status_code == 401
+    admin_token = os.environ["SENTINELGATE_ADMIN_TOKEN"]
+    response = client.get("/api/metrics", headers={"Authorization": f"Bearer {admin_token}"})
+    assert response.status_code == 200
 
 
 def test_cors_default_is_not_wildcard(clean_client):
@@ -318,7 +332,7 @@ def test_uvicorn_access_log_redacts_legacy_query_credentials():
         __file__,
         1,
         '%s - "%s %s HTTP/%s" %d',
-        ("127.0.0.1", "GET", "/dashboard?key=synthetic-query-secret", "1.1", 401),
+        ("127.0.0.1", "GET", "/dashboard?key=synthetic-query-secret", "1.1", 200),
         None,
     )
     assert LogSanitizationFilter().filter(record)
@@ -342,7 +356,7 @@ def test_query_strings_do_not_authenticate(clean_client, query_name):
     assert client.get("/v1/models", params={query_name: valid_key}).status_code == 401
     assert (
         client.get(
-            "/dashboard", params={query_name: os.environ["SENTINELGATE_ADMIN_TOKEN"]}
+            "/api/metrics", params={query_name: os.environ["SENTINELGATE_ADMIN_TOKEN"]}
         ).status_code
         == 401
     )

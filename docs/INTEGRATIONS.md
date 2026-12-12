@@ -14,7 +14,10 @@ In your editor or extension settings, configure custom OpenAI provider settings:
 - **API Key:** `demo` for explicit local demo mode, or an issued virtual key. Set `SENTINELGATE_CLIENT_KEY` before using the examples below.
 - **Model:** `auto` (or explicit target models such as `gpt-4o-mini`, `claude-3-5-sonnet`)
 
-Requests will automatically pass through SentinelGate's local cache, credential redactor, and tool guardrails.
+Requests are subject to the configured cache, request controls, and provider
+policy. `auto` uses deterministic routing rules; it does not enable learned
+routing. Configure and verify the selected upstream before sending application
+traffic.
 
 ### Claude Code CLI
 
@@ -26,13 +29,17 @@ export ANTHROPIC_API_KEY="$SENTINELGATE_CLIENT_KEY"
 claude
 ```
 
-SentinelGate translates incoming Messages requests into internal representation, applies caching and guardrails, routes to the upstream provider, and returns streaming or non-streaming responses matching Anthropic's schema.
+SentinelGate accepts Messages requests at `/v1/messages`; check configured
+provider compatibility and the OpenAPI schema for the currently supported
+request fields and response behavior.
 
 ---
 
 ## 2. Local Model Runtimes (Ollama & LM Studio)
 
-SentinelGate automatically detects local LLM runtimes on startup:
+Local runtimes are not automatically detected. Configure a local endpoint and
+the models it serves explicitly, then verify its network boundary and model
+names before routing requests.
 
 - **Ollama:** `http://127.0.0.1:11434`
 - **LM Studio:** `http://127.0.0.1:1234`
@@ -43,9 +50,21 @@ When local servers are detected and configured in `config.yaml`, SentinelGate ro
 providers:
   ollama:
     base_url: "http://127.0.0.1:11434/v1"
-    api_key: "ollama"
-    models: ["llama3.2", "qwen2.5-coder"]
+    api_keys: ["ollama-local"]
+    models:
+      llama3.2:
+        input_cost_per_m: 0.0
+        output_cost_per_m: 0.0
+        fallbacks: []
+      qwen2.5-coder:
+        input_cost_per_m: 0.0
+        output_cost_per_m: 0.0
+        fallbacks: []
 ```
+
+No cloud egress is implied by this configuration example; confirm the base URL
+resolves to the intended local service. Other configured providers can send
+requests to external services and may incur charges.
 
 ---
 
@@ -72,6 +91,22 @@ response = client.chat.completions.create(
 )
 
 print(response.choices[0].message.content)
+```
+
+For server-sent streaming responses, use the SDK's streaming interface and
+consume the iterator until completion:
+
+```python
+stream = client.chat.completions.create(
+    model="gpt-4o-mini",
+    messages=[{"role": "user", "content": "Explain SQLite WAL briefly."}],
+    stream=True,
+)
+for chunk in stream:
+    text = chunk.choices[0].delta.content
+    if text:
+        print(text, end="", flush=True)
+print()
 ```
 
 ### Python (Anthropic SDK)

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { X, Key, Plus, Trash2, Copy, Loader2 } from "lucide-react";
 import { VirtualKey } from "../types";
+import { apiFetch } from "../api";
 
 interface VirtualKeysModalProps {
   isOpen: boolean;
@@ -26,12 +27,14 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   const [tpm, setTpm] = useState<number>(60000);
   const [budget, setBudget] = useState<number>(50);
   const [isCreating, setIsCreating] = useState<boolean>(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
 
   const fetchKeys = useCallback(async () => {
     try {
       setLoading(true);
       setLoadError(null);
-      const res = await fetch("/v1/keys");
+      const res = await apiFetch("/v1/keys");
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -54,9 +57,38 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   useEffect(() => {
     setIssuedKey(null);
     if (isOpen) {
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       fetchKeys();
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>("button, input")?.focus());
+    } else {
+      previousFocus.current?.focus();
     }
   }, [isOpen, fetchKeys]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      } else if (event.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        ));
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -66,7 +98,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
 
     setIsCreating(true);
     try {
-      const res = await fetch("/v1/keys", {
+      const res = await apiFetch("/v1/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -96,7 +128,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   const handleRevoke = async (keyVal: string) => {
     if (!confirm(`Revoke key ${keyVal}? Clients using this key will immediately receive 401 Unauthorized.`)) return;
     try {
-      const res = await fetch(`/v1/keys/${encodeURIComponent(keyVal)}`, { method: "DELETE" });
+      const res = await apiFetch(`/v1/keys/${encodeURIComponent(keyVal)}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Revocation failed");
       await fetchKeys();
       onToast("Key Revoked", `Virtual key ${keyVal} marked inactive`, "info");
@@ -106,35 +138,35 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-3xl bg-[#111113] border border-[#27272A] rounded-lg shadow-2xl overflow-hidden font-mono text-xs">
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="virtual-keys-title" className="keys-dialog">
         {/* Header */}
-        <div className="p-4 border-b border-[#27272A] flex items-center justify-between bg-[#0E0E10]">
-          <div className="flex items-center space-x-2">
-            <Key className="w-4 h-4 text-emerald-400" />
-            <span className="font-semibold text-zinc-200 text-sm">
-              SQLite Virtual Keys Manager
-            </span>
-            <span className="text-zinc-500 text-[11px]">
+        <div className="keys-dialog-header">
+          <div className="keys-dialog-title">
+            <Key size={16} aria-hidden="true" />
+            <span id="virtual-keys-title">Virtual keys</span>
+            <span className="keys-count">
               ({keys.length} active)
             </span>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white transition"
+            aria-label="Close virtual keys dialog"
+            className="icon-button"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 space-y-5">
+        <div className="keys-dialog-content">
           {/* Create Key Form */}
-          <form onSubmit={handleCreateKey} className="bg-[#09090B] border border-[#27272A] rounded p-3 space-y-3">
-            <div className="font-semibold text-zinc-300 text-xs">Issue New Scoped Virtual Key</div>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <form onSubmit={handleCreateKey} className="key-create-form">
+            <div className="field-label">Issue a scoped virtual key</div>
+            <div className="key-create-fields">
               <input
                 type="text"
                 placeholder="Key label (e.g. dev-cluster-1)"
+                aria-label="Key label"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -143,6 +175,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
               <input
                 type="number"
                 placeholder="RPM Limit"
+                aria-label="Requests per minute limit"
                 value={rpm}
                 onChange={(e) => setRpm(Number(e.target.value))}
                 min={1}
@@ -152,6 +185,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
               <input
                 type="number"
                 placeholder="TPM Limit"
+                aria-label="Tokens per minute limit"
                 value={tpm}
                 onChange={(e) => setTpm(Number(e.target.value))}
                 min={100}
@@ -161,6 +195,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
               <input
                 type="number"
                 placeholder="Monthly Budget ($)"
+                aria-label="Monthly budget in US dollars"
                 value={budget}
                 onChange={(e) => setBudget(Number(e.target.value))}
                 min={1}
@@ -170,7 +205,7 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
               <button
                 type="submit"
                 disabled={isCreating || !name.trim()}
-                className="flex items-center justify-center space-x-1 px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition disabled:opacity-50"
+                className="button button-primary"
               >
                 {isCreating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                 <span>Issue Key</span>
@@ -182,77 +217,78 @@ export const VirtualKeysModal: React.FC<VirtualKeysModalProps> = ({
             <button type="button" onClick={async () => {
               await navigator.clipboard.writeText(issuedKey);
               onCopySuccess();
-            }} className="flex items-center gap-2 text-emerald-400">
+            }} className="copy-key-button">
               <Copy className="w-3.5 h-3.5" />
               Copy newly issued token
             </button>
           )}
 
           {/* Keys Table */}
-          <div className="border border-[#27272A] rounded overflow-hidden">
-            <table className="w-full text-left border-collapse">
+          <div className="table-scroll keys-table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-[#27272A] text-[11px] text-zinc-500 bg-[#09090B]">
-                  <th className="py-2 px-3">Token</th>
-                  <th className="py-2 px-3">Name</th>
-                  <th className="py-2 px-3 text-right">RPM Limit</th>
-                  <th className="py-2 px-3 text-right">Monthly Budget</th>
-                  <th className="py-2 px-3 text-center">Status</th>
-                  <th className="py-2 px-2 text-center w-8"></th>
+                <tr>
+                  <th scope="col">Token</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">RPM limit</th>
+                  <th scope="col">Monthly budget</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1F1F23]">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-zinc-500">
+                    <td colSpan={6}>
                       Loading virtual keys...
                     </td>
                   </tr>
                 ) : loadError ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-rose-400" role="alert">
+                    <td colSpan={6} role="alert">
                       {loadError}{" "}
-                      <button type="button" onClick={fetchKeys} className="underline">
+                      <button type="button" onClick={fetchKeys} className="text-button">
                         Retry
                       </button>
                     </td>
                   </tr>
                 ) : keys.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-zinc-500">
+                    <td colSpan={6}>
                       No virtual keys issued yet. Issue one above to enforce team rate limits.
                     </td>
                   </tr>
                 ) : (
                   keys.map((k) => (
-                    <tr key={k.principal_id} className="hover:bg-[#18181B] transition">
-                      <td className="py-2 px-3 whitespace-nowrap text-zinc-300">
+                    <tr key={k.principal_id}>
+                      <td>
                         {k.key_prefix}
                       </td>
-                      <td className="py-2 px-3 text-zinc-300 font-medium">{k.name}</td>
-                      <td className="py-2 px-3 text-right tabular-nums text-zinc-400">
+                      <td>{k.name}</td>
+                      <td>
                         {k.rate_limit_rpm} rpm
                       </td>
-                      <td className="py-2 px-3 text-right tabular-nums text-zinc-400">
+                      <td>
                         ${k.spent_this_month_usd?.toFixed(2) ?? "0.00"} / ${k.monthly_budget_usd}
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td>
                         {k.is_active ? (
-                          <span className="badge-cache-hit px-1.5 py-0.5 rounded text-[10px]">
+                          <span className="status-label good-text">
                             ACTIVE
                           </span>
                         ) : (
-                          <span className="badge-blocked px-1.5 py-0.5 rounded text-[10px]">
+                          <span className="status-label warn-text">
                             REVOKED
                           </span>
                         )}
                       </td>
-                      <td className="py-2 px-2 text-center">
+                      <td>
                         {Boolean(k.is_active) && (
                           <button
                             onClick={() => handleRevoke(k.principal_id)}
                             title="Revoke key"
-                            className="text-zinc-600 hover:text-rose-400 transition"
+                            aria-label={`Revoke key ${k.key_prefix}`}
+                            className="icon-button"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

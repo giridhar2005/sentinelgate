@@ -58,6 +58,24 @@ def test_audit_events_no_match_returns_empty_list(test_app):
     assert resp.json()["events"] == []
 
 
+def test_audit_events_can_exclude_routine_auth_successes(test_app):
+    client, app = test_app
+    from sentinelgate.services.audit import record_audit_event
+
+    for event_type in ("auth.success", "security.blocked"):
+        record_audit_event(
+            db_path=app.state.evals.db_path,
+            event_type=event_type,
+            action="test",
+            outcome="info",
+        )
+
+    response = client.get("/api/audit/events?limit=20&exclude_event_type=auth.success")
+    assert response.status_code == 200
+    assert all(event["event_type"] != "auth.success" for event in response.json()["events"])
+    assert any(event["event_type"] == "security.blocked" for event in response.json()["events"])
+
+
 def test_auth_failure_persists_audit_event(test_app):
     client, app = test_app
     evals = app.state.evals

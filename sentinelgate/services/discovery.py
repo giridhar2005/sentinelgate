@@ -149,7 +149,7 @@ def format_startup_banner(info: Dict[str, Any], host: str = "127.0.0.1", port: i
         f"│  {title:<64}│",
         "├──────────────────────────────────────────────────────────────────┤",
         f"│  Proxy Endpoint:  {base_url:<46} │",
-        f"│  HUD Dashboard:   {dash_url:<46} │",
+        f"│  Dashboard:       {dash_url:<46} │",
         "├──────────────────────────────────────────────────────────────────┤",
         "│  Provider Auto-Discovery Inventory:                              │",
     ]
@@ -195,7 +195,9 @@ def format_startup_banner(info: Dict[str, Any], host: str = "127.0.0.1", port: i
     lines.append("├──────────────────────────────────────────────────────────────────┤")
     lines.append("│  Quick Verification:                                             │")
     lines.append(f"│  curl {base_url}/chat/completions \\                             │")
-    lines.append('│    -H "Content-Type: application/json" \\                         │')
+    if not info.get("sandbox_mode"):
+        lines.append('│    -H "Authorization: Bearer $SENTINELGATE_CLIENT_KEY" \\      │')
+    lines.append('│    -H "Content-Type: application/json" \\                       │')
     lines.append('│    -d \'{"model":"auto","messages":[{"role":"user","content":"hi"}]}\'│')
     lines.append("└──────────────────────────────────────────────────────────────────┘")
 

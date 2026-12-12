@@ -125,6 +125,12 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
         config_path if config_path is not None else os.getenv("SENTINELGATE_CONFIG", "config.yaml")
     )
     config: AppConfig = load_config(cfg_file)
+    bind_host = os.getenv("SENTINELGATE_BIND_HOST")
+    bind_port = os.getenv("SENTINELGATE_BIND_PORT")
+    if bind_host:
+        config.server.host = bind_host
+    if bind_port:
+        config.server.port = int(bind_port)
     demo_mode = os.getenv("DEMO_MODE", "").lower() == "true"
     check_demo_mode_constraints(config)
     if not demo_mode and not valid_admin_token(config.server.admin_token):
@@ -311,7 +317,10 @@ def create_app(config_path: Optional[str] = None, db_path: Optional[str] = None)
     app.include_router(analytics.router)
 
     # Mount compiled React assets if present
-    for dist_dir in ["frontend/dist", "/app/frontend/dist"]:
+    package_dashboard = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "static", "dashboard"
+    )
+    for dist_dir in ["frontend/dist", "/app/frontend/dist", package_dashboard]:
         assets_dir = os.path.join(dist_dir, "assets")
         if os.path.isdir(assets_dir):
             from fastapi.staticfiles import StaticFiles

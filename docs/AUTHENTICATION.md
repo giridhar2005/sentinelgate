@@ -15,12 +15,14 @@ The key creation response shows the bearer once. Key listings expose the opaque
 Send `Authorization: Bearer <credential>` or `x-api-key: <credential>`.
 Replace old dashboard bookmarks containing `?token=` or `?key=` with the clean URL and
 rotate credentials that appeared in URLs. Review proxy logs and browser history.
-For the production dashboard, use a trusted operator-only reverse proxy that
-authenticates the operator and attaches the administrator header server-side
-to the dashboard and its API requests. Restrict direct gateway access behind the
-proxy, replace incoming credential headers, and exclude credentials from logs.
-Apply same-origin or CSRF protection at the proxy before injecting the
-administrator header into a state-changing browser request.
+The dashboard HTML shell is public and contains no account data. Dashboard data
+and controls remain protected API routes. Enter the administrator token in the
+dashboard's connection panel; the UI keeps it in memory for the current page
+session and sends it in the `Authorization` header. Reloading the page clears it.
+For a shared deployment, place the dashboard behind an operator-only reverse
+proxy, restrict direct gateway access, replace incoming credential headers, and
+exclude credentials from logs. Apply same-origin or CSRF protection before
+allowing state-changing browser requests.
 
 For local demos, `sentinelgate --host 127.0.0.1 --demo` allows direct loopback
 requests without a credential. SDKs that require one can send `demo` on that listener.
@@ -31,10 +33,10 @@ and header authentication with live credentials.
 
 | Role | Routes |
 | --- | --- |
-| Public | GET `/health`, `/health/live`, `/health/ready`, `/livez`, and `/readyz`. The static `/assets` mount serves only compiled UI files. |
+| Public | GET `/health`, `/health/live`, `/health/ready`, `/livez`, `/readyz`, and `/dashboard` (static shell only). The static `/assets` mount serves only compiled UI files. |
 | Virtual key or administrator | GET `/v1/models`. POST `/v1/chat/completions`, `/v1/messages`, `/v1/embeddings`, and `/v1/mcp/inspect`. The inspect route never forwards to an MCP upstream. |
 | Virtual key for its own records, administrator across records | GET `/api/analytics/summary`, `/api/analytics/models`, `/api/analytics/latency`, `/api/audit/events`, `/api/guardrails/audit`, `/api/export/traces.csv`, and `/api/export/traces.jsonl`. The gateway derives this scope from authentication. |
-| Administrator | Dashboard and API documentation, key lifecycle, tier management, cache warming, MCP forwarding, chaos, benchmarks, replay, provider health, Prometheus and global metrics, per-key analytics and global budget, shadow evaluation exports, and OTLP inspection. |
+| Administrator | Dashboard data and controls, API documentation, key lifecycle, tier management, cache warming, MCP forwarding, chaos, benchmarks, replay, provider health, Prometheus and global metrics, per-key analytics and global budget, shadow evaluation exports, and OTLP inspection. |
 
 Missing or invalid credentials receive HTTP 401. A valid virtual key without the
 required role receives HTTP 403. Unclassified application routes deny access.

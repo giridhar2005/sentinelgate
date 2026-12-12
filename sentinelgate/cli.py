@@ -11,13 +11,6 @@ from sentinelgate._version import __version__
 
 def run_server(args: argparse.Namespace) -> None:
     """Run the SentinelGate ASGI gateway server."""
-    demo = args.demo or os.getenv("DEMO_MODE", "").lower() == "true"
-    if demo and args.host not in ("127.0.0.1", "localhost"):
-        sys.stderr.write(
-            "Error: Keyless demo mode (--demo) can only be bound to 127.0.0.1 or localhost.\n"
-        )
-        sys.exit(2)
-
     if args.config:
         os.environ["SENTINELGATE_CONFIG"] = args.config
     if args.db:
@@ -25,10 +18,25 @@ def run_server(args: argparse.Namespace) -> None:
     if args.demo:
         os.environ["DEMO_MODE"] = "true"
 
+    from sentinelgate.core.config import load_config
+
+    config = load_config(args.config or "config.yaml")
+    host = args.host or config.server.host
+    port = args.port or config.server.port
+    demo = args.demo or os.getenv("DEMO_MODE", "").lower() == "true"
+    if demo and host not in ("127.0.0.1", "localhost"):
+        sys.stderr.write(
+            "Error: Keyless demo mode (--demo) can only be bound to 127.0.0.1 or localhost.\n"
+        )
+        sys.exit(2)
+
+    os.environ["SENTINELGATE_BIND_HOST"] = host
+    os.environ["SENTINELGATE_BIND_PORT"] = str(port)
+
     uvicorn.run(
         "sentinelgate.main:app",
-        host=args.host,
-        port=args.port,
+        host=host,
+        port=port,
         workers=args.workers,
         log_level="info",
         proxy_headers=not demo,
@@ -149,10 +157,12 @@ def main() -> None:
     # Default server runner parser (preserves 100% backward compatibility)
     parser = argparse.ArgumentParser(
         prog="sentinelgate",
-        description="Zero-bloat, OpenAI-compatible LLM Gateway with local semantic caching, secret redaction, and auto-routing.",
+        description="Single-host LLM gateway with deterministic routing, configurable caching, and SQLite usage controls.",
     )
-    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    parser.add_argument("--host", default=None, help="Bind host (default: config server.host)")
+    parser.add_argument(
+        "--port", type=int, default=None, help="Bind port (default: config server.port)"
+    )
     parser.add_argument("--config", default=None, help="Path to config.yaml (optional)")
     parser.add_argument("--db", default=None, help="Path to SQLite database file (optional)")
     parser.add_argument("--demo", action="store_true", help="Force zero-key sandbox mode")

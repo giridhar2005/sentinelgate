@@ -97,7 +97,9 @@ ROUTE_ROLES: dict[tuple[str, str], Role] = {
     ("POST", "/v1/mcp/inspect"): "tenant",
     ("POST", "/v1/mcp/proxy"): "admin",
     ("GET", "/"): "admin",
-    ("GET", "/dashboard"): "admin",
+    # The dashboard route serves a static UI shell only. Every data and mutation
+    # endpoint used by the UI retains its own role requirement below.
+    ("GET", "/dashboard"): "public",
     ("GET", "/docs"): "admin",
     ("GET", "/redoc"): "admin",
     ("GET", "/openapi.json"): "admin",

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sentinelgate"
 version = "1.0.0"
-description = "Production-grade LLM Gateway — semantic caching, PII guardrails, tiered rate-limiting, real-time analytics, and shadow evals."
+description = "Single-host LLM gateway with deterministic routing, configurable caching, and SQLite usage controls."
 readme = "README.md"
 license = "MIT"
 authors = [
@@ -63,7 +63,7 @@ Changelog = "https://github.com/giridhar2005/sentinelgate/releases"
 include = ["sentinelgate*", "app*"]
 
 [tool.setuptools.package-data]
-sentinelgate = ["templates/*", "static/*"]
+sentinelgate = ["templates/*", "static/*", "static/dashboard/*", "static/dashboard/assets/*"]
 
 [tool.ruff]
 line-length = 100

@@ -136,7 +136,12 @@ async def get_guardrail_audit_logs(request: Request, limit: int = 50):
 
 
 @api_router.get("/api/audit/events")
-async def get_audit_events(request: Request, limit: int = 100, event_type: Optional[str] = None):
+async def get_audit_events(
+    request: Request,
+    limit: int = 100,
+    event_type: Optional[str] = None,
+    exclude_event_type: Optional[str] = Query(default=None, max_length=100),
+):
     """Return decision audit events in the caller’s reporting scope."""
     scope = reporting_scope(request)
     evals = request.app.state.evals
@@ -149,9 +154,17 @@ async def get_audit_events(request: Request, limit: int = 100, event_type: Optio
                    action, outcome, CASE WHEN principal_id IS NULL THEN '' ELSE detail END AS detail
             FROM audit_events
             WHERE (? IS NULL OR principal_id = ?) AND (? IS NULL OR event_type = ?)
+              AND (? IS NULL OR event_type != ?)
             ORDER BY id DESC LIMIT ?
             """,
-            (*scope, event_type, event_type, max(1, min(limit, 1000))),
+            (
+                *scope,
+                event_type,
+                event_type,
+                exclude_event_type,
+                exclude_event_type,
+                max(1, min(limit, 1000)),
+            ),
         ).fetchall()
     return JSONResponse(content={"events": _scoped_events(rows, scope[0])})
 

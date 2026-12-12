@@ -21,7 +21,7 @@ def test_cli_help_flag(capsys):
             main()
         assert exc_info.value.code == 0
         captured = capsys.readouterr()
-        assert "Zero-bloat, OpenAI-compatible LLM Gateway" in captured.out
+        assert "Single-host LLM gateway with deterministic routing" in captured.out
     finally:
         sys.argv = sys_argv_orig
 
@@ -96,6 +96,8 @@ def test_cli_argument_parsing(monkeypatch):
     monkeypatch.delenv("DEMO_MODE", raising=False)
     monkeypatch.delenv("SENTINELGATE_CONFIG", raising=False)
     monkeypatch.delenv("SENTINELGATE_DB", raising=False)
+    monkeypatch.delenv("SENTINELGATE_BIND_HOST", raising=False)
+    monkeypatch.delenv("SENTINELGATE_BIND_PORT", raising=False)
 
     sys_argv_orig = sys.argv
     sys.argv = ["sentinelgate", "--port", "9090", "--host", "127.0.0.1", "--demo", "--workers", "2"]
@@ -104,9 +106,13 @@ def test_cli_argument_parsing(monkeypatch):
         assert called_config["port"] == 9090
         assert called_config["host"] == "127.0.0.1"
         assert called_config["workers"] == 2
+        assert os.environ["SENTINELGATE_BIND_HOST"] == "127.0.0.1"
+        assert os.environ["SENTINELGATE_BIND_PORT"] == "9090"
     finally:
         sys.argv = sys_argv_orig
         # Ensure DEMO_MODE does not leak into subsequent tests
         os.environ.pop("DEMO_MODE", None)
         os.environ.pop("SENTINELGATE_CONFIG", None)
         os.environ.pop("SENTINELGATE_DB", None)
+        os.environ.pop("SENTINELGATE_BIND_HOST", None)
+        os.environ.pop("SENTINELGATE_BIND_PORT", None)
