@@ -12,7 +12,6 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from sentinelgate.core.security import reporting_scope
-from sentinelgate.routers.api_responses import TraceJsonlRow
 from sentinelgate.services.router.contracts import UnknownModel
 
 logger = logging.getLogger("sentinelgate.dashboard")
@@ -446,7 +445,7 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
                 "application/x-ndjson": {
                     "schema": {
                         "type": "string",
-                        "x-line-schema": TraceJsonlRow.model_json_schema(),
+                        "x-line-schema": {"$ref": "#/components/schemas/TraceJsonlRow"},
                     }
                 }
             },

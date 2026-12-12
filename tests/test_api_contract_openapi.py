@@ -356,7 +356,14 @@ def test_gateway_protocol_responses_publish_field_level_json_contracts(test_app)
         "application/x-ndjson"
     ]["schema"]
     assert jsonl["type"] == "string"
-    assert set(jsonl["x-line-schema"]["properties"]) == {"messages", "metadata"}
+    assert jsonl["x-line-schema"]["$ref"].endswith("/TraceJsonlRow")
+    assert set(components["TraceJsonlRow"]["properties"]) == {"messages", "metadata"}
+    assert components["TraceJsonlRow"]["properties"]["messages"]["items"]["$ref"].endswith(
+        "/TraceJsonlMessage"
+    )
+    assert components["TraceJsonlRow"]["properties"]["metadata"]["$ref"].endswith(
+        "/TraceJsonlMetadata"
+    )
     csv_schema = schema["paths"]["/api/export/traces.csv"]["get"]["responses"]["200"]["content"][
         "text/csv"
     ]["schema"]

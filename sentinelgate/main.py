@@ -103,10 +103,22 @@ async def get_openapi_endpoint(request: Request):
     from fastapi.openapi.utils import get_openapi
 
     from sentinelgate.core.security import ROUTE_ROLES
+    from sentinelgate.routers.api_responses import (
+        TraceJsonlMessage,
+        TraceJsonlMetadata,
+        TraceJsonlRow,
+    )
 
     app = request.app
     schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
-    schema.setdefault("components", {})["securitySchemes"] = {
+    components = schema.setdefault("components", {})
+    schemas = components.setdefault("schemas", {})
+    for response_model in (TraceJsonlMessage, TraceJsonlMetadata, TraceJsonlRow):
+        schemas.setdefault(
+            response_model.__name__,
+            response_model.model_json_schema(ref_template="#/components/schemas/{model}"),
+        )
+    components["securitySchemes"] = {
         "BearerAuth": {"type": "http", "scheme": "bearer"},
         "ApiKeyAuth": {
             "type": "apiKey",
