@@ -1,5 +1,13 @@
 # SentinelGate v2 roadmap
 
+## Operation Breakthrough (blocker alternatives; no Phase 7)
+
+- Alternative image research recovered the eleven remaining HIGH advisory identities and exact current local AMD64/ARM64 digests. DHI's Python 3.12 Debian 13 runtime is the leading ABI-compatible candidate, but registry access requires authentication and returned HTTP 401 here. Distroless' previous verified candidate had 19 HIGH; Wolfi and Chainguard require exact digest, ABI, SBOM and blocking-scan verification before selection. No image or package was modified without ELF/runtime evidence. See [Operation Breakthrough](docs/audit/OPERATION_BREAKTHROUGH.md).
+- Prepared a read-only native AMD64/ARM64 CI workflow with exact-source build, restricted smoke, ONNX, SQLite recovery, auth, blocking Trivy and evidence artifacts. Owner authorization to push the reviewed branch commit and native ARM runner availability are required to execute it. No images are published.
+- Historical Phase 4C-R weight linkage remains missing. A separate Qwen3 0.6B/4B MLX 4-bit exact-revision feasibility pair is proposed, not run, and cannot validate historical evidence. Frozen statistical gates remain unchanged.
+- SQuAD 2.0's official CC BY-SA 4.0 terms make a narrowly scoped extractive response-validity development study feasible with attribution and ShareAlike review. It is not general semantic-cache evidence; actual model responses, independent annotation, source-group holdout, and owner-ratified gates are still required.
+- No Phase 7 entry requirements are met. Release readiness remains no-go until all applicable security, science, native platform, performance, operations, and owner-approval gates pass.
+
 Baseline: `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Evidence and measurements are in [the baseline audit](docs/audit/BASELINE_AUDIT.md). Operational progress is in [the handoff](HANDOFF.md).
 
 | Phase | Work | Exit criteria |

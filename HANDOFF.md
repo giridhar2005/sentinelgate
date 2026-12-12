@@ -1,5 +1,15 @@
 # SentinelGate v2 handoff
 
+## Operation Breakthrough recovery checkpoint
+
+- Starting point verified: `7a0b25a1a1b4cb15a9ece23e6d20c45fdc2d9de3`, clean `v2/foundation-audit`.
+- The [root-cause recovery record](docs/audit/OPERATION_BREAKTHROUGH.md) prepares alternatives without repeating Phase 6 qualification. It recovers all 11 HIGH CVEs and current image digests; DHI registry access is HTTP 401, no container engine/scanner is installed, Distroless previously had 19 HIGH, and no vulnerable package was removed without ELF evidence.
+- Added a no-publication native AMD64/ARM64 validation workflow. It is not triggered until the owner authorizes pushing this reviewed branch commit; hosted ARM64 runner entitlement is still to be checked.
+- Phase 4C-R still cannot validate the frozen Qwen3.5 pair because exact weight revisions/digests and run linkage are absent. A pinned, separate MLX Qwen3 0.6B/4B 4-bit pair is a feasibility proposal only; no models downloaded and no outcomes generated. The maintainer inquiry is drafted but unsent.
+- Phase 5B now has a constrained SQuAD 2.0 extractive-domain proposal based on Stanford's CC BY-SA 4.0 dataset terms. No model answers or labels were generated; reviewers, derivative handling, independent holdout and risk/coverage gates need owner ratification.
+- Remaining performance findings are scoped: c32 burst p99 to 1.22 s; deliberate fixed circuit cooldown explains 30.48 s post-outage recovery; synchronized-wave experiments did not reproduce the historical unique-request single-flight penalty. No production optimization was justified.
+- **Next action:** owner supplies DHI pull access or approved alternative, authorizes the native workflow branch push, names scientific custodian/reviewers and approves the separate pilot rights/scope, and ratifies production burst/recovery targets. Release and Phase 7 remain blocked.
+
 ## Current checkpoint
 
 - Branch: `v2/foundation-audit`.
