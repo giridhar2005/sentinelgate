@@ -13,6 +13,7 @@ import platform
 import subprocess
 import threading
 import tracemalloc
+import weakref
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,7 @@ async def collect() -> dict[str, Any]:
     tracemalloc.start(3)
     try:
         baseline = process_snapshot()
+        baseline_allocations = tracemalloc.take_snapshot()
         for index in range(4):
             tracemalloc.reset_peak()
             async with gateway() as (app, client, tokens, counts, _, encoder):
@@ -80,18 +82,30 @@ async def collect() -> dict[str, Any]:
             assert app.state.evals.pipeline.queue.empty()
             assert app.state.evals.pipeline._worker_task is None
             assert not any(t.name.startswith("sentinelgate") for t in threading.enumerate())
+            application = weakref.ref(app)
             del cache, app, client, tokens, encoder, counts
             gc.collect()
             stopped = process_snapshot()
             stopped["pending_tasks"] = sum(
                 task is not asyncio.current_task() for task in asyncio.all_tasks()
             )
+            stopped["application_collected"] = application() is None
             assert stopped["pending_tasks"] == 0
             assert stopped["open_descriptors"] <= baseline["open_descriptors"] + 2, stopped
             cycles.append({"index": index, "active": active, "stopped": stopped, "window": report})
+        deltas = tracemalloc.take_snapshot().compare_to(baseline_allocations, "lineno")
+        retained = [
+            {
+                "file": Path(entry.traceback[0].filename).name,
+                "line": entry.traceback[0].lineno,
+                "bytes": entry.size_diff,
+                "objects": entry.count_diff,
+            }
+            for entry in deltas[:12]
+        ]
     finally:
         tracemalloc.stop()
-    return {"baseline_after_model_warmup": baseline, "cycles": cycles}
+    return {"baseline_after_model_warmup": baseline, "cycles": cycles, "retained_sites": retained}
 
 
 def main() -> None:
