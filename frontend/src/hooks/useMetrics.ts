@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, apiFetch, apiJson } from "../api";
+import { ApiError, apiJson } from "../api";
 
 export interface RequestMetric {
   request_id: string;
@@ -98,45 +98,16 @@ export function useMetrics() {
     activeRequest.current = controller;
 
     async function load() {
+      if (document.visibilityState === "hidden") {
+        if (!disposed && isLive) timer = window.setTimeout(load, REFRESH_MS);
+        return;
+      }
       setState((current) => ({ ...current, loading: current.data === null, error: null }));
       try {
-        // Use one protected request as the authentication check before fanning out.
-        const metricsResponse = await apiFetch("/api/metrics", { signal: controller.signal });
-        const metrics = (await metricsResponse.json()) as DashboardData["metrics"] & {
-          demo_mode?: boolean;
-          cache_enabled?: boolean;
-          semantic_cache_enabled?: boolean;
-          embedding_model_status?: string;
-          similarity_threshold?: number;
-        };
-        const [summary, latency, modelData, spend, providerData, auditData, readiness] =
-          await Promise.all([
-            apiJson<DashboardData["summary"]>("/api/analytics/summary", controller.signal),
-            apiJson<DashboardData["latency"]>("/api/analytics/latency", controller.signal),
-            apiJson<{ models: DashboardData["models"] }>("/api/analytics/models", controller.signal),
-            apiJson<DashboardData["spend"]>("/api/analytics/budget", controller.signal),
-            apiJson<{ providers: DashboardData["providers"] }>("/v1/providers/health", controller.signal),
-            apiJson<{ events: DashboardData["audit"] }>("/api/audit/events?limit=20&exclude_event_type=auth.success", controller.signal),
-            apiJson<DashboardData["readiness"]>("/health/ready", controller.signal),
-          ]);
+        const snapshot = await apiJson<DashboardData>("/api/dashboard/snapshot", controller.signal);
         if (disposed) return;
         setState({
-          data: {
-            demo_mode: metrics.demo_mode === true,
-            cache_enabled: metrics.cache_enabled === true,
-            semantic_cache_enabled: metrics.semantic_cache_enabled === true,
-            embedding_model_status: metrics.embedding_model_status ?? "unavailable",
-            similarity_threshold:
-              typeof metrics.similarity_threshold === "number" ? metrics.similarity_threshold : null,
-            metrics,
-            summary,
-            latency,
-            models: modelData.models,
-            spend,
-            providers: providerData.providers,
-            audit: auditData.events,
-            readiness,
-          },
+          data: snapshot,
           loading: false,
           error: null,
           authRequired: false,

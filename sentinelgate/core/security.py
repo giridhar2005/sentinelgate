@@ -105,6 +105,7 @@ ROUTE_ROLES: dict[tuple[str, str], Role] = {
     ("GET", "/openapi.json"): "admin",
     ("GET", "/metrics"): "admin",
     ("GET", "/api/metrics"): "admin",
+    ("GET", "/api/dashboard/snapshot"): "admin",
     ("GET", "/v1/providers/health"): "admin",
     ("GET", "/v1/keys"): "admin",
     ("POST", "/v1/keys"): "admin",

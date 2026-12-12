@@ -7,7 +7,7 @@ import time
 from contextlib import closing
 from typing import Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
@@ -95,6 +95,44 @@ async def get_metrics(request: Request):
     summary["embedding_model_status"] = request.app.state.cache.model_status
     summary["similarity_threshold"] = request.app.state.config.cache.similarity_threshold
     return JSONResponse(content=summary)
+
+
+@router.get("/api/dashboard/snapshot")
+async def dashboard_snapshot(request: Request):
+    """Return the dashboard view through one authenticated, durably audited request."""
+    from sentinelgate.routers import analytics, health
+    from sentinelgate.routers.dashboard_api import get_audit_events
+
+    async def content(response: JSONResponse) -> dict:
+        return json.loads(bytes(response.body))
+
+    metrics = await content(await get_metrics(request))
+    summary = await content(await analytics.analytics_summary(request))
+    latency = await content(await analytics.analytics_latency(request))
+    model_data = await content(await analytics.analytics_per_model(request))
+    spend = await content(await analytics.analytics_budget(request))
+    audit_data = await content(
+        await get_audit_events(request, limit=20, exclude_event_type="auth.success")
+    )
+    readiness_response = await health.readiness_probe(request)
+
+    return JSONResponse(
+        {
+            "demo_mode": metrics["demo_mode"],
+            "cache_enabled": metrics["cache_enabled"],
+            "semantic_cache_enabled": metrics["semantic_cache_enabled"],
+            "embedding_model_status": metrics["embedding_model_status"],
+            "similarity_threshold": metrics["similarity_threshold"],
+            "metrics": metrics,
+            "summary": summary,
+            "latency": latency,
+            "models": model_data["models"],
+            "spend": spend,
+            "providers": metrics["providers"],
+            "audit": audit_data["events"],
+            "readiness": json.loads(bytes(readiness_response.body)),
+        }
+    )
 
 
 @router.get("/v1/providers/health")
@@ -231,7 +269,7 @@ async def shadow_replay_estimator(request: Request, payload: ReplayRequest):
 
 
 @router.get("/api/export/traces.jsonl")
-async def export_traces_jsonl(request: Request, limit: int = 500):
+async def export_traces_jsonl(request: Request, limit: int = Query(default=500, ge=1, le=500)):
     """Export captured SQLite traces in OpenAI Fine-Tuning & Evaluation JSONL format."""
     import sqlite3
 
@@ -274,7 +312,7 @@ async def export_traces_jsonl(request: Request, limit: int = 500):
 
 
 @router.get("/api/export/traces.csv")
-async def export_traces_csv(request: Request, limit: int = 500):
+async def export_traces_csv(request: Request, limit: int = Query(default=500, ge=1, le=500)):
     """Export captured SQLite traces as CSV for analytical inspection."""
     import csv
     import io

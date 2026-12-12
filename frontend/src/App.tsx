@@ -236,6 +236,10 @@ export const App = () => {
       </div>
     </header>
 
+    <nav className="compact-nav" aria-label="Dashboard sections">
+      <a href="#overview">Overview</a><a href="#traffic">Traffic</a><a href="#security">Security</a><a href="#setup">Connect</a>
+    </nav>
+
     {error && <div className="stale-banner" role="status"><CircleAlert size={16} /> Refresh failed. Showing the last successful snapshot: {error}<button onClick={refresh}>Retry</button></div>}
     <main id="overview" className="content">
       <section className="page-heading"><div><span className="eyebrow">SENTINELGATE / OPERATIONS</span><h1>Gateway overview</h1><p>Observed request, cost, cache and security activity for the last 24 hours.</p></div><div className="snapshot-meta"><span className="live-indicator"><i className={isLive ? "pulse" : "paused"} />{isLive ? "Auto refresh · 10s" : "Refresh paused"}</span><span>Updated {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}</span></div></section>

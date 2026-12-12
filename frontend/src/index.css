@@ -63,6 +63,7 @@ a { color: inherit; text-decoration: none; }
 .brand-name span { color: var(--text-soft); font-weight: 430; }
 .brand-product { padding-left: 10px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; letter-spacing: .02em; }
 .primary-nav { display: flex; align-items: center; gap: 24px; margin-left: auto; color: var(--muted); font-size: 12px; }
+.compact-nav { display: none; }
 .primary-nav a { padding: 25px 0 23px; border-bottom: 2px solid transparent; transition: color .16s ease, border-color .16s ease; }
 .primary-nav a:hover, .primary-nav a:focus-visible { color: var(--text); border-color: var(--accent-strong); }
 .top-actions { display: flex; align-items: center; gap: 7px; }
@@ -251,7 +252,13 @@ a { color: inherit; text-decoration: none; }
 .keys-table-wrap .icon-button { margin: auto; }
 /* Keep the modal inside the shared design tokens on smaller viewports. */
 @media (max-width: 760px) { .key-create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }.key-create-fields input:first-child, .key-create-fields .button { grid-column: 1 / -1; } }
-@media (max-width: 1180px) { .primary-nav { display: none; } .topbar { gap: 16px; } .top-actions { margin-left: auto; } }
+@media (max-width: 1180px) {
+  .primary-nav { display: none; }
+  .compact-nav { display: flex; gap: 8px; overflow-x: auto; padding: 8px 20px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+  .compact-nav a { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 12px; }
+  .compact-nav a:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+  .topbar { gap: 16px; } .top-actions { margin-left: auto; }
+}
 @media (max-width: 900px) { .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .overview-grid, .activity-grid, .security-grid, .setup-grid { grid-template-columns: 1fr; } .activity-grid > .panel:first-child { grid-row: auto; } }
 @media (max-width: 600px) {
   .topbar { min-height: 60px; flex-wrap: wrap; gap: 10px; padding-top: 10px; padding-bottom: 10px; }

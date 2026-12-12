@@ -3,6 +3,8 @@ from __future__ import annotations
 import sqlite3
 from contextlib import closing
 
+import pytest
+
 
 def test_dashboard_and_metrics_endpoints(test_app):
     client, _ = test_app
@@ -19,6 +21,37 @@ def test_dashboard_and_metrics_endpoints(test_app):
     assert "p50_latency_ms" in m_data
     assert isinstance(m_data["semantic_cache_enabled"], bool)
     assert isinstance(m_data["embedding_model_status"], str)
+
+
+def test_dashboard_snapshot_is_admin_only_and_emits_one_auth_audit(test_app):
+    client, app = test_app
+    with closing(sqlite3.connect(app.state.db_path)) as conn:
+        before = conn.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE event_type = 'auth.success'"
+        ).fetchone()[0]
+
+    response = client.get("/api/dashboard/snapshot")
+
+    assert response.status_code == 200
+    snapshot = response.json()
+    assert set(
+        ("metrics", "summary", "latency", "models", "spend", "providers", "audit", "readiness")
+    ) <= set(snapshot)
+    assert isinstance(snapshot["metrics"]["total_requests"], int)
+    assert "auth.success" not in {event["event_type"] for event in snapshot["audit"]}
+    with closing(sqlite3.connect(app.state.db_path)) as conn:
+        after = conn.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE event_type = 'auth.success'"
+        ).fetchone()[0]
+    assert after - before == 1
+
+
+@pytest.mark.parametrize("limit", [-1, 0, 501])
+@pytest.mark.parametrize("path", ["/api/export/traces.jsonl", "/api/export/traces.csv"])
+def test_trace_exports_reject_unbounded_or_out_of_range_limits(test_app, limit, path):
+    client, _ = test_app
+    response = client.get(path, params={"limit": limit})
+    assert response.status_code == 422
 
 
 def test_golden_dataset_export(test_app):
