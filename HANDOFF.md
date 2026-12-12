@@ -2,7 +2,7 @@
 
 ## Resume update — 2026-12-13
 
-- Pushed source remains `31e8fca895510f0df26afdbabfc20a08a3621289`; 211
+- Pushed source is `93a73ca62f95f42920830cbf8624169b2ede1e57`; 212
   commits ahead of unchanged `origin/main` (`aafd095ff5838bb174e492c8f3ec54a33c78eb59`).
 - Exact-source hosted run `49018768466` built and restricted-smoked AMD64 and
   ARM64 successfully; both unchanged Trivy gates failed. The hosted dashboard
@@ -16,26 +16,27 @@
   attempt delta, mock call delta, unresolved reservations, duplicate IDs, and
   the unauthorized probe outcome. Regression tests cover both passing and
   deliberately failing reconciliation without changing the boolean gate.
-  Focused suite: **10 passed**; targeted mypy, Ruff,
-  format, Actionlint, browser-script syntax, and `git diff --check` pass.
+  Focused suite: **10 passed**; targeted mypy, Ruff, format, Actionlint,
+  browser-script syntax, full 658/9 suites on Python 3.11/3.12/3.13, and
+  `git diff --check` pass.
 - The container candidate workflow now exits nonzero when DHI credentials or
   compatible pinned Wolfi Python 3.12 tags are unavailable, instead of leaving
   a green run with skipped build/scan steps. No credentials are printed.
 - All 198 artifact checksum entries across 26 manifests pass. `git fsck
   --full` succeeds and reports the same 12 pre-existing dangling blobs; none
-  were removed. Worktree includes benchmark, regression, browser harness,
-  candidate workflow, and acceptance-report edits. These changes are not yet
-  committed or synchronized.
+  were removed. The benchmark diagnostics, regression tests, browser harness,
+  candidate workflow fail-fast behavior, and issue/acceptance updates are in
+  `93a73ca` and pushed.
 - A local short benchmark smoke was attempted but stopped before workload
   traffic because this Mac does not have the pinned offline BGE snapshot
   (`An offline pinned BGE snapshot is required`). No download was initiated;
   this is an environment prerequisite, not a measured performance result.
-- Next: wait for the 49018768466 holdout result, inspect its full output;
-  finish diagnostics, run affected checks, update issue/handoff/roadmap and
-  acceptance records, create a local checkpoint, then push normally to the
-  authorized development branch to trigger the new exact-source checks. Keep
-  main untouched; no image publication, paid calls, or learned-feature
-  activation.
+- Run `49018768466` is still in progress; its source predates the reporting
+  correction. Push triggered `49022928369` (native validation) and
+  `49022928370` (minimal-runtime candidates), both pending/queued at this
+  update. Inspect browser evidence, invariant counters, registry auth, scans
+  and runtime smokes as they complete. Keep main untouched; no image
+  publication, paid calls, or learned-feature activation.
 
 ## Final blocker execution — latest recovery (2026-12-13)
 

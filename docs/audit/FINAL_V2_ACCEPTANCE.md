@@ -9,8 +9,8 @@ Release decision: **NO-GO**. This is a locally verified engineering checkpoint, 
 ## Latest final-blocker execution update — 2026-12-13
 
 Starting remote branch head was `5301e8dcaf4bef3a5cee1289548053e8edc02204`;
-latest pushed checkpoint is `31e8fca895510f0df26afdbabfc20a08a3621289`
-(211 commits ahead of main), and
+latest pushed checkpoint is `93a73ca62f95f42920830cbf8624169b2ede1e57`
+(212 commits ahead of main), and
 `origin/main` remains `aafd095ff5838bb174e492c8f3ec54a33c78eb59`. Commits
 `ec60ec4`, `cb11260` and `3011dd5` add typed response schemas, correct the
 benchmark accounting and provider-probe invariants, and fix a browser harness
@@ -46,7 +46,9 @@ and adds a regression test; it does not reclassify the earlier result as a
 production accounting failure or a pass. Run `49018768466` at `31e8fca` passed
 native builds and restricted smoke, failed both unchanged Trivy scans, and
 failed the hosted sign-in flow. Its holdout remains in progress; no outcome is
-reported yet.
+reported yet. The reporting/browser/workflow correction commit `93a73ca` is
+pushed; native run `49022928369` is pending and candidate run `49022928370` is
+queued against its exact source.
 `49009351153` completed with 108,000 scheduled, 5,233 generator
 drops, 102,767 admitted and 102,766 valid responses; admitted goodput passed,
 but p99 (1,295.5 ms) and zero-drop targets failed. Peak RSS was 421,842,944 B;
