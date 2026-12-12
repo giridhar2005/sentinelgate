@@ -236,13 +236,19 @@ jobs:
         with:
           persist-credentials: false
       - name: Build, smoke-test, and export the native image
+        id: native-image
         run: |
-          docker build --platform "linux/$ARCH" --build-arg "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" -t "$IMAGE" .
+          epoch=$(git log -1 --format=%ct)
+          docker buildx build --load --platform "linux/$ARCH" \
+            --build-arg "SOURCE_DATE_EPOCH=$epoch" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --metadata-file "$RUNNER_TEMP/sentinelgate-$ARCH.build.json" -t "$IMAGE" .
           test "$(docker inspect -f '{{.Architecture}}' "$IMAGE")" = "$ARCH"
+          test "$(docker inspect -f '{{.Id}}' "$IMAGE")" = \
+            "$(jq -er '.["containerimage.config.digest"]' "$RUNNER_TEMP/sentinelgate-$ARCH.build.json")"
           bash scripts/smoke_container.sh "$IMAGE"
           cd "$RUNNER_TEMP"
           docker image save -o "sentinelgate-$ARCH.tar" "$IMAGE"
-          sha256sum "sentinelgate-$ARCH.tar" > "sentinelgate-$ARCH.tar.sha256"
       - name: Gate the image on Trivy findings
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -254,14 +260,30 @@ jobs:
           ignore-unfixed: false
           vuln-type: os,library
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      - name: Generate CycloneDX SBOM for the scanned image archive
+        if: always() && steps.native-image.outcome == 'success'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: 0.77.0
+          input: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar
+          format: cyclonedx
+          output: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.cdx.json
+      - name: Bind the build record and SBOM to the verified archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          sha256sum "sentinelgate-$ARCH.tar" "sentinelgate-$ARCH.build.json" \
+            "sentinelgate-$ARCH.cdx.json" > "sentinelgate-$ARCH.tar.sha256"
       - name: Upload Trivy report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: trivy-${{ matrix.arch }}
-          path: ${{ runner.temp }}/trivy.json
+          path: |
+            ${{ runner.temp }}/trivy.json
+            ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.build.json
+            ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verified-container-${{ matrix.arch }}
-          path: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.tar*
+          path: ${{ runner.temp }}/sentinelgate-${{ matrix.arch }}.*
           if-no-files-found: error

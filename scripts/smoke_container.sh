@@ -2,27 +2,46 @@
 set -euo pipefail
 
 image=${1:?usage: smoke_container.sh IMAGE}
+engine=${SENTINELGATE_CONTAINER_ENGINE:-docker}
 token=$(openssl rand -hex 32)
-container=$(docker run -d --network none -e "SENTINELGATE_ADMIN_TOKEN=$token" "$image")
+volume=$("$engine" volume create "sentinelgate-smoke-${token:0:16}")
+container=
 cleanup() {
     local status=$?
-    if (( status != 0 )); then
-        docker logs "$container" >&2 || true
+    if [[ -n "$container" ]]; then
+        if (( status != 0 )); then
+            "$engine" logs "$container" >&2 || true
+        fi
+        "$engine" rm -f "$container" >/dev/null
     fi
-    docker rm -f -v "$container" >/dev/null
+    "$engine" volume rm "$volume" >/dev/null
 }
 trap cleanup EXIT
 
-docker exec -i "$container" python -I - "$token" <<'PY'
-import json
-import sys
-import time
-from importlib.metadata import version
-from urllib.error import URLError
-from urllib.request import Request, urlopen
+container=$("$engine" run -d --network none --read-only --cap-drop ALL \
+    --security-opt no-new-privileges=true --pids-limit 256 --memory 2g --cpus 2 \
+    --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
+    --mount "type=volume,source=$volume,target=/app/data" \
+    -e "SENTINELGATE_ADMIN_TOKEN=$token" "$image")
 
-token = sys.argv[1]
+probe() {
+    "$engine" exec -i "$container" python -I - "$1" <<'PY'
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import time
+from contextlib import closing
+from importlib.metadata import version
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import ProxyHandler, Request, build_opener
+
+phase = sys.argv[1]
+token = os.environ["SENTINELGATE_ADMIN_TOKEN"]
 base_url = "http://127.0.0.1:8000"
+urlopen = build_opener(ProxyHandler({})).open
 deadline = time.monotonic() + 45
 while True:
     try:
@@ -36,18 +55,81 @@ while True:
 
 assert health["version"] == version("sentinelgate")
 assert health["embedding_model_status"] == "ready"
+with urlopen(f"{base_url}/health/live", timeout=3) as response:
+    assert response.status == 200
 with urlopen(f"{base_url}/health/ready", timeout=3) as response:
     assert json.load(response)["status"] == "ready"
 
-headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-with urlopen(Request(f"{base_url}/dashboard", headers=headers), timeout=3) as response:
-    assert b"SentinelGate" in response.read()
+assert os.geteuid() == 10001 and os.getegid() == 10001
+assert os.statvfs("/app").f_flag & os.ST_RDONLY
+assert not os.statvfs("/app/data").f_flag & os.ST_RDONLY
+status = dict(line.split(":", 1) for line in Path("/proc/1/status").read_text().splitlines())
+assert int(status["CapEff"], 16) == 0 and int(status["CapBnd"], 16) == 0
+assert int(status["NoNewPrivs"]) == 1 and int(status["Seccomp"]) == 2
+with tempfile.TemporaryFile(dir="/tmp") as temporary:
+    assert temporary.write(b"container-smoke") == 15
 
-payload = {"messages": [{"role": "user", "content": "Hello"}]}
-chat = Request(
-    f"{base_url}/v1/chat/completions", data=json.dumps(payload).encode(), headers=headers
-)
-with urlopen(chat, timeout=5) as response:
-    assert json.load(response)["object"] == "chat.completion"
-print(f"Container {health['version']} passed offline smoke checks with ONNX ready")
+def call(path, payload=None, *, credential=token, expected=200):
+    headers = {"Authorization": f"Bearer {credential}"} if credential else {}
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = Request(base_url + path, data=data, headers=headers)
+    try:
+        with urlopen(request, timeout=8) as response:
+            assert response.status == expected, (path, response.status, expected)
+            return response.headers, response.read()
+    except HTTPError as error:
+        with error:
+            assert error.code == expected, (path, error.code, expected)
+        return {}, b""
+
+assert b"SentinelGate" in call("/dashboard")[1]
+key_name = "container-smoke"
+payload = {
+    "model": "openai/gpt-4o-mini",
+    "messages": [{"role": "user", "content": "Hello from the isolated container"}],
+    "temperature": 0,
+}
+chat_path = "/v1/chat/completions"
+call(chat_path, payload, credential=None, expected=401)
+
+if phase == "before":
+    virtual_key = json.loads(call("/v1/keys", {"name": key_name})[1])["key"]
+    call("/v1/keys", credential=virtual_key, expected=403)
+    tenant_headers, _ = call(chat_path, payload, credential=virtual_key)
+    assert tenant_headers["X-Cache"] == "MISS"
+assert any(row["name"] == key_name for row in json.loads(call("/v1/keys")[1])["keys"])
+
+headers, data = call(chat_path, payload)
+assert headers["X-Cache"] == "MISS"
+message = json.loads(data)
+assert message["object"] == "chat.completion"
+assert headers["X-Provider-Used"] == "openai" and message["model"] == "gpt-4o-mini"
+assert "zero-key sandbox mode" in message["choices"][0]["message"]["content"]
+repeat_headers, repeat_data = call(chat_path, payload)
+assert repeat_headers["X-Cache-Match"] == "exact"
+assert json.loads(repeat_data)["choices"] == message["choices"]
+
+with closing(sqlite3.connect("file:/app/data/sentinelgate.db?mode=ro", uri=True)) as database:
+    assert database.execute("PRAGMA quick_check").fetchone() == ("ok",)
+    assert database.execute("SELECT COUNT(*) FROM provider_attempts").fetchone() == (0,)
+    assert database.execute("SELECT COALESCE(SUM(spend_usd), 0) FROM daily_spend").fetchone() == (0,)
+print(f"Container {health['version']} {phase} restart passed restricted smoke checks")
 PY
+}
+
+stop_cleanly() {
+    "$engine" stop -t 15 "$container" >/dev/null
+    case $("$engine" inspect --format '{{.State.ExitCode}}' "$container") in
+        0|143) ;;
+        *) return 1 ;;
+    esac
+    test "$("$engine" logs "$container" 2>&1 | grep -Fc 'Application shutdown complete.')" = "$1"
+}
+
+probe before
+stop_cleanly 1
+"$engine" start "$container" >/dev/null
+probe after
+stop_cleanly 2

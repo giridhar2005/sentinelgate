@@ -28,7 +28,7 @@ FROM python-base AS runner
 
 # The pinned base predates these Debian security updates. Keep the whole
 # glibc/OpenSSL package sets in lockstep and fail if a pinned version is absent.
-RUN apt-get update && \
+RUN apt-get -o APT::Update::Error-Mode=any update && \
     apt-get install --yes --no-install-recommends --only-upgrade \
         libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 \
         libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
@@ -54,6 +54,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     FASTEMBED_CACHE_PATH=/app/.cache/fastembed \
     HF_HUB_OFFLINE=1 \
+    ORT_DISABLE_TELEMETRY=1 \
     SENTINELGATE_DB=/app/data/sentinelgate.db
 
 USER sentinel
