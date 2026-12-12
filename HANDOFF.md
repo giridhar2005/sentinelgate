@@ -41,8 +41,9 @@
   [the approval packet](docs/audit/OWNER_APPROVAL_PACKET.md).
 - No workflow was triggered, remote write/push made, package removed, extra
   software installed, paid compute used, dataset collected or learned feature
-  activated. Release remains **NO-GO**. After verification, this work is
-  recorded at the local checkpoint listed at the end of this section.
+  activated. Release remains **NO-GO**. The verified implementation/evidence
+  checkpoint is `f65dd72ab0d19a3129ff2192afca9bcc3ea62354`; the final handoff
+  pointer update is the documentation-only commit immediately following it.
 
 ### Verification for this checkpoint
 
@@ -51,7 +52,9 @@
 - Ruff lint/format and `uv run --offline --locked mypy sentinelgate/routers/dashboard.py` — passed.
 - `./scripts/run_actionlint.sh -color` — passed.
 - Checksum verifier verified 198/198 entries across 26 manifests; `git diff --check` and `git fsck --full` passed (12 pre-existing dangling blobs left untouched). Historical manifests remain unchanged.
-- Latest local checkpoint: **pending commit after the checks above**. Next: obtain the owner decisions in the closure report; then run a branch-only, exact-source candidate qualification without relaxing the scan gate.
+- Next: obtain the owner decisions in the closure report; then run a
+  branch-only, exact-source candidate qualification without relaxing the scan
+  gate. The final documentation pointer commit is reported at session close.
 
 ## GitHub synchronization and hosted qualification — 2026-12-12
 
