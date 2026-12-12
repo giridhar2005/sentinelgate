@@ -8,7 +8,7 @@ if [[ -n "${2:-}" ]]; then
     platform_args=(--platform "$2")
 fi
 token=$(openssl rand -hex 32)
-volume=$("$engine" volume create "sentinelgate-smoke-${token:0:16}")
+volume=$("$engine" volume create "sentinelgate-smoke-$(openssl rand -hex 8)")
 container=
 cleanup() {
     local status=$?

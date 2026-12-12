@@ -33,6 +33,17 @@ Built source `96341598314b18574c7fc8d43736f5782285bc33` in a disposable Ubuntu 2
 
 The full-severity blocking scans exited 1 on both archives. The eleven remaining high-severity CVEs affect ncurses (`CVE-2025-69720`), SQLite (`CVE-2026-119373`, `CVE-2026-119374`, `CVE-2026-119379`), systemd (`CVE-2026-16742`), ACL (`CVE-2026-54369`), util-linux (`CVE-2026-76642`, `CVE-2026-78408`, `CVE-2026-78409`, `CVE-2026-78410`), and Perl (`CVE-2026-9538`). Trivy reports no available patched version for any of them on this base. The four fixable glibc/OpenSSL/zstd HIGH IDs are absent. Python tooling findings are absent on both rebuilt images. Lower severity findings remain blocking under the existing archive policy. Release requires a supported patched base or verified remediation of those packages and all other blocking findings, followed by fresh native builds and scans.
 
+## Verified runtime rebuild
+
+Rebuilt the image source including the cancellation and MCP corrections at `f6ebe2123d99a8894a8bd04ce18698685ce3cc71`. Both builds used `SOURCE_DATE_EPOCH=1797049944`, the source revision OCI label and the same pinned Node, Python and uv base inputs. The following local digests supersede the earlier build as current evidence.
+
+| Platform | Image manifest | Image config | Trivy gate | Restricted runtime |
+|---|---|---|---|---|
+| Linux ARM64 native | `sha256:ed388cc35451ec98cec0784021c3de7087b1491381565d5d77ccf67b02641fe4` | `sha256:4d3e14257bec301939bbb5103b1005db340cc7faf7e196f71c55ee51e5c42606` | FAIL · 11 HIGH, zero CRITICAL | PASS |
+| Linux AMD64 emulated | `sha256:fa32c0dfa4b46fc0e5e15b41b207b10d5fd1d29220881945f81714a01f8163ba` | `sha256:4b27d99019ecfc678f1abd91fab9efc59c2318dc3fe45638f1208a24b328c842` | FAIL · 11 HIGH, zero CRITICAL | PASS on QEMU 10.2.3 |
+
+The refreshed archives', scans', SBOMs' and startup logs' hashes are in the [final image record](artifacts/phase-xr/verified-image-evidence.json), whose SHA-256 is `dc3eb03324717266d2a20dc2fca8bb057bff63f52cbd23db9b5ca018fb760d26`. The compact record also binds each local index, config, BuildKit attestation manifest and its in-toto subject. Full evidence remains in `/private/tmp/sg-xr-evidence`. Both archives have 132 SBOM components. Both full-severity scans exited 1 and returned the same package/version/advisory tuples as the earlier rebuild, including 47 HIGH package records for the 11 IDs above. Each also has 30 unique MEDIUM, 36 LOW and 14 UNKNOWN advisories. Local provenance is unsigned. The final workflow and smoke-harness edits after this build leave image inputs unchanged.
+
 ## Restricted runtime and warnings
 
 `SENTINELGATE_CONTAINER_ENGINE=nerdctl bash scripts/smoke_container.sh IMAGE linux/ARCH` ran in the disposable guest on both source-built images. Both phases of each smoke run passed non-root UID/GID, zero effective and bounding capabilities, no-new-privileges, seccomp, read-only root mount, controlled `/tmp`, health/readiness with the pinned ONNX model, authenticated dashboard access, tenant/admin boundaries, zero-key mock completion, exact-cache miss/hit behavior, cache reset, virtual-key persistence, SQLite quick check and zero provider attempts/charges. Invocation applies 2 CPU, 2 GiB memory and 256 PID limits. Each restart verified an additional application shutdown completion. Source-level accounting tests separately exercise nonzero reservation and settlement.

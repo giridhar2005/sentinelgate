@@ -1,0 +1,132 @@
+{
+  "architectures": {
+    "amd64": {
+      "base_inputs": [
+        {
+          "digest": {
+            "sha256": "5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35"
+          },
+          "uri": "pkg:docker/node@24.23.0-alpine3.23?digest=sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35&platform=linux%2Famd64"
+        },
+        {
+          "digest": {
+            "sha256": "5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+          },
+          "uri": "pkg:docker/python@3.12.16-slim-trixie?digest=sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016&platform=linux%2Famd64"
+        },
+        {
+          "digest": {
+            "sha256": "9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb"
+          },
+          "uri": "pkg:docker/ghcr.io/astral-sh/uv@0.13.12?digest=sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb&platform=linux%2Famd64"
+        }
+      ],
+      "blocking_scan_exit_status": 1,
+      "buildkit_attestation_manifest_digest": "sha256:e7d312f67ff5930bc018d90429bd1b2f8802a892a86b0ab39fd59589144dfc9a",
+      "evidence_sha256": {
+        "sentinelgate-xr-verified-amd64.tar": "086b2a42fa2d1b843637b4f36049c5ef8ae1b5d8c9e74a10c9818a3e600dc0fc",
+        "smoke-verified-amd64.log": "a2b988179714d67c701d3ec154fc3924819f7b478d289d782fbabcb670b62527",
+        "verified-amd64.attestation.json": "e7d312f67ff5930bc018d90429bd1b2f8802a892a86b0ab39fd59589144dfc9a",
+        "verified-amd64.cdx.json": "10043c8ca301f50816bc15d0fd5f0fe933bf6f9bf3e397c2dd9db421e468f375",
+        "verified-amd64.json": "628d59c38fe88a906b55b04c66c6efa58a2a00e9325cf4c4946d868ce9dffb10",
+        "verified-amd64.provenance.json": "8e2b9776340300f5e02b40e73b4868c3fead54be50ece5b033ce55f9712e3d6e"
+      },
+      "image_config_digest": "sha256:4b27d99019ecfc678f1abd91fab9efc59c2318dc3fe45638f1208a24b328c842",
+      "image_manifest_digest": "sha256:fa32c0dfa4b46fc0e5e15b41b207b10d5fd1d29220881945f81714a01f8163ba",
+      "oci_index_digest": "sha256:a70424adc7b4ec0f6fcc445bda697c5ec4ba187850b8b95ea5916d9817242506",
+      "package_advisories_by_severity": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "LOW": 70,
+        "MEDIUM": 56,
+        "UNKNOWN": 17
+      },
+      "runtime_environment": "QEMU 10.2.3 in Linux ARM64 Lima guest",
+      "same_package_advisory_records_as_9634159": true,
+      "sbom_component_count": 132,
+      "unique_advisories_by_severity": {
+        "CRITICAL": 0,
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    },
+    "arm64": {
+      "base_inputs": [
+        {
+          "digest": {
+            "sha256": "5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35"
+          },
+          "uri": "pkg:docker/node@24.23.0-alpine3.23?digest=sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35&platform=linux%2Farm64"
+        },
+        {
+          "digest": {
+            "sha256": "5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+          },
+          "uri": "pkg:docker/python@3.12.16-slim-trixie?digest=sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016&platform=linux%2Farm64"
+        },
+        {
+          "digest": {
+            "sha256": "9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb"
+          },
+          "uri": "pkg:docker/ghcr.io/astral-sh/uv@0.13.12?digest=sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb&platform=linux%2Farm64"
+        }
+      ],
+      "blocking_scan_exit_status": 1,
+      "buildkit_attestation_manifest_digest": "sha256:42f7912e0538f87fdaaa9acc48e078a8efe6700f16fe3a9bd4f8ee0a3a5289f1",
+      "evidence_sha256": {
+        "sentinelgate-xr-verified-arm64.tar": "516441ddb09c9cef93335b22169e9e2d521650065dcd3847585654a210fa45ea",
+        "smoke-recheck-arm64.log": "fc8189a748f8325c3447ff749a2fecc8fe3e21b05c3d01a29ebfc371563fe685",
+        "verified-arm64.attestation.json": "42f7912e0538f87fdaaa9acc48e078a8efe6700f16fe3a9bd4f8ee0a3a5289f1",
+        "verified-arm64.cdx.json": "2a338970d78ff8a1188c77e81d35ac166b1621237260ba9bdb65ed84b264cc27",
+        "verified-arm64.json": "f761ba20109a9b92842d5c6ed245922290122360116f194b89489c381d3de587",
+        "verified-arm64.provenance.json": "a59c4ac2edea1283bf85ba096b6f9409f75fa1b52371a21bcd014884670335ea"
+      },
+      "image_config_digest": "sha256:4d3e14257bec301939bbb5103b1005db340cc7faf7e196f71c55ee51e5c42606",
+      "image_manifest_digest": "sha256:ed388cc35451ec98cec0784021c3de7087b1491381565d5d77ccf67b02641fe4",
+      "oci_index_digest": "sha256:04d289a6f40dadb82d61b239c671b6c449e870e4b8240904c2ca6eb0e56c8220",
+      "package_advisories_by_severity": {
+        "CRITICAL": 0,
+        "HIGH": 47,
+        "LOW": 70,
+        "MEDIUM": 56,
+        "UNKNOWN": 17
+      },
+      "runtime_environment": "Linux ARM64 Lima guest",
+      "same_package_advisory_records_as_9634159": true,
+      "sbom_component_count": 132,
+      "unique_advisories_by_severity": {
+        "CRITICAL": 0,
+        "HIGH": 11,
+        "LOW": 36,
+        "MEDIUM": 30,
+        "UNKNOWN": 14
+      }
+    }
+  },
+  "build_arg": {
+    "SOURCE_DATE_EPOCH": 1797049944
+  },
+  "previous_build": "96341598314b18574c7fc8d43736f5782285bc33",
+  "release_status": "blocked",
+  "scanner": {
+    "database_metadata": {
+      "DownloadedAt": "2026-12-12T04:13:36.890611Z",
+      "NextUpdate": "2026-12-13T01:13:03.771656213Z",
+      "UpdatedAt": "2026-12-12T01:13:03.771656443Z",
+      "Version": 2
+    },
+    "database_sha256": "128919c335177d21247763f6b989685d76e444dce1cd9a95cfcfab3c5f431abf",
+    "severity_policy": [
+      "UNKNOWN",
+      "LOW",
+      "MEDIUM",
+      "HIGH",
+      "CRITICAL"
+    ],
+    "version": "0.77.0"
+  },
+  "smoke_script_sha256": "e8283b689e2c03ee086e906f9aaa4ffd23cb1fb0c0918d633991f354ea3d7fa1",
+  "source_commit": "f6ebe2123d99a8894a8bd04ce18698685ce3cc71"
+}
