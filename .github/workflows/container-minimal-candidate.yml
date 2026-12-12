@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - v2/foundation-audit
+    paths:
+      - .github/workflows/container-minimal-candidate.yml
+      - Dockerfile*
+      - .dockerignore
+      - pyproject.toml
+      - uv.lock
+      - frontend/**
+      - sentinelgate/**
+      - app/**
+      - scripts/prepare_embedding_model.py
+      - scripts/smoke_container.sh
   workflow_dispatch:
 
 permissions:

@@ -4,6 +4,19 @@ on:
   push:
     branches:
       - v2/foundation-audit
+    paths:
+      - .github/workflows/native-validation.yml
+      - Dockerfile*
+      - .node-version
+      - .python-version
+      - pyproject.toml
+      - uv.lock
+      - frontend/**
+      - sentinelgate/**
+      - app/**
+      - scripts/**
+      - tests/**
+      - benchmarks/**
   workflow_dispatch:
 
 permissions:
