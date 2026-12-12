@@ -1,8 +1,8 @@
 # SentinelGate V2 targeted blocker closure
 
-Date: 2026-12-12  
-Branch: `v2/foundation-audit`  
-Starting checkpoint: `68150b9426d2e4fc4d26450bbe41e801ba446f81`  
+Date: 2026-12-12
+Branch: `v2/foundation-audit`
+Starting checkpoint: `68150b9426d2e4fc4d26450bbe41e801ba446f81`
 Decision: **NO-GO for release**. This pass records completed evidence and
 resolves a limited dashboard API contract defect. It does not waive any
 security, scientific, or performance gate.
