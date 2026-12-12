@@ -45,3 +45,17 @@ The checked-in [raw windows and checksum manifest](../../benchmarks/artifacts/ph
 The 60-second run completed 7,183 successful requests without an HTTP rejection or error among dispatched jobs. p50/p99/max were 55.7/395.5/940.6 ms. It made 360 ONNX encoder calls. Process CPU averaged 105% of one core. Live RSS rose from 240 to 249 MiB in this window. Sampled worker queue reached 24 and loop lag p95 was 23.12 ms. The reservation and settlement p95 buckets both ended at 50 ms. The 220 and 400 arrival cells dropped scheduled client work before gateway admission, so their 136–142 req/s describes delivered goodput in this harness. It is not a sustainable service threshold. Latency percentiles condition on measured arrivals and are interpreted alongside loss.
 
 The 75 ms provider delay completed 64/64 requests. Primary fault completed 64/64 via 10 primary and 64 fallback attempts. Dual failure produced 64 expected 503 responses with ten total attempts. A constrained budget returned 64 expected 429 responses with zero provider attempts. Warmup uses fresh identities but retain the initialized transport and fixtures. Prior configuration/trace effects and the physical host share apply to comparisons with historical phases.
+
+## 6E.2 fault injection and recovery
+
+The fault selection passed 84 tests with resource warnings fatal. It used disposable SQLite, locally mocked transports and isolated model fixtures. A safe pager limit induced real `SQLITE_FULL` during a spend write without consuming the host filesystem. Both transaction writes rolled back and the hold remained active. A subprocess exited inside a SQLite trigger during settlement. The prior committed charge survived an integrity check, both uncommitted writes rolled back and the surviving hold prevented overspending. After the test supplied its known fixture amount, repeated settlement charged exactly once. A real crash can leave a durable hold that requires provider-supported reconciliation. Automatic release would discard financial exposure.
+
+An injected connection failure left a released, zero-charge reservation and the next request settled exactly once. Existing tests in the selection covered deadlines and uncertain charges, malformed and incomplete SSE, rollback, concurrent budget and request quota admission, worker cancellation, interrupted settlement, cache fallback and invalid model artifacts. The mixed load fault cells exercise the actual local HTTP boundary with slower responses, failover and all-provider failure. During the tested outage the breaker reduced attempted transport traffic. The first in-flight wave accounts for the attempts observed before the circuit opens.
+
+```sh
+HF_HUB_OFFLINE=1 uv run --locked --offline --extra dev pytest -q -W error::ResourceWarning \
+  tests/test_reliability_storage.py tests/test_inference_runtime.py tests/test_atomic_accounting.py \
+  tests/test_provider_contracts.py tests/test_request_cache_contract.py \
+  tests/test_prepare_embedding_model.py tests/test_phase6c_accounting_profile.py \
+  tests/test_runtime_observability.py tests/test_failover.py
+```

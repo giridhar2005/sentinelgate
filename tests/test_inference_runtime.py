@@ -238,3 +238,52 @@ async def test_request_deadline_returns_504_before_commit():
     assert response.status_code == 504
     assert response.json()["type"] == "error"
     assert cancelled.is_set()
+
+
+@pytest.mark.asyncio
+async def test_connection_failure_releases_budget_before_the_next_request(test_app):
+    _, app = test_app
+    app.state.config.runtime.max_provider_attempts = 1
+    app.state.router.providers["openai"].api_keys = ["fixture"]
+    app.state.router.providers["openai"].models["gpt-4o-mini"].fallbacks = []
+    calls = 0
+
+    async def upstream(request):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise httpx.ConnectError("synthetic connection refused", request=request)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "recovered"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
+            },
+        )
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(upstream)) as provider,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://gateway.test",
+            headers={
+                "Authorization": "Bearer sg_test_q8Y3KX5g9uT6N4RpE2vL7bM0A1cF",
+                "X-No-Cache": "1",
+            },
+        ) as gateway,
+    ):
+        app.state.router.client = provider
+        body = {
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": "Recovery fixture."}],
+        }
+        failed = await gateway.post("/v1/chat/completions", json=body)
+        recovered = await gateway.post("/v1/chat/completions", json=body)
+    assert failed.status_code == 503
+    assert recovered.status_code == 200
+    assert recovered.json()["choices"][0]["message"]["content"] == "recovered"
+    assert calls == 2
+    with get_db(app.state.db_path) as conn:
+        rows = conn.execute("SELECT state, charged_ns FROM provider_attempts ORDER BY created_at")
+        assert [tuple(row) for row in rows] == [("released", 0), ("settled", 9000)]
+    assert app.state.budget.get_today_spend() == (0.000009, 1)
