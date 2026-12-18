@@ -9,7 +9,7 @@ def get_model_pricing(
     providers_config: Dict[str, Any],
 ) -> Tuple[float, float]:
     """Return (input_cost_per_m, output_cost_per_m) for a given provider and model."""
-    p_cfg = providers_config.get(provider)
+    p_cfg = providers_config.get(provider.removesuffix("(hedged)"))
     models = (
         getattr(p_cfg, "models", {})
         if hasattr(p_cfg, "models")

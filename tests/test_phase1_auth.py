@@ -3,7 +3,6 @@ from __future__ import annotations
 import io
 import logging
 import os
-import sqlite3
 
 import httpx
 import pytest
@@ -11,6 +10,7 @@ import respx
 from starlette.testclient import TestClient
 
 from sentinelgate.core.config import AppConfig
+from sentinelgate.core.database import managed_connection
 from sentinelgate.core.security import LogSanitizationFilter, reset_ip_failures
 from sentinelgate.main import check_demo_mode_constraints, create_app
 
@@ -187,7 +187,7 @@ def test_virtual_keys_hashed_at_rest(clean_client):
     _, app, valid_key = clean_client
     db_path = app.state.virtual_keys.db_path
 
-    with sqlite3.connect(db_path) as conn:
+    with managed_connection(db_path) as conn:
         cursor = conn.execute("SELECT * FROM virtual_keys")
         rows = cursor.fetchall()
         assert len(rows) > 0

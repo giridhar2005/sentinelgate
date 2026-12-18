@@ -178,14 +178,14 @@ async def verify_auth(request: Request) -> AuthContext:
             detail="Authentication required. Provide Authorization: Bearer <token> or x-api-key header.",
         )
 
-    # 1. Constant-time comparison against configured admin token or local dev key
+    # Predictable credentials are accepted only in explicit demo mode.
     admin_token = getattr(request.app.state.config.server, "admin_token", "") or os.getenv(
         "SENTINELGATE_ADMIN_TOKEN", ""
     )
-    server_host = getattr(request.app.state.config.server, "host", "127.0.0.1")
-    if (admin_token and secrets.compare_digest(token, admin_token)) or (
-        server_host in ("127.0.0.1", "localhost")
-        and secrets.compare_digest(token, "sentinel-local")
+    if (
+        admin_token
+        and admin_token not in {"admin-secret-token", "sentinel-local", "demo"}
+        and secrets.compare_digest(token, admin_token)
     ):
         reset_ip_failures(client_ip)
         auth_ctx = AuthContext(token="admin", is_admin=True)

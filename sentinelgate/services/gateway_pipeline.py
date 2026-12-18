@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -9,18 +10,19 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from sentinelgate.core.config import AppConfig
-from sentinelgate.core.security import make_openai_error
+from sentinelgate.core.security import hash_virtual_key, make_openai_error
 from sentinelgate.core.telemetry_otlp import OTLPExporter, TraceContext
 from sentinelgate.services.agent_guard import AgentToolGuard
 from sentinelgate.services.audit import record_audit_event, resolve_audit_db_path
 from sentinelgate.services.budget import BudgetManager, VirtualKeyManager
-from sentinelgate.services.cache import SemanticCache
+from sentinelgate.services.cache import SemanticCache, cache_model_key
 from sentinelgate.services.evals import EvalsManager
 from sentinelgate.services.guardrails import (
     PIIGuardrail,
     SecretRedactor,
 )
 from sentinelgate.services.router import ProviderRouter
+from sentinelgate.services.router.provider_budget import BudgetAdmissionError, BudgetInputError
 
 logger = logging.getLogger("sentinelgate.pipeline")
 
@@ -94,6 +96,8 @@ class GatewayPipeline:
 
         auth_ctx = getattr(request.state, "auth_context", None)
         tenant_id = auth_ctx.token if auth_ctx else "default"
+        if auth_ctx and auth_ctx.virtual_key:
+            tenant_id = "key:" + hash_virtual_key(auth_ctx.token)
         rate_limit_headers: Dict[str, str] = getattr(request.state, "rate_limit_headers", {})
         audit_cfg = self.config
         audit_cache = audit_cfg.cache if audit_cfg is not None else None
@@ -128,7 +132,11 @@ class GatewayPipeline:
             and "secret_action" not in guard_cfg.model_fields_set
         ):
             configured_action = "block"
-        secret_action = request.headers.get("X-Secret-Action", configured_action).lower()
+        secret_action = configured_action.lower()
+        if auth_ctx and auth_ctx.is_admin:
+            secret_action = request.headers.get("X-Secret-Action", secret_action).lower()
+        if secret_action not in {"block", "redact", "off"}:
+            return make_openai_error("Invalid secret policy.", status_code=400)
 
         secret_mapping: Dict[str, str] = {}
         from sentinelgate.services.pipeline_guardrails import run_inbound_guardrails
@@ -141,6 +149,10 @@ class GatewayPipeline:
                 evals=self.evals,
                 protocol=protocol,
                 t_perf_start=t_perf_start,
+                pii_masking=guard_cfg.pii_masking if guard_cfg else True,
+                prompt_injection_block=guard_cfg.prompt_injection_block if guard_cfg else True,
+                context_compaction=guard_cfg.context_compaction if guard_cfg else True,
+                prompt_optimization=guard_cfg.prompt_optimization if guard_cfg else True,
             )
         )
         if err_resp:
@@ -152,10 +164,27 @@ class GatewayPipeline:
         no_cache_hdr = request.headers.get("X-No-Cache") or ("true" if bypass_cache else None)
         cache_ctrl = request.headers.get("Cache-Control")
 
-        if not stream and not (tools and len(tools) > 0):
-            cached_result = self.cache.lookup(
+        cacheable = (
+            not stream
+            and model != "auto"
+            and not tools
+            and not pii_mapping
+            and not secret_mapping
+            and secret_action != "off"
+            and (self.config is None or self.config.cache.enabled)
+            and not (no_cache_hdr and no_cache_hdr.lower() in ("true", "1"))
+            and not (cache_ctrl and any(x in cache_ctrl.lower() for x in ("no-cache", "no-store")))
+            and all(
+                isinstance(m.get("content"), str) and set(m) <= {"role", "content"}
+                for m in messages
+            )
+        )
+        cache_model = cache_model_key(model, protocol, max_tokens, extra_payload)
+        if cacheable:
+            cached_result = await asyncio.to_thread(
+                self.cache.lookup,
                 messages=masked_messages,
-                model=model,
+                model=cache_model,
                 tenant_id=tenant_id,
                 system_prompt=full_system_prompt,
                 tools=tools,
@@ -188,9 +217,10 @@ class GatewayPipeline:
         # STAGE 4: BUDGET & CIRCUIT BREAKER CHECK
         # ---------------------------------------------------------------------
         estimated_prompt_tokens = max(1, len(user_prompt) // 4)
-        is_budget_ok, current_spent, daily_limit = self.budget.check_budget()
-        if not is_budget_ok:
-            budget_err = f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
+        is_budget_ok, current_spent, daily_limit = await asyncio.to_thread(self.budget.check_budget)
+        enforce_budget = self.config is None or self.config.budget.enabled
+
+        def budget_error(budget_err: str):
             _audit("budget.exceeded", "denied", tenant_id, budget_err)
             if protocol == "anthropic":
                 return JSONResponse(
@@ -209,6 +239,11 @@ class GatewayPipeline:
                 error_type="insufficient_quota",
                 code="budget_limit_exceeded",
                 status_code=429,
+            )
+
+        if enforce_budget and not is_budget_ok:
+            return budget_error(
+                f"Daily Budget Limit Exceeded: ${current_spent:.2f} >= ${daily_limit:.2f}"
             )
 
         # ---------------------------------------------------------------------
@@ -240,34 +275,40 @@ class GatewayPipeline:
         tool_detail: Optional[str] = None
         hedge_meta = None
 
-        if stream:
-            # Streaming execution
-            raw_stream, chosen_p, chosen_m = await self.router.execute_request(
-                request_payload, stream=True
-            )
-            return await self._handle_streaming_pipeline(
-                raw_gen=cast(AsyncGenerator[str, None], raw_stream),
-                protocol=protocol,
-                req_id=req_id,
-                chosen_p=chosen_p,
-                chosen_m=chosen_m,
-                user_prompt=user_prompt,
-                rate_limit_headers=rate_limit_headers,
-                trace_ctx=trace_ctx,
-                secret_mapping=secret_mapping,
-                model=model,
-                scrubbed_count=scrubbed_count,
-            )
+        try:
+            if stream:
+                # Streaming execution
+                raw_stream, chosen_p, chosen_m = await self.router.execute_request(
+                    request_payload, stream=True
+                )
+                return await self._handle_streaming_pipeline(
+                    raw_gen=cast(AsyncGenerator[str, None], raw_stream),
+                    protocol=protocol,
+                    req_id=req_id,
+                    chosen_p=chosen_p,
+                    chosen_m=chosen_m,
+                    user_prompt=user_prompt,
+                    rate_limit_headers=rate_limit_headers,
+                    trace_ctx=trace_ctx,
+                    secret_mapping=secret_mapping,
+                    model=model,
+                    scrubbed_count=scrubbed_count,
+                )
 
-        # Non-streaming execution
-        if enable_hedging:
-            raw_res, chosen_p, chosen_m, hedge_meta = await self.router.execute_hedged_request(
-                request_payload
-            )
-        else:
-            raw_res, chosen_p, chosen_m = await self.router.execute_request(
-                request_payload, stream=False
-            )
+            # Non-streaming execution
+            if enable_hedging:
+                raw_res, chosen_p, chosen_m, hedge_meta = await self.router.execute_hedged_request(
+                    request_payload
+                )
+            else:
+                raw_res, chosen_p, chosen_m = await self.router.execute_request(
+                    request_payload, stream=False
+                )
+
+        except BudgetAdmissionError:
+            return budget_error("Daily Budget Limit Exceeded: insufficient unreserved budget.")
+        except BudgetInputError:
+            return make_openai_error("Invalid completion budget parameters.", status_code=400)
 
         lat_ms = (time.perf_counter() - t_perf_start) * 1000.0
         response_json = dict(cast(Dict[str, Any], raw_res))
@@ -301,10 +342,11 @@ class GatewayPipeline:
         in_tok = usage.get("prompt_tokens", estimated_prompt_tokens)
         out_tok = usage.get("completion_tokens", 10)
 
-        if not tool_blocked and not tools:
-            self.cache.store(
+        if cacheable and not tool_blocked:
+            await asyncio.to_thread(
+                self.cache.store,
                 messages=masked_messages,
-                model=model,
+                model=cache_model,
                 response=response_json,
                 tenant_id=tenant_id,
                 system_prompt=full_system_prompt,
@@ -318,7 +360,7 @@ class GatewayPipeline:
         # STAGE 10: METRICS & HEADERS
         # ---------------------------------------------------------------------
         cost_usd = self.router.get_model_cost(chosen_p, chosen_m, in_tok, out_tok)
-        self.budget.record_spend(cost_usd)
+        # Provider dispatch settles each billable attempt; do not charge the winner twice.
         if self.virtual_keys and auth_ctx and auth_ctx.virtual_key:
             precharged = getattr(request.state, "estimated_tokens", estimated_prompt_tokens)
             token_delta = (in_tok + out_tok) - precharged
@@ -364,7 +406,7 @@ class GatewayPipeline:
                 cost_usd=cost_usd,
                 cost_saved_usd=auto_saved_usd,
                 status="BLOCKED" if tool_blocked else "UPSTREAM",
-                prompt_snippet=user_prompt[:250],
+                prompt_snippet="",
             )
 
         if protocol == "anthropic":

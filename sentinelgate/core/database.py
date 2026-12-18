@@ -9,12 +9,24 @@ from typing import Generator
 logger = logging.getLogger("sentinelgate.database")
 
 
+@contextlib.contextmanager
+def managed_connection(
+    db_path: str, timeout: float = 15.0, check_same_thread: bool = True
+) -> Generator[sqlite3.Connection, None, None]:
+    """Commit or roll back the transaction and always close its connection."""
+    with contextlib.closing(
+        sqlite3.connect(db_path, timeout=timeout, check_same_thread=check_same_thread)
+    ) as conn:
+        with conn:
+            yield conn
+
+
 def init_db(db_path: str = "sentinelgate.db"):
     """Initialize SQLite database with WAL mode and core schemas."""
     db_dir = os.path.dirname(os.path.abspath(db_path))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
-    with sqlite3.connect(db_path, timeout=30.0, check_same_thread=False) as conn:
+    with managed_connection(db_path, timeout=30.0, check_same_thread=False) as conn:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA temp_store=MEMORY;")
@@ -56,6 +68,13 @@ def init_db(db_path: str = "sentinelgate.db"):
             "CREATE INDEX IF NOT EXISTS idx_cache_tenant_lookup ON semantic_cache(tenant_id, model, prompt_hash);"
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON semantic_cache(expires_at);")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_cache_partition_recent ON semantic_cache(
+                tenant_id, model, system_hash, tools_hash, temperature, id DESC
+            );
+            """
+        )
 
         # 2. Telemetry Request Metrics Table
         conn.execute("""
@@ -119,6 +138,18 @@ def init_db(db_path: str = "sentinelgate.db"):
                 updated_at REAL NOT NULL
             );
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS spend_reservations (
+                reservation_id TEXT PRIMARY KEY,
+                day_key TEXT NOT NULL,
+                reserved_micros INTEGER NOT NULL CHECK (reserved_micros >= 0),
+                created_at REAL NOT NULL
+            );
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_spend_reservations_day ON spend_reservations(day_key);"
+        )
 
         # 5. Multi-Tenant Virtual Keys Table (Hashed at rest with server-side pepper)
         cursor.execute("PRAGMA table_info(virtual_keys);")
@@ -214,13 +245,6 @@ def get_db(db_path: str = "sentinelgate.db") -> Generator[sqlite3.Connection, No
     db_dir = os.path.dirname(os.path.abspath(db_path))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=30.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    try:
+    with managed_connection(db_path, timeout=30.0, check_same_thread=False) as conn:
+        conn.row_factory = sqlite3.Row
         yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()

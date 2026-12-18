@@ -98,14 +98,14 @@ SentinelGate is a drop-in replacement for any client expecting OpenAI or Anthrop
 #### 🤖 Cursor, Cline, or Continue.dev
 Configure your editor's custom OpenAI provider:
 - **Base URL:** `http://localhost:8000/v1`
-- **API Key:** `admin-secret-token` (or virtual key from CLI/dashboard)
+- **API Key:** `demo` in explicit loopback demo mode, or your configured administrator/virtual key.
 - **Model:** `auto` (or explicit target models such as `gpt-4o-mini`, `claude-3-5-sonnet`)
 
 #### ⚡ Claude Code CLI
 SentinelGate natively supports the Anthropic Messages protocol (`/v1/messages`):
 ```bash
 export ANTHROPIC_BASE_URL="http://localhost:8000/v1"
-export ANTHROPIC_API_KEY="admin-secret-token"
+export ANTHROPIC_API_KEY="demo"
 claude
 ```
 
@@ -113,7 +113,7 @@ claude
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="admin-secret-token")
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="demo")
 
 response = client.chat.completions.create(
     model="auto",
@@ -125,7 +125,7 @@ print(response.choices[0].message.content)
 #### 🌐 cURL
 ```bash
 curl http://localhost:8000/v1/chat/completions \
-  -H "Authorization: Bearer admin-secret-token" \
+  -H "Authorization: Bearer demo" \
   -H "Content-Type: application/json" \
   -d '{"model": "auto", "messages": [{"role": "user", "content": "Ping"}]}'
 ```
@@ -158,7 +158,7 @@ Autonomous agents can be tricked by prompt injection into executing dangerous co
 - **SSRF Protection:** Validates web request destinations against local loopback, private RFC1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
 
 ### ⏱️ Speculative Latency Hedging (-75% Tail Latency)
-Cloud LLM APIs exhibit significant latency jitter. SentinelGate dispatches a speculative hedge request to a fast secondary provider if the primary provider does not begin streaming within a deadline (`hedge_delay_ms=450`). Whichever completes first is streamed to the client; the losing request is canceled immediately.
+Cloud LLM APIs exhibit significant latency jitter. For eligible non-streaming requests without tools, SentinelGate can dispatch a speculative hedge to a secondary provider after a configured delay (`hedge_delay_ms=450`). The first successful response wins; the losing request is canceled locally. Provider billing may still apply to both requests.
 
 ### 🔐 Streaming Secret Redaction
 When streaming responses (`text/event-stream`), API keys and sensitive tokens can be split across arbitrary SSE chunk boundaries (e.g., `sk-` in chunk 1, `proj-...` in chunk 2). SentinelGate uses a stateful sliding-window lookahead buffer to redact credentials before they reach client streams.
@@ -284,7 +284,7 @@ sentinelgate/
 
 ## Roadmap
 
-- **v0.1.0 (Current):** Single-process gateway, OpenAI `/v1/chat/completions` and Anthropic `/v1/messages` compatibility, in-process FastEmbed ONNX caching, deterministic tool guardrails, speculative latency hedging, local SQLite WAL state.
+- **v0.1.0 (Initial foundation):** Single-process gateway, OpenAI `/v1/chat/completions` and Anthropic `/v1/messages` compatibility, in-process FastEmbed ONNX caching, deterministic tool guardrails, speculative latency hedging, local SQLite WAL state.
 - **v0.2.0:** Tree-sitter AST parsing for multi-language tool-call validation, pluggable vector index backends for large cache indices.
 - **v0.3.0:** Raft replication for multi-instance SQLite WAL clustering without external database dependencies.
 - **v1.0.0:** Stable public configuration schemas, plugin architecture, and native gRPC streaming.

@@ -123,8 +123,24 @@ async def stream_sandbox_response(
 ) -> AsyncGenerator[str, None]:
     """Stream a deterministic response token by token via SSE."""
     res = generate_sandbox_response(model, "sandbox", messages)
-    text = res["choices"][0]["message"]["content"]
+    message = res["choices"][0]["message"]
+    text = message.get("content") or ""
     req_id = f"chatcmpl-sandbox-{uuid.uuid4().hex[:12]}"
+    if message.get("tool_calls"):
+        delta = {
+            "role": "assistant",
+            "tool_calls": [{"index": i, **call} for i, call in enumerate(message["tool_calls"])],
+        }
+        chunk = {
+            "id": req_id,
+            "object": "chat.completion.chunk",
+            "created": int(time.time()),
+            "model": model,
+            "choices": [{"index": 0, "delta": delta, "finish_reason": "tool_calls"}],
+        }
+        yield f"data: {json.dumps(chunk)}\n\n"
+        yield "data: [DONE]\n\n"
+        return
     words = text.split(" ")
     for i, word in enumerate(words):
         token = word + (" " if i < len(words) - 1 else "")

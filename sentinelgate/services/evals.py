@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from sentinelgate.core.database import managed_connection
 from sentinelgate.services.telemetry_queue import AsyncTelemetryPipeline
 
 logger = logging.getLogger("sentinelgate.evals")
@@ -112,7 +113,7 @@ class EvalsManager:
             )
             is_win = 1 if score >= 7 else 0
 
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with managed_connection(self.db_path, timeout=15.0) as conn:
                 conn.execute(
                     """
                     INSERT INTO shadow_evals (
@@ -138,7 +139,7 @@ class EvalsManager:
 
     def get_metrics_summary(self) -> Dict[str, Any]:
         self.pipeline._flush_sync_drain()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
             agg = dict(
                 conn.execute("""
@@ -241,7 +242,7 @@ class EvalsManager:
 
     def export_golden_dataset(self, limit: int = 100) -> List[Dict[str, Any]]:
         self.pipeline._flush_sync_drain()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """

@@ -11,9 +11,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import sqlite3
 import time
 from typing import Dict, List, Optional, Tuple
+
+from sentinelgate.core.database import managed_connection
 
 logger = logging.getLogger("sentinelgate.telemetry_queue")
 
@@ -179,7 +180,7 @@ class AsyncTelemetryPipeline:
         guard_rows = [it[1] for it in items if it[0] == "guardrail"]
 
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with managed_connection(self.db_path, timeout=15.0) as conn:
                 conn.execute("PRAGMA journal_mode=WAL;")
                 if req_rows:
                     conn.executemany(
@@ -235,7 +236,7 @@ class AsyncTelemetryPipeline:
     def _write_single_request(self, row: Tuple):
         """Fallback direct write for synchronous tests or when worker is stopped."""
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with managed_connection(self.db_path, timeout=15.0) as conn:
                 conn.execute(
                     """
                     INSERT INTO request_metrics (
@@ -252,7 +253,7 @@ class AsyncTelemetryPipeline:
     def _write_single_guardrail(self, row: Tuple):
         """Fallback direct write for synchronous tests or when worker is stopped."""
         try:
-            with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+            with managed_connection(self.db_path, timeout=15.0) as conn:
                 conn.execute(
                     """
                     INSERT INTO guardrail_events (request_id, event_type, threat_detail, blocked, timestamp)

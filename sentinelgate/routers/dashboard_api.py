@@ -13,6 +13,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from sentinelgate.core.database import managed_connection
+
 logger = logging.getLogger("sentinelgate.dashboard_api")
 
 api_router = APIRouter(tags=["Observability & Dashboard APIs"])
@@ -108,7 +110,7 @@ async def get_guardrail_audit_logs(request: Request, limit: int = 50):
     """Return live audit events for Agent Security Firewall and Guardrails."""
     evals = request.app.state.evals
     evals.pipeline._flush_sync_drain()
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -126,7 +128,7 @@ async def get_audit_events(request: Request, limit: int = 100, event_type: Optio
     """Return the full decision audit trail (auth, cache, budget, security, model events)."""
     evals = request.app.state.evals
     evals.pipeline._flush_sync_drain()
-    with sqlite3.connect(evals.db_path, timeout=15.0) as conn:
+    with managed_connection(evals.db_path, timeout=15.0) as conn:
         conn.row_factory = sqlite3.Row
         if event_type:
             rows = conn.execute(
