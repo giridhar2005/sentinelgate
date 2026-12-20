@@ -28,6 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from sentinelgate.core.database import managed_connection
 from sentinelgate.services.tiers import TIER_ORDER, TIERS, TierManager
 
 router = APIRouter(tags=["Analytics & Tier Management"])
@@ -83,7 +84,7 @@ async def analytics_summary(request: Request) -> JSONResponse:
     _flush_telemetry(request)
     db_path = _db(request)
     since = time.time() - 86_400
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
             """
@@ -151,7 +152,7 @@ async def analytics_per_key(request: Request, hours: int = 24) -> JSONResponse:
     db_path = _db(request)
     TierManager(db_path)
     since_minute = int((time.time() - hours * 3600) // 60)
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -208,7 +209,7 @@ async def analytics_per_model(request: Request, hours: int = 24) -> JSONResponse
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -259,7 +260,7 @@ async def analytics_latency(request: Request, hours: int = 24) -> JSONResponse:
     hours = _clamp_hours(hours)
     db_path = _db(request)
     since = time.time() - hours * 3600
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         raw = conn.execute(
             "SELECT latency_ms FROM request_metrics WHERE timestamp >= ? AND latency_ms IS NOT NULL ORDER BY latency_ms",
             (since,),
@@ -294,7 +295,7 @@ async def analytics_budget(request: Request) -> JSONResponse:
     today_key = time.strftime("%Y-%m-%d", time.gmtime())
     month_key = today_key[:7]
     since_minute = int((time.time() - 86_400) // 60)
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
+    with managed_connection(db_path, timeout=10.0) as conn:
         conn.row_factory = sqlite3.Row
         daily = conn.execute(
             "SELECT COALESCE(SUM(spend_usd),0), COALESCE(SUM(request_count),0) FROM daily_spend WHERE day_key = ?",

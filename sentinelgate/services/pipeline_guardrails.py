@@ -50,6 +50,10 @@ def run_inbound_guardrails(
     evals: Any,
     protocol: str,
     t_perf_start: float,
+    pii_masking: bool = True,
+    prompt_injection_block: bool = True,
+    context_compaction: bool = True,
+    prompt_optimization: bool = True,
 ) -> Tuple[
     Optional[JSONResponse],
     List[Dict[str, Any]],
@@ -89,7 +93,9 @@ def run_inbound_guardrails(
                 blocked=False,
             )
 
-    is_inj_safe, inj_threat = SecurityInspector.inspect_injection(messages)
+    is_inj_safe, inj_threat = (
+        SecurityInspector.inspect_injection(messages) if prompt_injection_block else (True, None)
+    )
     if not is_inj_safe:
         if evals:
             evals.log_guardrail_event(req_id, "PROMPT_INJECTION", inj_threat or "", blocked=True)
@@ -107,8 +113,12 @@ def run_inbound_guardrails(
             0,
         )
 
-    messages = ContextCompactor.compact(messages)
-    messages = PromptOptimizer.optimize_messages(messages)
-    masked_messages, pii_mapping = PIIGuardrail.mask_messages(messages)
+    if context_compaction:
+        messages = ContextCompactor.compact(messages)
+    if prompt_optimization:
+        messages = PromptOptimizer.optimize_messages(messages)
+    masked_messages, pii_mapping = (
+        PIIGuardrail.mask_messages(messages) if pii_masking else (messages, {})
+    )
 
     return None, masked_messages, secret_mapping, pii_mapping, scrubbed_count

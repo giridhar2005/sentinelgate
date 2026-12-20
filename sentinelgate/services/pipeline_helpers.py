@@ -139,7 +139,7 @@ def build_cache_hit_response(
             cost_usd=0.0,
             cost_saved_usd=0.001,
             status="CACHE",
-            prompt_snippet=user_prompt[:250],
+            prompt_snippet="",
         )
 
     if protocol == "anthropic":

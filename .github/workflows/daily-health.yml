@@ -10,6 +10,9 @@ concurrency:
   group: daily-health-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   audit-and-verify:
     name: Daily Integrity & Vulnerability Audit
@@ -23,9 +26,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@887a942a15af3a7626099df99e897a18d9e5ab3a  # v5.1.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "latest"
+          version: "0.13.12"
           enable-cache: true
 
       - name: Set up Python 3.12
@@ -33,22 +36,21 @@ jobs:
 
       - name: Install Dependencies & Gateway
         run: |
-          uv sync --extra dev
-          uv pip install -e .
+          uv sync --locked --extra dev --python 3.12
 
       - name: Code Quality Gate (Ruff Lint & Format)
         run: |
-          uv run ruff check sentinelgate tests scripts
-          uv run ruff format --check sentinelgate tests scripts
+          uv run --locked --no-sync ruff check sentinelgate tests scripts
+          uv run --locked --no-sync ruff format --check sentinelgate tests scripts
 
       - name: Static Type Gate (Mypy)
-        run: uv run mypy sentinelgate
+        run: uv run --locked --no-sync mypy sentinelgate
 
       - name: Supply Chain Vulnerability Scan (Pip-Audit)
-        run: uv run pip-audit
+        run: uv run --locked --no-sync pip-audit
 
       - name: Execute Full Test Suite
-        run: uv run pytest -v --tb=short
+        run: uv run --locked --no-sync pytest -v --tb=short
 
       - name: Quick Latency & Cache Sanity Benchmark
-        run: uv run python benchmarks/bench.py --quick
+        run: uv run --locked --no-sync python benchmarks/bench.py --quick

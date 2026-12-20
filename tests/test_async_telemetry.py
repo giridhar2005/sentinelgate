@@ -1,12 +1,11 @@
 """Verification suite for Non-Blocking Async Telemetry Pipeline."""
 
 import asyncio
-import sqlite3
 import time
 
 import pytest
 
-from sentinelgate.core.database import init_db
+from sentinelgate.core.database import init_db, managed_connection
 from sentinelgate.services.telemetry_queue import AsyncTelemetryPipeline
 
 
@@ -55,7 +54,7 @@ async def test_async_telemetry_batch_flusher(tmp_path):
     await pipeline.stop()
 
     # Verify SQLite WAL contains all records
-    with sqlite3.connect(db_file) as conn:
+    with managed_connection(db_file) as conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
         guard_count = conn.execute("SELECT COUNT(*) FROM guardrail_events").fetchone()[0]
 
@@ -88,7 +87,7 @@ async def test_async_telemetry_shutdown_drain(tmp_path):
     # Stop pipeline immediately: should drain everything cleanly
     await pipeline.stop()
 
-    with sqlite3.connect(db_file) as conn:
+    with managed_connection(db_file) as conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
 
     assert req_count == 50
@@ -119,7 +118,7 @@ def test_async_telemetry_sync_fallback(tmp_path):
         blocked=False,
     )
 
-    with sqlite3.connect(db_file) as conn:
+    with managed_connection(db_file) as conn:
         req_count = conn.execute("SELECT COUNT(*) FROM request_metrics").fetchone()[0]
         guard_count = conn.execute("SELECT COUNT(*) FROM guardrail_events").fetchone()[0]
 

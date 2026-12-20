@@ -20,6 +20,8 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
 
+from sentinelgate.core.database import managed_connection
+
 # ---------------------------------------------------------------------------
 # Tier definitions (the "product catalogue")
 # ---------------------------------------------------------------------------
@@ -115,7 +117,7 @@ class TierManager:
     # ------------------------------------------------------------------
 
     def _ensure_schema(self) -> None:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS key_tiers (
                     key_hash       TEXT PRIMARY KEY,
@@ -153,7 +155,7 @@ class TierManager:
 
     def get_tier(self, key_hash: str) -> TierDefinition:
         """Return the TierDefinition for a key hash; defaults to FREE."""
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             row = conn.execute(
                 "SELECT tier FROM key_tiers WHERE key_hash = ?", (key_hash,)
             ).fetchone()
@@ -172,7 +174,7 @@ class TierManager:
         if tier_name not in TIERS:
             raise ValueError(f"Unknown tier '{tier_name}'. Valid: {list(TIERS)}")
         now = time.time()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             existing = conn.execute(
                 "SELECT tier FROM key_tiers WHERE key_hash = ?", (key_hash,)
             ).fetchone()
@@ -224,7 +226,7 @@ class TierManager:
 
     def list_tier_assignments(self) -> List[Dict[str, Any]]:
         """List all tier assignments (key_prefix + tier)."""
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute("""
                 SELECT kt.key_hash, kt.tier, kt.assigned_at, kt.assigned_by, kt.notes,
@@ -245,7 +247,7 @@ class TierManager:
         minute = int(now // 60)
         reset_in = max(1, int(60 - (now % 60)))
 
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             # RPM check
             rpm_count = conn.execute(
                 "SELECT COALESCE(SUM(request_count),0) FROM key_rate_limits WHERE key_hash=? AND window_minute=?",

@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import logging
+import math
 import secrets
 import sqlite3
 import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
+
+from sentinelgate.core.database import managed_connection
 
 logger = logging.getLogger("sentinelgate.budget")
 
@@ -21,7 +25,7 @@ class BudgetManager:
         return time.strftime("%Y-%m-%d", time.gmtime())
 
     def get_today_spend(self) -> Tuple[float, int]:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             row = conn.execute(
                 "SELECT spend_usd, request_count FROM daily_spend WHERE day_key = ?",
                 (self.get_today_key(),),
@@ -32,10 +36,79 @@ class BudgetManager:
         spent, _ = self.get_today_spend()
         return spent < self.daily_limit_usd, spent, self.daily_limit_usd
 
+    @staticmethod
+    def _micros(amount: float) -> int:
+        if not math.isfinite(amount) or amount < 0:
+            raise ValueError("Budget amount must be finite and nonnegative")
+        # Decimal conversion avoids binary floating-point boundary errors.
+        from decimal import ROUND_CEILING, Decimal
+
+        return int((Decimal(str(amount)) * 1_000_000).to_integral_value(rounding=ROUND_CEILING))
+
+    def reserve(self, estimated_cost_usd: float) -> Optional[str]:
+        """Atomically reserve estimated cost across workers; None means insufficient budget."""
+        estimated = self._micros(estimated_cost_usd)
+        limit = self._micros(self.daily_limit_usd)
+        day = self.get_today_key()
+        reservation_id = uuid.uuid4().hex
+        with managed_connection(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            spend = conn.execute(
+                "SELECT spend_usd FROM daily_spend WHERE day_key = ?", (day,)
+            ).fetchone()
+            reserved = conn.execute(
+                "SELECT COALESCE(SUM(reserved_micros), 0) FROM spend_reservations WHERE day_key = ?",
+                (day,),
+            ).fetchone()
+            used = self._micros(float(spend[0])) if spend else 0
+            if used + int(reserved[0]) + estimated > limit:
+                return None
+            conn.execute(
+                "INSERT INTO spend_reservations VALUES (?, ?, ?, ?)",
+                (reservation_id, day, estimated, time.time()),
+            )
+        return reservation_id
+
+    def settle(self, reservation_id: str, actual_cost_usd: float) -> bool:
+        """Record actual cost once, against the original reservation's UTC day."""
+        actual = self._micros(actual_cost_usd) / 1_000_000
+        with managed_connection(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT day_key FROM spend_reservations WHERE reservation_id = ?",
+                (reservation_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            conn.execute(
+                """
+                INSERT INTO daily_spend (day_key, spend_usd, request_count, updated_at)
+                VALUES (?, ?, 1, ?)
+                ON CONFLICT(day_key) DO UPDATE SET
+                    spend_usd = spend_usd + excluded.spend_usd,
+                    request_count = request_count + 1, updated_at = excluded.updated_at
+                """,
+                (row[0], actual, time.time()),
+            )
+            conn.execute(
+                "DELETE FROM spend_reservations WHERE reservation_id = ?", (reservation_id,)
+            )
+        return True
+
+    def release(self, reservation_id: str) -> bool:
+        """Release only when upstream was not billed; ambiguous outcomes must be reconciled."""
+        with managed_connection(self.db_path, timeout=15.0) as conn:
+            return (
+                conn.execute(
+                    "DELETE FROM spend_reservations WHERE reservation_id = ?", (reservation_id,)
+                ).rowcount
+                == 1
+            )
+
     def record_spend(self, cost_usd: float):
         if cost_usd <= 0:
             return
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
                 INSERT INTO daily_spend (day_key, spend_usd, request_count, updated_at)
@@ -94,7 +167,7 @@ class VirtualKeyManager:
         key_hash = hash_virtual_key(raw_key)
         key_prefix = raw_key[:12] + "..."
         now = time.time()
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
                 INSERT INTO virtual_keys (key_hash, key_prefix, name, daily_budget_usd, monthly_budget_usd, rate_limit_rpm, rate_limit_tpm, created_at, is_active)
@@ -145,7 +218,7 @@ class VirtualKeyManager:
         }
 
     def list_keys(self) -> List[Dict[str, Any]]:
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.row_factory = sqlite3.Row
             return [
                 dict(r)
@@ -163,7 +236,7 @@ class VirtualKeyManager:
 
     def revoke_key(self, key_identifier: str) -> bool:
         key_hash = hash_virtual_key(key_identifier)
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             cursor = conn.execute(
                 "UPDATE virtual_keys SET is_active = 0 WHERE key_hash = ? OR key_prefix LIKE ?",
                 (key_hash, f"{key_identifier[:12]}%"),
@@ -178,8 +251,11 @@ class VirtualKeyManager:
         minute = int(now // 60)
         reset_seconds = max(1, int(60 - (now % 60)))
         default_headers: Dict[str, str] = {}
+        if estimated_tokens < 0:
+            return False, "Invalid token estimate", default_headers
 
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
                 SELECT vk.key_hash, vk.name, vk.rate_limit_rpm,
@@ -266,7 +342,7 @@ class VirtualKeyManager:
         key_hash = hash_virtual_key(key_val)
         now = time.time()
         minute = int(now // 60)
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with managed_connection(self.db_path, timeout=15.0) as conn:
             conn.execute(
                 """
                 INSERT INTO key_rate_limits (key_hash, window_minute, request_count, token_count)
